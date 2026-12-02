@@ -21,3 +21,13 @@ class Requests:
     production_impact: str
     priority: str
     created_at: datetime
+
+    def __post_init__(self):
+        if len(self.symptom) > 500:
+            raise ValueError("Symptom cannot exceed 500 characters")
+
+        if self.safety_impact not in ["none", "minor", "major"]:
+            raise ValueError("Invalid safety impact")
+
+        if self.production_impact not in ["none", "partial", "line_down"]:
+            raise ValueError("Invalid production impact")
