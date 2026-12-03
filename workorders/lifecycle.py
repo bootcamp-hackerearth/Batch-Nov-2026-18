@@ -1,3 +1,6 @@
+from workorders.lockout import validate_lockout
+
+
 def assign(work_order, technician_id):
     if work_order.status != "new":
         raise ValueError(f"cannot assign work order from status {work_order.status}")
@@ -7,9 +10,11 @@ def assign(work_order, technician_id):
     return work_order
 
 
-def start(work_order):
+def start(work_order, asset):
     if work_order.status != "assigned":
         raise ValueError(f"cannot start work order from status {work_order.status}")
+
+    validate_lockout(asset, work_order)
 
     work_order.status = "in_progress"
     return work_order
