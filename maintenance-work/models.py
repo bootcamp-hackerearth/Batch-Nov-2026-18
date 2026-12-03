@@ -83,3 +83,38 @@ class Technician:
 
     def __str__(self) -> str:
         return f'Technician({self.tech_id}, zone={self.zone}, shift={self.shift})'
+
+
+@dataclass
+class RepairRecord:
+    """Repair summary required before a work order can close (F-06)."""
+
+    wo_id: str
+    cause_code: str
+    action_taken: str
+    downtime_min: int
+    closed_by: str
+    root_cause_text: str | None = None
+
+    def __str__(self) -> str:
+        return f'RepairRecord({self.wo_id}, cause={self.cause_code}, downtime={self.downtime_min}m)'
+
+
+@dataclass
+class PartIssue:
+    """Spare part quantity issued to a work order (F-06)."""
+
+    id: int
+    wo_id: str
+    part_no: str
+    qty: int
+    unit_cost: float
+
+
+@dataclass
+class SparePart:
+    """Warehouse spare part stock item."""
+
+    part_no: str
+    stock_qty: int
+    unit_cost: float
