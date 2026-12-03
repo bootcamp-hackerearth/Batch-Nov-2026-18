@@ -1,0 +1,52 @@
+def dispatch_technician(
+    technicians,
+    work_orders,
+    asset,
+    skill_required,
+    current_shift,
+    priority,
+    absent_tech_ids=None,
+):
+    absent_tech_ids = absent_tech_ids or set()
+
+    candidates = [
+        technician
+        for technician in technicians
+        if skill_required in technician.skills
+        and technician.shift == current_shift
+        and technician.tech_id not in absent_tech_ids
+    ]
+
+    if not candidates and priority == "P1":
+        candidates = [
+            technician
+            for technician in technicians
+            if skill_required in technician.skills
+            and technician.on_call
+            and technician.tech_id not in absent_tech_ids
+        ]
+
+    if not candidates:
+        return None
+
+    same_zone_candidates = [
+        technician for technician in candidates if technician.zone == asset.zone
+    ]
+
+    if not same_zone_candidates:
+        return None
+
+    open_counts = {}
+    for work_order in work_orders:
+        if work_order.status != "closed" and work_order.technician_id:
+            open_counts[work_order.technician_id] = (
+                open_counts.get(work_order.technician_id, 0) + 1
+            )
+
+    return min(
+        same_zone_candidates,
+        key=lambda technician: (
+            open_counts.get(technician.tech_id, 0),
+            technician.tech_id,
+        ),
+    )
