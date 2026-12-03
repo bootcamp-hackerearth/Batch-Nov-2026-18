@@ -1,6 +1,9 @@
 from config import REPEAT_WINDOW_DAYS
+from decorators import logged, timed
 
 
+@logged
+@timed
 def find_repeat_failures(work_orders, repair_records):
     work_orders_by_id = {
         work_order.wo_id: work_order for work_order in work_orders

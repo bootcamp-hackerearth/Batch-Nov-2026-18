@@ -1,8 +1,11 @@
 from datetime import datetime, timedelta, timezone
 
 from config import P1_RESPONSE_MIN, P2_RESPONSE_HOURS
+from decorators import logged, timed
 
 
+@logged
+@timed
 def monitor_sla(work_orders, requests, now=None):
     now = now or datetime.now(timezone.utc)
     requests_by_id = {

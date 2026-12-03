@@ -6,10 +6,13 @@ from config import (
     P3_RESPONSE_HOURS,
     P4_RESPONSE_WORKDAYS,
 )
+from decorators import logged, timed
 from exceptions import PriorityChangeNotAllowed, ResponseTargetError
 from models import VALID_PRIORITIES
 
 
+@logged
+@timed
 def update_priority(breakdown_request, new_priority, work_order=None):
     if work_order is not None and work_order.status == "closed":
         raise PriorityChangeNotAllowed(
@@ -22,6 +25,8 @@ def update_priority(breakdown_request, new_priority, work_order=None):
     return breakdown_request
 
 
+@logged
+@timed
 def calculate_priority(safety_impact, production_impact, criticality):
     if safety_impact == "major" or production_impact == "line_down":
         priority = "P1"
@@ -37,6 +42,8 @@ def calculate_priority(safety_impact, production_impact, criticality):
     return priority
 
 
+@logged
+@timed
 def calculate_due_by(priority, created_at):
     if priority not in VALID_PRIORITIES:
         raise ResponseTargetError("priority must be P1, P2, P3 or P4")

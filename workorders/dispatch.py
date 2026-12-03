@@ -1,3 +1,8 @@
+from decorators import logged, timed
+
+
+@logged
+@timed
 def dispatch_technician(
     technicians,
     work_orders,

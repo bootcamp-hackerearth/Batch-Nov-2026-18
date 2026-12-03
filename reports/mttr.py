@@ -1,3 +1,8 @@
+from decorators import logged, timed
+
+
+@logged
+@timed
 def calculate_mttr(
     work_orders,
     repair_records,
