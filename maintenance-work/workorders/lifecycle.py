@@ -16,3 +16,43 @@ class WorkOrder:
     started_at: datetime | None
     completed_at: datetime | None
     closed_at: datetime | None
+
+    def assign(self, technician_id):
+        if self.status != "new":
+            raise ValueError("Work order must be new to assign")
+
+        self.technician_id = technician_id
+        self.status = "assigned"
+
+    def start(self):
+        if self.status != "assigned":
+            raise ValueError("Work order must be assigned to start")
+
+        self.status = "in_progress"
+        self.started_at = datetime.now()
+
+    def request_parts(self):
+        if self.status != "in_progress":
+            raise ValueError("Work order must be in progress")
+
+        self.status = "waiting_parts"
+
+    def resume(self):
+        if self.status != "waiting_parts":
+            raise ValueError("Work order must be waiting for parts")
+
+        self.status = "in_progress"
+
+    def complete(self):
+        if self.status != "in_progress":
+            raise ValueError("Work order must be in progress to complete")
+
+        self.status = "completed"
+        self.completed_at = datetime.now()
+
+    def close(self):
+        if self.status != "completed":
+            raise ValueError("Work order must be completed to close")
+
+        self.status = "closed"
+        self.closed_at = datetime.now()
