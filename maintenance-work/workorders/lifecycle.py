@@ -24,9 +24,21 @@ class WorkOrder:
         self.technician_id = technician_id
         self.status = "assigned"
 
-    def start(self):
+    def start(self, energy_types):
+
         if self.status != "assigned":
             raise ValueError("Work order must be assigned to start")
+
+        required_energy_types = [
+            "electrical",
+            "mechanical",
+            "hydraulic"
+        ]
+
+        if any(energy in required_energy_types for energy in energy_types):
+
+            if not self.lock_out_confirmed or not self.lock_number:
+                raise ValueError("Lock-out confirmation is required")
 
         self.status = "in_progress"
         self.started_at = datetime.now()
