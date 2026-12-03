@@ -6,6 +6,17 @@ from config import (
     P3_RESPONSE_HOURS,
     P4_RESPONSE_WORKDAYS,
 )
+from models import VALID_PRIORITIES
+
+
+def update_priority(breakdown_request, new_priority, work_order=None):
+    if work_order is not None and work_order.status == "closed":
+        raise ValueError("priority cannot be changed after work order closure")
+    if new_priority not in VALID_PRIORITIES:
+        raise ValueError("priority must be P1, P2, P3 or P4")
+
+    breakdown_request.priority = new_priority
+    return breakdown_request
 
 
 def calculate_priority(safety_impact, production_impact, criticality):
