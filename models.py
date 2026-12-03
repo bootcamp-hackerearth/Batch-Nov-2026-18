@@ -3,6 +3,15 @@ from datetime import datetime, timezone
 VALID_CRITICALITIES = {"A", "B", "C"}
 VALID_ENERGY_TYPES = {"electrical", "mechanical", "hydraulic"}
 VALID_PRIORITIES = {"P1", "P2", "P3", "P4"}
+VALID_WORK_ORDER_STATUSES = {
+    "new",
+    "assigned",
+    "in_progress",
+    "waiting_parts",
+    "completed",
+    "closed",
+}
+VALID_SHIFTS = {"A", "B", "C"}
 
 
 class Asset:
@@ -51,3 +60,55 @@ class BreakdownRequest:
         self.production_impact = production_impact
         self.priority = priority
         self.created_at = created_at or datetime.now(timezone.utc)
+
+
+class WorkOrder:
+    def __init__(
+        self,
+        wo_id: str,
+        request_id: str,
+        asset_id: str,
+        status: str,
+        skill_required: str,
+        technician_id: str | None,
+        lock_out_confirmed: bool,
+        lock_number: str | None,
+        due_by: datetime,
+        started_at: datetime | None = None,
+        completed_at: datetime | None = None,
+        closed_at: datetime | None = None,
+    ):
+        if status not in VALID_WORK_ORDER_STATUSES:
+            raise ValueError("Given status is not a valid work order status")
+
+        self.wo_id = wo_id
+        self.request_id = request_id
+        self.asset_id = asset_id
+        self.status = status
+        self.skill_required = skill_required
+        self.technician_id = technician_id
+        self.lock_out_confirmed = lock_out_confirmed
+        self.lock_number = lock_number
+        self.due_by = due_by
+        self.started_at = started_at
+        self.completed_at = completed_at
+        self.closed_at = closed_at
+
+
+class Technician:
+    def __init__(
+        self,
+        tech_id: str,
+        skills: list[str],
+        zone: str,
+        shift: str,
+        on_call: bool,
+    ):
+        if shift not in VALID_SHIFTS:
+            raise ValueError("shift must be A, B or C")
+
+        self.tech_id = tech_id
+        self.skills = skills
+        self.zone = zone
+        self.shift = shift
+        self.on_call = on_call
