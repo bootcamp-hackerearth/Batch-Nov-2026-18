@@ -1,0 +1,49 @@
+def assign(work_order, technician_id):
+    if work_order.status != "new":
+        raise ValueError(f"cannot assign work order from status {work_order.status}")
+
+    work_order.status = "assigned"
+    work_order.technician_id = technician_id
+    return work_order
+
+
+def start(work_order):
+    if work_order.status != "assigned":
+        raise ValueError(f"cannot start work order from status {work_order.status}")
+
+    work_order.status = "in_progress"
+    return work_order
+
+
+def request_parts(work_order):
+    if work_order.status != "in_progress":
+        raise ValueError(
+            f"cannot request parts from status {work_order.status}"
+        )
+
+    work_order.status = "waiting_parts"
+    return work_order
+
+
+def resume(work_order):
+    if work_order.status != "waiting_parts":
+        raise ValueError(f"cannot resume work order from status {work_order.status}")
+
+    work_order.status = "in_progress"
+    return work_order
+
+
+def complete(work_order):
+    if work_order.status != "in_progress":
+        raise ValueError(f"cannot complete work order from status {work_order.status}")
+
+    work_order.status = "completed"
+    return work_order
+
+
+def close(work_order):
+    if work_order.status != "completed":
+        raise ValueError(f"cannot close work order from status {work_order.status}")
+
+    work_order.status = "closed"
+    return work_order
