@@ -1,3 +1,22 @@
+class RepairRecordError(Exception):
+    pass
+
+
+def validate_repair_record(
+    repair_record: RepairRecord,
+    asset: Asset
+) -> bool:
+
+    if repair_record.cause_code not in asset.cause_codes:
+        raise RepairRecordError("Invalid cause code")
+
+    if not isinstance(repair_record.downtime_min, int):
+        raise RepairRecordError("Downtime must be a whole number")
+
+    if repair_record.downtime_min < 0:
+        raise RepairRecordError("Downtime cannot be negative")
+
+    return True
 
 class RepairRecord:
     def __init__(
@@ -26,3 +45,24 @@ class RepairRecord:
         f"cause_code={self.cause_code!r}, "
         f"downtime_min={self.downtime_min!r})"
     )  
+
+
+class RepairRecordError(Exception):
+    pass
+
+
+def validate_repair_record(
+    repair_record: RepairRecord,
+    asset: Asset
+) -> bool:
+
+    if repair_record.cause_code not in asset.cause_codes:
+        raise RepairRecordError("Invalid cause code")
+
+    if not isinstance(repair_record.downtime_min, int):
+        raise RepairRecordError("Downtime must be a whole number")
+
+    if repair_record.downtime_min < 0:
+        raise RepairRecordError("Downtime cannot be negative")
+
+    return True
