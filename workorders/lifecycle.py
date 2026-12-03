@@ -46,11 +46,13 @@ def complete(work_order):
     return work_order
 
 
-def close(work_order, repair_record):
+def close(work_order, repair_record, asset):
     if work_order.status != "completed":
         raise ValueError(f"cannot close work order from status {work_order.status}")
     if repair_record is None or repair_record.wo_id != work_order.wo_id:
         raise ValueError("a matching repair record is required to close work order")
+    if repair_record.cause_code not in asset.cause_codes:
+        raise ValueError("cause_code must belong to the asset cause list")
 
     work_order.status = "closed"
     return work_order

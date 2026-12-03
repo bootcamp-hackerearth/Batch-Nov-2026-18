@@ -1,11 +1,7 @@
 from config import REPEAT_WINDOW_DAYS
 
 
-def find_repeat_failures(
-    work_orders,
-    repair_records,
-    window_days=REPEAT_WINDOW_DAYS,
-):
+def find_repeat_failures(work_orders, repair_records):
     work_orders_by_id = {
         work_order.wo_id: work_order for work_order in work_orders
     }
@@ -33,7 +29,7 @@ def find_repeat_failures(
 
         if (
             previous_closed_at is not None
-            and (closed_at - previous_closed_at).days <= window_days
+            and (closed_at - previous_closed_at).days <= REPEAT_WINDOW_DAYS
         ):
             repeats.append(repair_record)
 

@@ -124,8 +124,12 @@ class RepairRecord:
         root_cause_text: str | None,
         closed_by: str,
     ):
-        if downtime_min < 0:
-            raise ValueError("downtime_min must be 0 or more")
+        if (
+            not isinstance(downtime_min, int)
+            or isinstance(downtime_min, bool)
+            or downtime_min < 0
+        ):
+            raise ValueError("downtime_min must be a whole number, 0 or more")
 
         self.wo_id = wo_id
         self.cause_code = cause_code

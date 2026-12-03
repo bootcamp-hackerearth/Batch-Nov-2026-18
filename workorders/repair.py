@@ -44,6 +44,6 @@ def close_work_order(
     )
 
     consume_parts(stock, parts_used)
-    close(work_order, repair_record)
+    close(work_order, repair_record, asset)
     work_order.closed_at = datetime.now(timezone.utc)
     return repair_record
