@@ -112,3 +112,40 @@ class Technician:
         self.zone = zone
         self.shift = shift
         self.on_call = on_call
+
+
+class RepairRecord:
+    def __init__(
+        self,
+        wo_id: str,
+        cause_code: str,
+        action_taken: str,
+        downtime_min: int,
+        root_cause_text: str | None,
+        closed_by: str,
+    ):
+        if downtime_min < 0:
+            raise ValueError("downtime_min must be 0 or more")
+
+        self.wo_id = wo_id
+        self.cause_code = cause_code
+        self.action_taken = action_taken
+        self.downtime_min = downtime_min
+        self.root_cause_text = root_cause_text
+        self.closed_by = closed_by
+
+
+class PartIssue:
+    def __init__(
+        self,
+        id: int,
+        wo_id: str,
+        part_no: str,
+        qty: int,
+        unit_cost: float,
+    ):
+        self.id = id
+        self.wo_id = wo_id
+        self.part_no = part_no
+        self.qty = qty
+        self.unit_cost = unit_cost
