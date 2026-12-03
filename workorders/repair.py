@@ -1,5 +1,3 @@
-from datetime import datetime, timezone
-
 from exceptions import InvalidTransitionError, RepairRecordError
 from models import RepairRecord
 from workorders.lifecycle import close
@@ -46,5 +44,4 @@ def close_work_order(
 
     consume_parts(stock, parts_used)
     close(work_order, repair_record, asset)
-    work_order.closed_at = datetime.now(timezone.utc)
     return repair_record

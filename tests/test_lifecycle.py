@@ -62,6 +62,12 @@ def test_start_moves_assigned_work_order_to_in_progress():
     assert work_order.status == "in_progress"
 
 
+def test_start_sets_started_at():
+    work_order = start(make_work_order("assigned"), make_asset())
+
+    assert work_order.started_at is not None
+
+
 def test_start_requires_lockout_for_energy_asset():
     with pytest.raises(ValueError):
         start(make_work_order("assigned"), make_asset(["electrical"]))
@@ -106,6 +112,12 @@ def test_complete_moves_in_progress_work_order_to_completed():
     assert work_order.status == "completed"
 
 
+def test_complete_sets_completed_at():
+    work_order = complete(make_work_order("in_progress"))
+
+    assert work_order.completed_at is not None
+
+
 def test_complete_rejects_work_order_not_in_progress():
     with pytest.raises(ValueError):
         complete(make_work_order("assigned"))
@@ -119,6 +131,16 @@ def test_close_completed_work_order_with_matching_repair_record():
     )
 
     assert work_order.status == "closed"
+
+
+def test_close_sets_closed_at():
+    work_order = close(
+        make_work_order("completed"),
+        make_repair_record(),
+        make_asset(),
+    )
+
+    assert work_order.closed_at is not None
 
 
 def test_close_without_repair_record_raises():

@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from exceptions import InvalidTransitionError, RepairRecordError
 from workorders.lockout import validate_lockout
 
@@ -22,6 +24,8 @@ def start(work_order, asset):
     validate_lockout(asset, work_order)
 
     work_order.status = "in_progress"
+    if work_order.started_at is None:
+        work_order.started_at = datetime.now(timezone.utc)
     return work_order
 
 
@@ -52,6 +56,8 @@ def complete(work_order):
         )
 
     work_order.status = "completed"
+    if work_order.completed_at is None:
+        work_order.completed_at = datetime.now(timezone.utc)
     return work_order
 
 
@@ -68,4 +74,6 @@ def close(work_order, repair_record, asset):
         raise RepairRecordError("cause_code must belong to the asset cause list")
 
     work_order.status = "closed"
+    if work_order.closed_at is None:
+        work_order.closed_at = datetime.now(timezone.utc)
     return work_order
