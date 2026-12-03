@@ -1,3 +1,8 @@
+
+class LockoutRequiredError(Exception):
+    pass
+
+
 class WorkOrderLifecycle:
 
     def __init__(self, work_order):
@@ -12,15 +17,15 @@ class WorkOrderLifecycle:
         return False
 
     def start(self):
-     if self.work_order.status != "assigned":
-        return False
+        if self.work_order.status != "assigned":
+            return False
 
-     if self.work_order.lock_out_confirmed is not True:
-        raise LockoutRequiredError("LOTO confirmation required")
+        if self.work_order.lock_out_confirmed is not True:
+            raise LockoutRequiredError("LOTO confirmation required")
 
-     self.work_order.status = "in_progress"
-     return True
-    
+        self.work_order.status = "in_progress"
+        return True
+
     def request_parts(self):
         if self.work_order.status == "in_progress":
             self.work_order.status = "waiting_parts"
@@ -48,3 +53,4 @@ class WorkOrderLifecycle:
             return True
 
         return False
+    

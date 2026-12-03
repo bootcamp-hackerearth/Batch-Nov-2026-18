@@ -13,7 +13,9 @@ class WorkOrder:
         due_by,
         started_at,
         completed_at,
-        closed_at
+        closed_at,
+        priority=None,
+        created_at=None
     ):
         self.wo_id = wo_id
         self.request_id = request_id
@@ -27,3 +29,5 @@ class WorkOrder:
         self.started_at = started_at
         self.completed_at = completed_at
         self.closed_at = closed_at
+        self.priority = priority
+        self.created_at = created_at
