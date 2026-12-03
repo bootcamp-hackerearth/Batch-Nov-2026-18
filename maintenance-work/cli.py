@@ -248,7 +248,12 @@ def assign_technician():
     )
 
     if selected_technician is None:
-        print("No suitable technician found.")
+        print("No suitable technician available.")
+        print("Work Order Status:", work_order.status)
+        print(
+            "Notify maintenance supervisor: "
+            f"No technician available for Work Order {work_order.wo_id}"
+        )
         return
 
     try:

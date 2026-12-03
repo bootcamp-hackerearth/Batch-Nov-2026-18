@@ -265,6 +265,69 @@ def test_assign_technician():
         print_mock.assert_any_call("\nTechnician Assigned Successfully!")
 
 
+def test_assign_technician_not_available():
+    from intake.request import Assets
+
+    asset = Assets(
+        asset_id="A001",
+        zone="ZONE-1",
+        criticality="B",
+        energy_types=["mechanical"],
+        cause_codes=["MOTOR_FAILURE"]
+    )
+
+    request = Requests(
+        request_id="REQ001",
+        asset_id="A001",
+        reported_by="Operator1",
+        symptom="Motor noise",
+        safety_impact="none",
+        production_impact="none",
+        priority="P3",
+        created_at=datetime(2026, 12, 3, 10, 0)
+    )
+
+    work_order = WorkOrder(
+        wo_id="WO001",
+        request_id="REQ001",
+        asset_id="A001",
+        status="new",
+        skill_required="mechanical",
+        technician_id=None,
+        lock_out_confirmed=False,
+        lock_number=None,
+        due_by=datetime(2026, 12, 3, 18, 0),
+        started_at=None,
+        completed_at=None,
+        closed_at=None
+    )
+
+    with (
+        patch.object(cli, "assets", [asset]),
+        patch.object(cli, "requests", [request]),
+        patch.object(cli, "work_orders", [work_order]),
+        patch.object(cli, "technicians", []),
+        patch.object(cli, "save_current_data") as save_mock,
+        patch("builtins.input", side_effect=["WO001", "A"]),
+        patch("builtins.print") as print_mock
+    ):
+        cli.assign_technician()
+
+        assert work_order.status == "new"
+        assert work_order.technician_id is None
+
+        save_mock.assert_not_called()
+
+        print_mock.assert_any_call(
+            "No suitable technician available."
+        )
+
+        print_mock.assert_any_call(
+            "Notify maintenance supervisor: "
+            "No technician available for Work Order WO001"
+        )
+
+
 def test_confirm_work_order_lockout():
     work_order = WorkOrder(
         wo_id="WO001",
