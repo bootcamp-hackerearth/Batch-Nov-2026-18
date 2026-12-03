@@ -1,9 +1,11 @@
+from exceptions import LockoutRequiredError
+
 LOCKOUT_ENERGY_TYPES = {"electrical", "mechanical", "hydraulic"}
 
 
 def confirm_lockout(work_order, lock_number):
     if not lock_number:
-        raise ValueError("lock_number is required")
+        raise LockoutRequiredError("lock_number is required")
 
     work_order.lock_out_confirmed = True
     work_order.lock_number = lock_number
@@ -15,4 +17,6 @@ def validate_lockout(asset, work_order):
         return
 
     if not work_order.lock_out_confirmed or not work_order.lock_number:
-        raise ValueError("lock-out confirmation and lock number are required")
+        raise LockoutRequiredError(
+            "lock-out confirmation and lock number are required"
+        )

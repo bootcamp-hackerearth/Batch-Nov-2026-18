@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 
+from exceptions import InvalidTransitionError, RepairRecordError
 from models import RepairRecord
 from workorders.lifecycle import close
 from workorders.parts import consume_parts
@@ -18,21 +19,21 @@ def close_work_order(
     stock,
 ):
     if work_order.status != "completed":
-        raise ValueError(
+        raise InvalidTransitionError(
             f"cannot close work order from status {work_order.status}"
         )
     if cause_code not in asset.cause_codes:
-        raise ValueError("cause_code must belong to the asset cause list")
+        raise RepairRecordError("cause_code must belong to the asset cause list")
     if not action_taken:
-        raise ValueError("action_taken is required")
+        raise RepairRecordError("action_taken is required")
     if (
         not isinstance(downtime_min, int)
         or isinstance(downtime_min, bool)
         or downtime_min < 0
     ):
-        raise ValueError("downtime_min must be a whole number, 0 or more")
+        raise RepairRecordError("downtime_min must be a whole number, 0 or more")
     if priority in {"P1", "P2"} and not root_cause_text:
-        raise ValueError("root_cause_text is required for P1 and P2")
+        raise RepairRecordError("root_cause_text is required for P1 and P2")
 
     repair_record = RepairRecord(
         wo_id=work_order.wo_id,

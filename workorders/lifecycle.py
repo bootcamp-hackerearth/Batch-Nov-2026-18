@@ -1,9 +1,12 @@
+from exceptions import InvalidTransitionError, RepairRecordError
 from workorders.lockout import validate_lockout
 
 
 def assign(work_order, technician_id):
     if work_order.status != "new":
-        raise ValueError(f"cannot assign work order from status {work_order.status}")
+        raise InvalidTransitionError(
+            f"cannot assign work order from status {work_order.status}"
+        )
 
     work_order.status = "assigned"
     work_order.technician_id = technician_id
@@ -12,7 +15,9 @@ def assign(work_order, technician_id):
 
 def start(work_order, asset):
     if work_order.status != "assigned":
-        raise ValueError(f"cannot start work order from status {work_order.status}")
+        raise InvalidTransitionError(
+            f"cannot start work order from status {work_order.status}"
+        )
 
     validate_lockout(asset, work_order)
 
@@ -22,7 +27,7 @@ def start(work_order, asset):
 
 def request_parts(work_order):
     if work_order.status != "in_progress":
-        raise ValueError(
+        raise InvalidTransitionError(
             f"cannot request parts from status {work_order.status}"
         )
 
@@ -32,7 +37,9 @@ def request_parts(work_order):
 
 def resume(work_order):
     if work_order.status != "waiting_parts":
-        raise ValueError(f"cannot resume work order from status {work_order.status}")
+        raise InvalidTransitionError(
+            f"cannot resume work order from status {work_order.status}"
+        )
 
     work_order.status = "in_progress"
     return work_order
@@ -40,7 +47,9 @@ def resume(work_order):
 
 def complete(work_order):
     if work_order.status != "in_progress":
-        raise ValueError(f"cannot complete work order from status {work_order.status}")
+        raise InvalidTransitionError(
+            f"cannot complete work order from status {work_order.status}"
+        )
 
     work_order.status = "completed"
     return work_order
@@ -48,11 +57,15 @@ def complete(work_order):
 
 def close(work_order, repair_record, asset):
     if work_order.status != "completed":
-        raise ValueError(f"cannot close work order from status {work_order.status}")
+        raise InvalidTransitionError(
+            f"cannot close work order from status {work_order.status}"
+        )
     if repair_record is None or repair_record.wo_id != work_order.wo_id:
-        raise ValueError("a matching repair record is required to close work order")
+        raise RepairRecordError(
+            "a matching repair record is required to close work order"
+        )
     if repair_record.cause_code not in asset.cause_codes:
-        raise ValueError("cause_code must belong to the asset cause list")
+        raise RepairRecordError("cause_code must belong to the asset cause list")
 
     work_order.status = "closed"
     return work_order

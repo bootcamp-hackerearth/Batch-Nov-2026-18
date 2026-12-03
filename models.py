@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from exceptions import ValidationError
+
 VALID_CRITICALITIES = {"A", "B", "C"}
 VALID_ENERGY_TYPES = {"electrical", "mechanical", "hydraulic"}
 VALID_PRIORITIES = {"P1", "P2", "P3", "P4"}
@@ -25,12 +27,12 @@ class Asset:
 
     def __post_init__(self):
         if self.criticality not in VALID_CRITICALITIES:
-            raise ValueError("criticality must be A, B or C")
+            raise ValidationError("criticality must be A, B or C")
         if any(
             energy_type not in VALID_ENERGY_TYPES
             for energy_type in self.energy_types
         ):
-            raise ValueError(
+            raise ValidationError(
                 "energy_types must be electrical, mechanical or hydraulic"
             )
 
@@ -51,9 +53,9 @@ class BreakdownRequest:
 
     def __post_init__(self):
         if len(self.symptom) > 500:
-            raise ValueError("symptom must be 500 characters or fewer")
+            raise ValidationError("symptom must be 500 characters or fewer")
         if self.priority not in VALID_PRIORITIES:
-            raise ValueError("priority must be P1, P2, P3 or P4")
+            raise ValidationError("priority must be P1, P2, P3 or P4")
         if self.created_at is None:
             self.created_at = datetime.now(timezone.utc)
 
@@ -75,7 +77,7 @@ class WorkOrder:
 
     def __post_init__(self):
         if self.status not in VALID_WORK_ORDER_STATUSES:
-            raise ValueError("Given status is not a valid work order status")
+            raise ValidationError("Given status is not a valid work order status")
 
     def is_open(self):
         return self.status != "closed"
@@ -94,7 +96,7 @@ class Technician:
 
     def __post_init__(self):
         if self.shift not in VALID_SHIFTS:
-            raise ValueError("shift must be A, B or C")
+            raise ValidationError("shift must be A, B or C")
 
     def can_handle(self, skill, shift, zone):
         return (
@@ -119,7 +121,7 @@ class RepairRecord:
             or isinstance(self.downtime_min, bool)
             or self.downtime_min < 0
         ):
-            raise ValueError("downtime_min must be a whole number, 0 or more")
+            raise ValidationError("downtime_min must be a whole number, 0 or more")
 
 
 @dataclass
