@@ -14,3 +14,23 @@ def calculate_priority(safety_impact, production_impact, criticality):
 
     else:
         return "P4"
+
+class PriorityMatrix:
+
+    def __init__(self):
+        self.response_targets = {
+            "P1": 30,
+            "P2": 120,
+            "P3": 480,
+            "P4": 3
+        }
+
+    def get_priority(self, safety_impact, production_impact, criticality):
+        return calculate_priority(
+            safety_impact,
+            production_impact,
+            criticality
+        )
+
+    def get_response_target(self, priority):
+        return self.response_targets.get(priority)    

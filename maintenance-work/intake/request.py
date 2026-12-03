@@ -41,3 +41,16 @@ print("Safety Impact:", request1.safety_impact)
 print("Production Impact:", request1.production_impact)
 print("Priority:", request1.priority)
 print("Created At:", request1.created_at)
+
+
+def get_details(self):
+    return {
+        "request_id": self.request_id,
+        "asset_id": self.asset_id,
+        "reported_by": self.reported_by,
+        "symptom": self.symptom,
+        "safety_impact": self.safety_impact,
+        "production_impact": self.production_impact,
+        "priority": self.priority,
+        "created_at": self.created_at
+    }
