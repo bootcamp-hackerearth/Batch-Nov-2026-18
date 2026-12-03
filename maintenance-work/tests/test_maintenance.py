@@ -423,3 +423,29 @@ def test_sla_does_not_notify_p3():
     request = make_request(priority="P3")
 
     assert check_sla(order, request, order.due_by) is None
+
+
+
+def test_p2_sla_notification_after_2_hours():
+    order = make_work_order("assigned")
+    request = make_request(priority="P2")
+
+    result = check_sla(
+        order, request, order.due_by + timedelta(minutes=1)
+    )
+
+    assert result is not None
+    assert "P2" in result
+    assert "2 hours" in result
+    assert "maintenance supervisor" in result
+
+
+def test_p2_sla_no_notification_before_deadline():
+    order = make_work_order("assigned")
+    request = make_request(priority="P2")
+
+    result = check_sla(
+        order, request, order.due_by - timedelta(minutes=1)
+    )
+
+    assert result is None
