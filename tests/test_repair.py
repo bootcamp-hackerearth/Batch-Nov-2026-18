@@ -194,6 +194,48 @@ def test_close_work_order_consumes_parts_stock():
     assert stock == {"PART-001": 3, "PART-002": 1}
 
 
+def test_close_work_order_charges_parts_cost():
+    work_order = make_work_order()
+    parts_used = [
+        make_part("PART-001", 2, 10.0),
+        make_part("PART-002", 3, 2.5),
+    ]
+
+    close_work_order(
+        work_order=work_order,
+        asset=make_asset(),
+        priority="P3",
+        cause_code="CAUSE-01",
+        action_taken="Fixed",
+        downtime_min=10,
+        root_cause_text=None,
+        closed_by="T-001",
+        parts_used=parts_used,
+        stock={"PART-001": 5, "PART-002": 4},
+    )
+
+    assert work_order.parts_cost == 27.5
+
+
+def test_close_work_order_without_parts_leaves_cost_at_zero():
+    work_order = make_work_order()
+
+    close_work_order(
+        work_order=work_order,
+        asset=make_asset(),
+        priority="P3",
+        cause_code="CAUSE-01",
+        action_taken="Fixed",
+        downtime_min=10,
+        root_cause_text=None,
+        closed_by="T-001",
+        parts_used=[],
+        stock={},
+    )
+
+    assert work_order.parts_cost == 0.0
+
+
 def test_close_work_order_rejects_insufficient_stock_without_closing():
     work_order = make_work_order()
     stock = {"PART-001": 1}

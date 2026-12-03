@@ -74,6 +74,7 @@ class WorkOrder:
     started_at: datetime | None = None
     completed_at: datetime | None = None
     closed_at: datetime | None = None
+    parts_cost: float = 0.0
 
     def __post_init__(self):
         if self.status not in VALID_WORK_ORDER_STATUSES:
