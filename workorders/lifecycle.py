@@ -46,9 +46,11 @@ def complete(work_order):
     return work_order
 
 
-def close(work_order):
+def close(work_order, repair_record):
     if work_order.status != "completed":
         raise ValueError(f"cannot close work order from status {work_order.status}")
+    if repair_record is None or repair_record.wo_id != work_order.wo_id:
+        raise ValueError("a matching repair record is required to close work order")
 
     work_order.status = "closed"
     return work_order
