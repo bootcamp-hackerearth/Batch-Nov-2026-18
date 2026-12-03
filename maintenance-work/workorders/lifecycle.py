@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from .repair import validate_repair_record
 
 
 @dataclass
@@ -62,9 +63,21 @@ class WorkOrder:
         self.status = "completed"
         self.completed_at = datetime.now()
 
-    def close(self):
+    def close(self, repair_record, asset_cause_codes, priority):
         if self.status != "completed":
             raise ValueError("Work order must be completed to close")
+
+        if repair_record is None:
+            raise ValueError("Repair record is required to close")
+
+        if repair_record.wo_id != self.wo_id:
+            raise ValueError("Repair record does not match work order")
+
+        validate_repair_record(
+            repair_record,
+            asset_cause_codes,
+            priority
+        )
 
         self.status = "closed"
         self.closed_at = datetime.now()
