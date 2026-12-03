@@ -1,3 +1,4 @@
+from datetime import datetime
 from config import REPEAT_WINDOW_DAYS
 
 
@@ -18,10 +19,9 @@ def find_repeat_failures(
         for request in requests
     }
 
-    failures = {}
+    failures: dict[tuple[str, str], list[tuple[str, datetime]]] = {}
 
     for work_order in work_orders:
-
         if work_order.status != "closed":
             continue
 
@@ -36,30 +36,27 @@ def find_repeat_failures(
         if key not in failures:
             failures[key] = []
 
-        failures[key].append({
-            "wo_id": work_order.wo_id,
-            "created_at": request.created_at
-        })
+        failures[key].append((
+            work_order.wo_id,
+            request.created_at
+        ))
 
     repeat_failures = []
 
     for (asset_id, cause_code), records in failures.items():
 
-        records.sort(key=lambda record: record["created_at"])
+        records.sort(key=lambda record: record[1])
 
         repeated_work_orders = set()
 
         for i in range(len(records)):
             for j in range(i + 1, len(records)):
 
-                difference = (
-                    records[j]["created_at"] -
-                    records[i]["created_at"]
-                )
+                difference = records[j][1] - records[i][1]
 
                 if difference.days <= window_days:
-                    repeated_work_orders.add(records[i]["wo_id"])
-                    repeated_work_orders.add(records[j]["wo_id"])
+                    repeated_work_orders.add(records[i][0])
+                    repeated_work_orders.add(records[j][0])
 
         if repeated_work_orders:
             repeat_failures.append({

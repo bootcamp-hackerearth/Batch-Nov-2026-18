@@ -41,7 +41,7 @@ def dispatch_technician(
     same_zone_candidates = []
 
     for technician in candidates:
-        if technician.zone == asset_zone:
+        if technician.zone.lower() == asset_zone.lower():
             same_zone_candidates.append(technician)
 
     if not same_zone_candidates:
