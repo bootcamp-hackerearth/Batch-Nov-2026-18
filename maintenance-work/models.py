@@ -42,3 +42,44 @@ class BreakdownRequest:
 
     def __str__(self) -> str:
         return f'Request({self.request_id}, asset={self.asset_id}, priority={self.priority})'
+
+
+@dataclass
+class WorkOrder:
+    """Corrective work order created for a breakdown request (F-03)."""
+
+    wo_id: str
+    request_id: str
+    asset_id: str
+    status: str = 'new'
+    priority: str = 'P4'
+    skill_required: str = 'mechanical'
+    technician_id: str | None = None
+    lock_out_confirmed: bool = False
+    lock_number: str | None = None
+    created_at: datetime | None = None
+    due_by: datetime | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    closed_at: datetime | None = None
+    action_taken: str | None = None
+    parts_cost: float = 0.0
+    supervisor_notified: bool = False
+
+    def __str__(self) -> str:
+        return f'WorkOrder({self.wo_id}, status={self.status}, priority={self.priority})'
+
+
+@dataclass
+class Technician:
+    """Maintenance technician with certified skills, plant zone, and shift."""
+
+    tech_id: str
+    skills: list[str]
+    zone: str
+    shift: str  # A, B, or C
+    on_call: bool = False
+    absent: bool = False
+
+    def __str__(self) -> str:
+        return f'Technician({self.tech_id}, zone={self.zone}, shift={self.shift})'
