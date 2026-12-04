@@ -4,7 +4,7 @@ from config import (
     P1_RESPONSE_MIN,
     P2_RESPONSE_HOURS,
     P3_RESPONSE_HOURS,
-    P4_RESPONSE_WORKDAY
+    P4_RESPONSE_WORKDAYS
 )
 
 
@@ -41,7 +41,7 @@ def calculate_due_by(priority, created_at):
         due_by = created_at
         working_days = 0
 
-        while working_days < P4_RESPONSE_WORKDAY:
+        while working_days < P4_RESPONSE_WORKDAYS:
             due_by += timedelta(days=1)
 
             if due_by.weekday() < 5:

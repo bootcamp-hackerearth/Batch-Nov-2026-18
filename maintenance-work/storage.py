@@ -19,7 +19,9 @@ def save_data(
     work_orders,
     technicians,
     part_issues,
-    repair_records
+    repair_records,
+    *,
+    spare_stock=None
 ):
     data = {
         "assets": [asdict(item) for item in assets],
@@ -27,7 +29,8 @@ def save_data(
         "work_orders": [asdict(item) for item in work_orders],
         "technicians": [asdict(item) for item in technicians],
         "part_issues": [asdict(item) for item in part_issues],
-        "repair_records": [asdict(item) for item in repair_records]
+        "repair_records": [asdict(item) for item in repair_records],
+        "spare_stock": spare_stock if spare_stock is not None else {}
     }
 
     for item in data["requests"]:
@@ -47,6 +50,16 @@ def save_data(
 
     with open(DATA_FILE, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
+
+
+def load_spare_stock():
+    if not DATA_FILE.exists():
+        return {}
+
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    return data.get("spare_stock", {})
 
 
 def load_data():

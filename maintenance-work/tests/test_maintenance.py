@@ -9,7 +9,7 @@ import pytest
 
 from intake.priority import calculate_priority, calculate_due_by
 from intake.request import Requests
-from reports.mttr import calculate_mttr
+from reports.mttr import calculate_mttr, calculate_mttr_report
 from reports.repeats import find_repeat_failures
 from sla.monitor import check_sla
 from workorders.dispatch import Technician, dispatch_technician
@@ -446,6 +446,193 @@ def test_p2_sla_no_notification_before_deadline():
 
     result = check_sla(
         order, request, order.due_by - timedelta(minutes=1)
+    )
+
+    assert result is None
+
+
+# ---------- MTTR report filter tests ----------
+
+def create_mttr_test_data():
+
+    assets = [
+        SimpleNamespace(asset_id="A001", criticality="A"),
+        SimpleNamespace(asset_id="A002", criticality="B"),
+        SimpleNamespace(asset_id="A003", criticality="C")
+    ]
+
+    work_orders = [
+        SimpleNamespace(
+            wo_id="WO001",
+            asset_id="A001",
+            status="closed",
+            closed_at=datetime(2026, 12, 1)
+        ),
+        SimpleNamespace(
+            wo_id="WO002",
+            asset_id="A002",
+            status="closed",
+            closed_at=datetime(2026, 12, 2)
+        ),
+        SimpleNamespace(
+            wo_id="WO003",
+            asset_id="A001",
+            status="closed",
+            closed_at=datetime(2026, 12, 3)
+        ),
+        SimpleNamespace(
+            wo_id="WO004",
+            asset_id="A003",
+            status="in_progress",
+            closed_at=None
+        )
+    ]
+
+    repair_records = [
+        SimpleNamespace(wo_id="WO001", downtime_min=30),
+        SimpleNamespace(wo_id="WO002", downtime_min=90),
+        SimpleNamespace(wo_id="WO003", downtime_min=60),
+        SimpleNamespace(wo_id="WO004", downtime_min=120)
+    ]
+
+    return work_orders, repair_records, assets
+
+
+def test_mttr_report_without_filters():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    result = calculate_mttr_report(
+        work_orders, repair_records, assets
+    )
+
+    assert result == {"mttr_min": 60.0, "count": 3}
+
+
+def test_mttr_report_asset_class_filter():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    result = calculate_mttr_report(
+        work_orders,
+        repair_records,
+        assets,
+        asset_class="A"
+    )
+
+    assert result == {"mttr_min": 45.0, "count": 2}
+
+
+def test_mttr_report_date_filter():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    result = calculate_mttr_report(
+        work_orders,
+        repair_records,
+        assets,
+        from_date=datetime(2026, 12, 2).date(),
+        to_date=datetime(2026, 12, 3).date()
+    )
+
+    assert result == {"mttr_min": 75.0, "count": 2}
+
+
+def test_mttr_report_combined_filters():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    result = calculate_mttr_report(
+        work_orders,
+        repair_records,
+        assets,
+        asset_class="A",
+        from_date=datetime(2026, 12, 2).date(),
+        to_date=datetime(2026, 12, 3).date()
+    )
+
+    assert result == {"mttr_min": 60.0, "count": 1}
+
+
+def test_mttr_report_empty_result():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    result = calculate_mttr_report(
+        work_orders,
+        repair_records,
+        assets,
+        asset_class="C"
+    )
+
+    assert result == {"mttr_min": 0, "count": 0}
+
+
+def test_mttr_report_invalid_date_range():
+
+    work_orders, repair_records, assets = create_mttr_test_data()
+
+    with pytest.raises(ValueError):
+        calculate_mttr_report(
+            work_orders,
+            repair_records,
+            assets,
+            from_date=datetime(2026, 12, 5).date(),
+            to_date=datetime(2026, 12, 1).date()
+        )
+
+def test_dispatch_prefers_same_zone():
+    technicians = [
+        make_technician("T01", zone="Z1"),
+        make_technician("T02", zone="Z2")
+    ]
+
+    result = dispatch_technician(
+        technicians,
+        "electrical",
+        "A",
+        "Z1",
+        "P2",
+        {"T01": 3, "T02": 0}
+    )
+
+    assert result.tech_id == "T01"
+
+
+def test_dispatch_uses_other_zone_when_same_zone_unavailable():
+    technicians = [
+        make_technician("T01", zone="Z2"),
+        make_technician("T02", zone="Z3")
+    ]
+
+    result = dispatch_technician(
+        technicians,
+        "electrical",
+        "A",
+        "Z1",
+        "P2",
+        {"T01": 3, "T02": 1}
+    )
+
+    assert result.tech_id == "T02"
+
+
+def test_dispatch_returns_none_when_no_candidates():
+    technicians = [
+        make_technician(
+            "T01",
+            skills=["mechanical"],
+            zone="Z2"
+        )
+    ]
+
+    result = dispatch_technician(
+        technicians,
+        "electrical",
+        "A",
+        "Z1",
+        "P2",
+        {}
     )
 
     assert result is None

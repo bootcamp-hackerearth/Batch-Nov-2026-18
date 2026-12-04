@@ -1,16 +1,18 @@
 from datetime import datetime
-from storage import save_data, load_data
+
+from storage import save_data, load_data, load_spare_stock
 
 from intake.request import Assets, Requests
 from intake.priority import calculate_priority, calculate_due_by
 from workorders.lifecycle import WorkOrder
 from workorders.dispatch import Technician, dispatch_technician
 from workorders.lockout import confirm_lockout
-from workorders.parts import PartIssue
+from workorders.parts import PartIssue, issue_part, work_order_parts_cost
 from workorders.repair import RepairRecord
-from reports.mttr import calculate_mttr
+from reports.mttr import calculate_mttr, calculate_mttr_report
 from reports.repeats import find_repeat_failures
 from sla.monitor import check_sla
+
 
 (
     assets,
@@ -21,6 +23,8 @@ from sla.monitor import check_sla
     repair_records
 ) = load_data()
 
+spare_stock = load_spare_stock()
+
 
 def save_current_data():
     save_data(
@@ -29,7 +33,8 @@ def save_current_data():
         work_orders,
         technicians,
         part_issues,
-        repair_records
+        repair_records,
+        spare_stock=spare_stock
     )
 
 
@@ -48,9 +53,9 @@ def create_breakdown_request():
     cause_codes = input(
         "Enter Cause Codes (comma separated): "
     ).split(",")
-    
+
     skill_required = input(
-    "Enter Required Skill (electrical/mechanical/hydraulic/instrumentation): "  
+    "Enter Required Skill (electrical/mechanical/hydraulic/instrumentation): "
     ).lower()
     reported_by = input("Enter Reported By: ")
     symptom = input("Enter Symptom: ")
@@ -356,25 +361,36 @@ def request_work_order_parts():
         print("Work Order not found.")
         return
 
+    if work_order.status not in ["in_progress", "waiting_parts"]:
+        print("Parts can only be requested for in-progress or waiting-parts work orders.")
+        return
+
     try:
-        part_no = input("Enter Part Number: ")
+        part_no = input("Enter Part Number: ").strip().upper()
         qty = int(input("Enter Quantity: "))
         unit_cost = float(input("Enter Unit Cost: "))
 
-        if qty < 1:
-            raise ValueError("Quantity must be at least 1")
-
-        part_issue = PartIssue(
-            id=len(part_issues) + 1,
-            wo_id=work_order.wo_id,
-            part_no=part_no,
-            qty=qty,
-            unit_cost=unit_cost
+        # Check stock and record the part issue
+        part_issue = issue_part(
+            spare_stock,
+            part_issues,
+            work_order.wo_id,
+            part_no,
+            qty,
+            unit_cost
         )
 
-        work_order.request_parts()
-        part_issues.append(part_issue)
+        # Change status only for the first parts request
+        if work_order.status == "in_progress":
+            work_order.request_parts()
+
         save_current_data()
+
+        part_cost = qty * unit_cost
+        total_cost = work_order_parts_cost(
+            part_issues,
+            work_order.wo_id
+        )
 
         print("\nParts Requested Successfully!")
         print("Part Issue ID:", part_issue.id)
@@ -382,6 +398,9 @@ def request_work_order_parts():
         print("Part Number:", part_issue.part_no)
         print("Quantity:", part_issue.qty)
         print("Unit Cost:", part_issue.unit_cost)
+        print("Part Cost:", part_cost)
+        print("Total Parts Cost:", total_cost)
+        print("Remaining Stock:", spare_stock[part_no])
         print("Work Order Status:", work_order.status)
 
     except ValueError as error:
@@ -508,24 +527,52 @@ def close_work_order():
         print("Error:", error)
 
 def view_mttr_report():
+
     print("\n--- MTTR Report ---")
 
-    closed_work_order_ids = [
-        item.wo_id
-        for item in work_orders
-        if item.status == "closed"
-    ]
+    try:
+        asset_class = input(
+            "Enter Asset Class (A/B/C) or press Enter for all: "
+        ).strip().upper()
 
-    downtime_values = [
-        record.downtime_min
-        for record in repair_records
-        if record.wo_id in closed_work_order_ids
-    ]
+        if asset_class and asset_class not in ["A", "B", "C"]:
+            raise ValueError("Asset Class must be A, B or C")
 
-    report = calculate_mttr(downtime_values)
+        from_date_input = input(
+            "Enter From Date (YYYY-MM-DD) or press Enter to skip: "
+        ).strip()
 
-    print("\nTotal Closed Work Orders:", report["count"])
-    print("Average Downtime (MTTR):", report["mttr_min"], "minutes")
+        to_date_input = input(
+            "Enter To Date (YYYY-MM-DD) or press Enter to skip: "
+        ).strip()
+
+        from_date = None
+        to_date = None
+
+        if from_date_input:
+            from_date = datetime.strptime(
+                from_date_input, "%Y-%m-%d"
+            ).date()
+
+        if to_date_input:
+            to_date = datetime.strptime(
+                to_date_input, "%Y-%m-%d"
+            ).date()
+
+        report = calculate_mttr_report(
+            work_orders,
+            repair_records,
+            assets,
+            asset_class=asset_class or None,
+            from_date=from_date,
+            to_date=to_date
+        )
+
+        print("\nTotal Closed Work Orders:", report["count"])
+        print("Average Downtime (MTTR):", report["mttr_min"], "minutes")
+
+    except ValueError as error:
+        print("Error:", str(error))
 
 def view_repeat_failure_report():
     print("\n--- Repeat Failure Report ---")
@@ -584,6 +631,46 @@ def check_work_order_sla():
     else:
         print("\nNo SLA Breach.")
 
+def add_spare_stock():
+
+    print("\n--- Add Spare Stock ---")
+
+    part_no = input("Enter Part Number: ").strip().upper()
+
+    try:
+        qty = int(input("Enter Quantity: "))
+
+        if qty < 1:
+            raise ValueError("Quantity must be at least 1")
+
+        if part_no in spare_stock:
+            spare_stock[part_no] += qty
+        else:
+            spare_stock[part_no] = qty
+
+        save_current_data()
+
+        print("Spare Stock Added Successfully!")
+        print("Part Number:", part_no)
+        print("Added Quantity:", qty)
+        print("Available Stock:", spare_stock[part_no])
+
+    except ValueError as error:
+        print("Error:", str(error))
+
+
+def view_spare_stock():
+
+    print("\n--- Available Spare Stock ---")
+
+    if not spare_stock:
+        print("No spare stock available.")
+        return
+
+    for part_no, qty in spare_stock.items():
+        print("Part Number:", part_no, "| Quantity:", qty)
+
+
 def display_menu():
 
     print("\n" + "=" * 45)
@@ -605,6 +692,8 @@ def display_menu():
     print("12. View MTTR Report")
     print("13. View Repeat Failure Report")
     print("14. Check SLA")
+    print("15. Add Spare Stock")
+    print("16. View Spare Stock")
     print("0. Exit")
 
     print("=" * 45)
@@ -653,16 +742,22 @@ def main():
             complete_work_order()
 
         elif choice == "11":
-            close_work_order() 
+            close_work_order()
 
         elif choice == "12":
             view_mttr_report()
 
         elif choice == "13":
-            view_repeat_failure_report()          
+            view_repeat_failure_report()
 
         elif choice == "14":
             check_work_order_sla()
+
+        elif choice == "15":
+            add_spare_stock()
+
+        elif choice == "16":
+            view_spare_stock()
 
         else:
             print("This feature is not implemented yet.")

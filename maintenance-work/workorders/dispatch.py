@@ -10,7 +10,6 @@ class Technician:
     on_call: bool
     absent: bool
 
-
 def dispatch_technician(
     technicians,
     skill_required,
@@ -21,6 +20,7 @@ def dispatch_technician(
 ):
     candidates = []
 
+    # Find technicians with the required skill and current shift
     for technician in technicians:
         if (
             skill_required in technician.skills
@@ -29,6 +29,7 @@ def dispatch_technician(
         ):
             candidates.append(technician)
 
+    # For P1, check on-call technicians if nobody is available
     if not candidates and priority == "P1":
         for technician in technicians:
             if (
@@ -38,20 +39,28 @@ def dispatch_technician(
             ):
                 candidates.append(technician)
 
+    # No suitable technician available
+    if not candidates:
+        return None
+
+    # Give preference to technicians in the same zone
     same_zone_candidates = []
 
     for technician in candidates:
         if technician.zone.lower() == asset_zone.lower():
             same_zone_candidates.append(technician)
 
-    if not same_zone_candidates:
-        return None
+    # Use same-zone technicians when available
+    if same_zone_candidates:
+        candidates = same_zone_candidates
 
-    same_zone_candidates.sort(
+    # Choose the technician with the fewest open work orders
+    # If tied, choose the lowest technician ID
+    candidates.sort(
         key=lambda technician: (
             open_work_orders.get(technician.tech_id, 0),
             technician.tech_id
         )
     )
 
-    return same_zone_candidates[0]
+    return candidates[0]

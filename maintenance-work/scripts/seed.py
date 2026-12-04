@@ -1,7 +1,7 @@
 import random
 from datetime import datetime, timedelta
 
-from storage import load_data, save_data
+from storage import load_data, save_data, load_spare_stock
 from intake.request import Assets, Requests
 from intake.priority import calculate_priority, calculate_due_by
 from workorders.lifecycle import WorkOrder
@@ -39,6 +39,22 @@ CAUSE_CODES = [
 ]
 
 
+SPARE_PART_NUMBERS = [
+    "PART-001",
+    "PART-002",
+    "PART-003",
+    "PART-004",
+    "PART-005",
+    "PART-006",
+    "PART-007",
+    "PART-008",
+    "PART-009",
+    "PART-010",
+    "PART-011",
+    "PART-012"
+]
+
+
 def create_assets(assets):
     existing_ids = {asset.asset_id for asset in assets}
 
@@ -68,26 +84,27 @@ def create_technicians(technicians):
     unique_technicians = {}
 
     for technician in technicians:
-
         if technician.tech_id in unique_technicians:
-
             if unique_technicians[technician.tech_id] != technician:
                 raise ValueError(
                     f"Conflicting technician ID: {technician.tech_id}"
                 )
-
             continue
 
         unique_technicians[technician.tech_id] = technician
 
     technicians[:] = list(unique_technicians.values())
 
-    for number in range(2, 13):
+    existing_ids = {technician.tech_id for technician in technicians}
 
+    for number in range(1, 13):
         if len(technicians) >= 12:
             break
 
         tech_id = f"TECH{number:03d}"
+
+        if tech_id in existing_ids:
+            continue
 
         technician = Technician(
             tech_id=tech_id,
@@ -99,6 +116,14 @@ def create_technicians(technicians):
         )
 
         technicians.append(technician)
+        existing_ids.add(tech_id)
+
+def create_spare_stock(spare_stock):
+    if spare_stock:
+        return
+
+    for part_no in SPARE_PART_NUMBERS:
+        spare_stock[part_no] = random.randint(5, 25)
 
 
 def create_historical_breakdowns(
@@ -238,6 +263,8 @@ def main():
         repair_records
     ) = load_data()
 
+    spare_stock = load_spare_stock()
+
     create_assets(assets)
 
     create_technicians(technicians)
@@ -256,13 +283,16 @@ def main():
     if len(technicians) != 12:
         raise ValueError("Expected exactly 12 unique technicians")
 
+    create_spare_stock(spare_stock)
+
     save_data(
         assets,
         requests,
         work_orders,
         technicians,
         part_issues,
-        repair_records
+        repair_records,
+        spare_stock=spare_stock
     )
 
     print("\nDemo seed data created successfully!")

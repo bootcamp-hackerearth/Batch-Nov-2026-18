@@ -417,6 +417,7 @@ def test_request_work_order_parts():
     with (
         patch.object(cli, "work_orders", [work_order]),
         patch.object(cli, "part_issues", []),
+        patch.object(cli, "spare_stock", {"MOTOR-BEARING": 10}),
         patch.object(cli, "save_current_data") as save_mock,
         patch(
             "builtins.input",
@@ -589,6 +590,7 @@ def test_view_mttr_report():
     with (
         patch.object(cli, "work_orders", [work_order]),
         patch.object(cli, "repair_records", [repair_record]),
+        patch("builtins.input",side_effect=["", "", ""]),
         patch("builtins.print") as print_mock
     ):
         cli.view_mttr_report()
@@ -805,3 +807,87 @@ def test_check_sla_no_breach():
         cli.check_work_order_sla()
 
         print_mock.assert_any_call("\nNo SLA Breach.")
+
+
+def test_add_spare_stock_new_part():
+    with (
+        patch.object(cli, "spare_stock", {}),
+        patch.object(cli, "save_current_data") as save_mock,
+        patch(
+            "builtins.input",
+            side_effect=["MOTOR-BEARING", "10"]
+        ),
+        patch("builtins.print") as print_mock
+    ):
+        cli.add_spare_stock()
+
+        assert cli.spare_stock["MOTOR-BEARING"] == 10
+        save_mock.assert_called_once()
+        print_mock.assert_any_call(
+            "Spare Stock Added Successfully!"
+        )
+
+
+def test_add_spare_stock_existing_part():
+    with (
+        patch.object(cli, "spare_stock", {"MOTOR-BEARING": 10}),
+        patch.object(cli, "save_current_data"),
+        patch(
+            "builtins.input",
+            side_effect=["MOTOR-BEARING", "5"]
+        ),
+        patch("builtins.print")
+    ):
+        cli.add_spare_stock()
+
+        assert cli.spare_stock["MOTOR-BEARING"] == 15
+
+
+def test_add_spare_stock_invalid_quantity():
+    with (
+        patch.object(cli, "spare_stock", {}),
+        patch(
+            "builtins.input",
+            side_effect=["MOTOR-BEARING", "0"]
+        ),
+        patch("builtins.print") as print_mock
+    ):
+        cli.add_spare_stock()
+
+        assert cli.spare_stock == {}
+        print_mock.assert_any_call(
+            "Error:", "Quantity must be at least 1"
+        )
+
+
+def test_view_spare_stock():
+    with (
+        patch.object(
+            cli,
+            "spare_stock",
+            {"MOTOR-BEARING": 10}
+        ),
+        patch("builtins.print") as print_mock
+    ):
+        cli.view_spare_stock()
+
+        print_mock.assert_any_call(
+            "Part Number:", "MOTOR-BEARING",
+            "| Quantity:", 10
+        )
+
+
+def test_main_spare_stock_options():
+    with (
+        patch(
+            "builtins.input",
+            side_effect=["15", "16", "0"]
+        ),
+        patch.object(cli, "add_spare_stock") as add_mock,
+        patch.object(cli, "view_spare_stock") as view_mock,
+        patch("builtins.print")
+    ):
+        cli.main()
+
+        add_mock.assert_called_once()
+        view_mock.assert_called_once()
