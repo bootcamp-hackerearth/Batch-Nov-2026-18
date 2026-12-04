@@ -1,18 +1,27 @@
 from datetime import datetime, timedelta, timezone
+import sys
 
-from exceptions import LockoutRequiredError, NoTechnicianError, RepairRecordError
-from models import PartIssue, RepairRecord, WorkOrder
+from exceptions import (
+    LockoutRequiredError,
+    NoTechnicianError,
+    PartStockError,
+    RepairRecordError,
+)
+from models import Asset, PartIssue, RepairRecord, Technician, WorkOrder
 from scripts.seed import seed_data
 from services import IntakeService, ReportService, SlaService, WorkOrderService
 
 
-def section(title):
+def section(title: str) -> None:
     print()
     print(title)
     print("-" * len(title))
 
 
-def find_demo_setup(assets, technicians):
+def find_demo_setup(
+    assets: list[Asset],
+    technicians: list[Technician],
+) -> tuple[Asset, Technician, str]:
     for asset in assets:
         if not asset.energy_types:
             continue
@@ -31,7 +40,7 @@ def find_demo_setup(assets, technicians):
     raise RuntimeError("seeded data has no usable asset/technician pair")
 
 
-def main():
+def main() -> int:
     data = seed_data()
     assets = data["assets"]
     technicians = data["technicians"]
@@ -101,7 +110,7 @@ def main():
         )
     except NoTechnicianError as error:
         print(f"Dispatch failed: {error}")
-        return
+        return 1
 
     print(f"Selected technician: {dispatched.tech_id}")
     work_orders.assign(work_order, dispatched.tech_id)
@@ -116,13 +125,30 @@ def main():
     work_orders.confirm_lockout(work_order, "LOCK-DEMO-001")
     print(f"Lock-out confirmed: {work_order.lock_number}")
     work_orders.start(work_order, asset)
+    started_at_text = (
+        work_order.started_at.isoformat()
+        if work_order.started_at is not None
+        else "unknown"
+    )
     print(
         f"Work started: status {work_order.status}, "
-        f"started at {work_order.started_at.isoformat()}"
+        f"started at {started_at_text}"
     )
 
     section("T-08 - Parts consumption (F-06)")
     part_no = next(part for part in stock if stock[part] >= 2)
+    excess_part = PartIssue(
+        id=99,
+        wo_id=work_order.wo_id,
+        part_no=part_no,
+        qty=999,
+        unit_cost=25.0,
+    )
+    try:
+        work_orders.consume_parts(stock, [excess_part])
+    except PartStockError as error:
+        print(f"Blocked by stock check: {error}")
+
     parts_used = [
         PartIssue(
             id=1,
@@ -168,9 +194,14 @@ def main():
         f"cause {repair_record.cause_code}, "
         f"downtime {repair_record.downtime_min} min"
     )
+    closed_at_text = (
+        work_order.closed_at.isoformat()
+        if work_order.closed_at is not None
+        else "unknown"
+    )
     print(
         f"Closed: status {work_order.status}, "
-        f"closed at {work_order.closed_at.isoformat()}"
+        f"closed at {closed_at_text}"
     )
     print(f"Stock after: {part_no} = {stock[part_no]}")
     print(
@@ -262,7 +293,8 @@ def main():
 
     print()
     print("Demo complete.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

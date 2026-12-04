@@ -1,15 +1,21 @@
+from datetime import datetime
+
 from config import REPEAT_WINDOW_DAYS
 from decorators import logged, timed
+from models import RepairRecord, WorkOrder
 
 
 @logged
 @timed
-def find_repeat_failures(work_orders, repair_records):
+def find_repeat_failures(
+    work_orders: list[WorkOrder],
+    repair_records: list[RepairRecord],
+) -> list[RepairRecord]:
     work_orders_by_id = {
         work_order.wo_id: work_order for work_order in work_orders
     }
 
-    failures = []
+    failures: list[tuple[datetime, str, str, RepairRecord]] = []
     for repair_record in repair_records:
         work_order = work_orders_by_id.get(repair_record.wo_id)
         if work_order is not None and work_order.closed_at is not None:
@@ -24,8 +30,8 @@ def find_repeat_failures(work_orders, repair_records):
 
     failures.sort(key=lambda failure: failure[0])
 
-    last_seen = {}
-    repeats = []
+    last_seen: dict[tuple[str, str], datetime] = {}
+    repeats: list[RepairRecord] = []
     for closed_at, asset_id, cause_code, repair_record in failures:
         key = (asset_id, cause_code)
         previous_closed_at = last_seen.get(key)

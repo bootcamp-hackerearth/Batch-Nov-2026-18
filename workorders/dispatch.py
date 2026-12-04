@@ -1,17 +1,18 @@
 from decorators import logged, timed
+from models import Asset, Technician, WorkOrder
 
 
 @logged
 @timed
 def dispatch_technician(
-    technicians,
-    work_orders,
-    asset,
-    skill_required,
-    current_shift,
-    priority,
-    absent_tech_ids=None,
-):
+    technicians: list[Technician],
+    work_orders: list[WorkOrder],
+    asset: Asset,
+    skill_required: str,
+    current_shift: str,
+    priority: str,
+    absent_tech_ids: set[str] | None = None,
+) -> Technician | None:
     absent_tech_ids = absent_tech_ids or set()
 
     candidates = [
@@ -41,7 +42,7 @@ def dispatch_technician(
     if not same_zone_candidates:
         return None
 
-    open_counts = {}
+    open_counts: dict[str, int] = {}
     for work_order in work_orders:
         if work_order.status != "closed" and work_order.technician_id:
             open_counts[work_order.technician_id] = (
