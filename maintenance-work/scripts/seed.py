@@ -1,7 +1,5 @@
-from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 import random
-from typing import Any
 
 from models import Asset, Technician
 
@@ -13,11 +11,15 @@ SKILLS = ['electrical', 'mechanical', 'hydraulic', 'instrumentation']
 SHIFTS = ['A', 'B', 'C']
 
 
-def seed_assets(count: int = 40, seed: int = 42) -> list[Asset]:
+def seed_assets(count=40, seed=42):
     """Create 40 plant assets across 3 zones (TDD Section 20)."""
     rng = random.Random(seed)
-    assets: list[Asset] = []
+    assets = []
     for i in range(1, count + 1):
+        if i % 2 == 0:
+            asset_class = 'conveyor'
+        else:
+            asset_class = 'press'
         assets.append(
             Asset(
                 asset_id=f'AST-{i:03d}',
@@ -25,16 +27,16 @@ def seed_assets(count: int = 40, seed: int = 42) -> list[Asset]:
                 criticality=rng.choice(CRITICALITIES),
                 energy_types=list(rng.choice(ENERGY_OPTIONS)),
                 cause_codes=rng.sample(CAUSE_CODES, k=3),
-                asset_class='conveyor' if i % 2 == 0 else 'press',
+                asset_class=asset_class,
             )
         )
     return assets
 
 
-def seed_technicians(count: int = 12, seed: int = 42) -> list[Technician]:
+def seed_technicians(count=12, seed=42):
     """Create 12 technicians across shifts A/B/C and 3 zones (TDD Section 20)."""
     rng = random.Random(seed)
-    technicians: list[Technician] = []
+    technicians = []
     for i in range(1, count + 1):
         tech_skills = rng.sample(SKILLS, k=2)
         technicians.append(
@@ -49,11 +51,7 @@ def seed_technicians(count: int = 12, seed: int = 42) -> list[Technician]:
     return technicians
 
 
-def generate_breakdowns(
-    assets: list[Asset],
-    count: int = 300,
-    seed: int = 42,
-) -> Iterator[dict[str, Any]]:
+def generate_breakdowns(assets, count=300, seed=42):
     """Yield 300 historical breakdown records lazily using a generator."""
     rng = random.Random(seed)
     base_time = datetime(2026, 11, 1, 8, 0, tzinfo=timezone.utc)

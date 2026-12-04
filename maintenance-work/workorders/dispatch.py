@@ -1,21 +1,18 @@
-from collections.abc import Callable
 from functools import wraps
 import logging
 import time
-from typing import Any
 
 from errors import NoTechnicianError
-from models import Asset, Technician, WorkOrder
-from workorders.lifecycle import transition_status
+from workorders.lifecycle import require_matching_asset, require_status, transition_status
 
 log = logging.getLogger(__name__)
 
 
-def log_step(func: Callable[..., Any]) -> Callable[..., Any]:
+def log_step(func):
     """Decorator + closure that logs step name and execution time."""
 
     @wraps(func)
-    def wrapper(*args: Any, **kwargs: Any) -> Any:
+    def wrapper(*args, **kwargs):
         start = time.perf_counter()
         result = func(*args, **kwargs)
         elapsed_ms = (time.perf_counter() - start) * 1000
@@ -25,15 +22,8 @@ def log_step(func: Callable[..., Any]) -> Callable[..., Any]:
     return wrapper
 
 
-def select_technician(
-    work_order: WorkOrder,
-    asset: Asset,
-    technicians: list[Technician],
-    open_work_orders: dict[str, int],
-    current_shift: str,
-) -> Technician | None:
+def select_technician(work_order, asset, technicians, open_work_orders, current_shift):
     """Pick the best qualified technician using TDD Section 15 rules (F-04, R-03)."""
-    # Step 1: Qualified skill + on shift + not absent
     candidates = [
         t
         for t in technicians
@@ -42,7 +32,6 @@ def select_technician(
         and not t.absent
     ]
 
-    # Step 2: P1 may override shift rule and pick an on-call technician
     if not candidates and work_order.priority == 'P1':
         candidates = [
             t
@@ -53,22 +42,15 @@ def select_technician(
     if not candidates:
         return None
 
-    # Step 3: Prefer technicians in the same zone as the asset
     same_zone = [t for t in candidates if t.zone == asset.zone]
     pool = same_zone if same_zone else candidates
-
-    # Step 4: Choose fewest open work orders (ties broken by lowest tech_id)
     return min(pool, key=lambda t: (open_work_orders.get(t.tech_id, 0), t.tech_id))
 
 
 @log_step
-def assign_technician(
-    work_order: WorkOrder,
-    asset: Asset,
-    technicians: list[Technician],
-    open_work_orders: dict[str, int],
-    current_shift: str,
-) -> Technician:
+@require_matching_asset('R-03')
+@require_status({'new'}, 'F-03')
+def assign_technician(work_order, asset, technicians, open_work_orders, current_shift):
     """Assign a technician or keep status 'new' and notify supervisor (F-04, R-03)."""
     chosen = select_technician(work_order, asset, technicians, open_work_orders, current_shift)
     if chosen is None:
@@ -78,6 +60,7 @@ def assign_technician(
             rule_id='R-03',
         )
 
-    work_order.technician_id = chosen.tech_id
     transition_status(work_order, 'assigned')
+    work_order.technician_id = chosen.tech_id
+    open_work_orders[chosen.tech_id] = open_work_orders.get(chosen.tech_id, 0) + 1
     return chosen

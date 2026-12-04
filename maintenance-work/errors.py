@@ -1,9 +1,12 @@
 class MaintenanceError(Exception):
     """Base exception for all MFG-CP-06 business rule failures."""
 
-    def __init__(self, message: str, rule_id: str = '') -> None:
+    def __init__(self, message, rule_id=''):
         self.rule_id = rule_id
-        full_message = f'[{rule_id}] {message}' if rule_id else message
+        if rule_id:
+            full_message = f'[{rule_id}] {message}'
+        else:
+            full_message = message
         super().__init__(full_message)
 
 

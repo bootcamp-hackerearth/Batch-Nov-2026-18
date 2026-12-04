@@ -3,25 +3,28 @@ import uuid
 
 from errors import ValidationError
 from intake.priority import calculate_due_by, calculate_priority
-from models import Asset, BreakdownRequest, WorkOrder
+from models import BreakdownRequest, WorkOrder
 
 VALID_SAFETY_IMPACTS = {'none', 'minor', 'major'}
 VALID_PRODUCTION_IMPACTS = {'none', 'partial', 'line_down'}
+VALID_CRITICALITIES = {'A', 'B', 'C'}
+VALID_SKILLS = {'electrical', 'mechanical', 'hydraulic', 'instrumentation'}
 MAX_SYMPTOM_LENGTH = 500
 
 
 def create_breakdown_request(
-    asset: Asset,
-    reported_by: str,
-    symptom: str,
-    safety_impact: str,
-    production_impact: str,
-    skill_required: str = 'mechanical',
-    created_at: datetime | None = None,
-) -> tuple[BreakdownRequest, WorkOrder]:
+    asset,
+    reported_by,
+    symptom,
+    safety_impact,
+    production_impact,
+    skill_required='mechanical',
+    created_at=None,
+):
     """Validate a breakdown report and create both request and initial work order (F-01, F-02)."""
     clean_reporter = reported_by.strip()
     clean_symptom = symptom.strip()
+    clean_criticality = asset.criticality.strip().upper()
 
     if not clean_reporter:
         raise ValidationError('reported_by cannot be empty', rule_id='F-01')
@@ -33,9 +36,13 @@ def create_breakdown_request(
         raise ValidationError(f'invalid safety_impact: {safety_impact}', rule_id='F-01')
     if production_impact not in VALID_PRODUCTION_IMPACTS:
         raise ValidationError(f'invalid production_impact: {production_impact}', rule_id='F-01')
+    if clean_criticality not in VALID_CRITICALITIES:
+        raise ValidationError(f'invalid asset criticality: {asset.criticality}', rule_id='F-02')
+    if skill_required not in VALID_SKILLS:
+        raise ValidationError(f'invalid skill_required: {skill_required}', rule_id='F-04')
 
     timestamp = created_at or datetime.now(timezone.utc)
-    priority = calculate_priority(safety_impact, production_impact, asset.criticality)
+    priority = calculate_priority(safety_impact, production_impact, clean_criticality)
     due_by = calculate_due_by(timestamp, priority)
 
     req_id = str(uuid.uuid4())
@@ -60,5 +67,6 @@ def create_breakdown_request(
         skill_required=skill_required,
         created_at=timestamp,
         due_by=due_by,
+        supervisor_notified=(safety_impact == 'major' or priority == 'P1'),
     )
     return request_obj, work_order

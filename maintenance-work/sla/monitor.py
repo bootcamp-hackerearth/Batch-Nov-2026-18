@@ -1,15 +1,14 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 import logging
 
 import requests
 
 from config import P1_RESPONSE_MIN, P2_RESPONSE_HOURS, SLA_ALERT_URL
-from models import WorkOrder
 
 log = logging.getLogger(__name__)
 
 
-def send_supervisor_alert(wo_id: str, message: str) -> bool:
+def send_supervisor_alert(wo_id, message):
     """Send an SLA notification to a webhook endpoint with timeout and safe fallback (F-08)."""
     payload = {'wo_id': wo_id, 'message': message}
     try:
@@ -21,13 +20,9 @@ def send_supervisor_alert(wo_id: str, message: str) -> bool:
         return False
 
 
-def check_p1_sla(
-    work_orders: list[WorkOrder],
-    now: datetime,
-    notify_remote: bool = False,
-) -> list[dict[str, str]]:
+def check_p1_sla(work_orders, now, notify_remote=False):
     """Notify supervisor if a P1 work order is not started within 30 min or 2 hr (F-08)."""
-    alerts: list[dict[str, str]] = []
+    alerts = []
     first_limit = timedelta(minutes=P1_RESPONSE_MIN)
     second_limit = timedelta(hours=P2_RESPONSE_HOURS)
 
@@ -41,16 +36,20 @@ def check_p1_sla(
 
         elapsed = now - wo.created_at
         if elapsed >= second_limit:
-            msg = f'P1 work order {wo.wo_id} not started within {P2_RESPONSE_HOURS} hours'
-            wo.supervisor_notified = True
-            if notify_remote:
-                send_supervisor_alert(wo.wo_id, msg)
-            alerts.append({'wo_id': wo.wo_id, 'level': 'escalation', 'message': msg})
+            if 'escalation' not in wo.sla_alerts_sent:
+                msg = f'P1 work order {wo.wo_id} not started within {P2_RESPONSE_HOURS} hours'
+                wo.supervisor_notified = True
+                wo.sla_alerts_sent.add('escalation')
+                if notify_remote:
+                    send_supervisor_alert(wo.wo_id, msg)
+                alerts.append({'wo_id': wo.wo_id, 'level': 'escalation', 'message': msg})
         elif elapsed >= first_limit:
-            msg = f'P1 work order {wo.wo_id} not started within {P1_RESPONSE_MIN} minutes'
-            wo.supervisor_notified = True
-            if notify_remote:
-                send_supervisor_alert(wo.wo_id, msg)
-            alerts.append({'wo_id': wo.wo_id, 'level': 'initial', 'message': msg})
+            if 'initial' not in wo.sla_alerts_sent:
+                msg = f'P1 work order {wo.wo_id} not started within {P1_RESPONSE_MIN} minutes'
+                wo.supervisor_notified = True
+                wo.sla_alerts_sent.add('initial')
+                if notify_remote:
+                    send_supervisor_alert(wo.wo_id, msg)
+                alerts.append({'wo_id': wo.wo_id, 'level': 'initial', 'message': msg})
 
     return alerts

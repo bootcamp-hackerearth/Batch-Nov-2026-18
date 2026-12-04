@@ -33,7 +33,7 @@ from workorders.parts import issue_part, receive_parts, request_parts
 from workorders.repair import close_work_order, complete_work_order
 
 
-def test_t01_priority_matrix() -> None:
+def test_t01_priority_matrix():
     # T-01: Safety major, production none, asset criticality B -> P1
     assert calculate_priority('major', 'none', 'B') == 'P1'
     assert calculate_priority('none', 'line_down', 'C') == 'P1'
@@ -43,7 +43,7 @@ def test_t01_priority_matrix() -> None:
     assert calculate_priority('none', 'other', 'B') == 'P4'
 
 
-def test_breakdown_validation_and_locked_priority() -> None:
+def test_breakdown_validation_and_locked_priority():
     asset = Asset('AST-1', 'Zone-A', 'B', ['mechanical'], ['BEARING_WEAR'])
     with pytest.raises(ValidationError):
         create_breakdown_request(asset, 'op1', 'x' * 501, 'minor', 'none')
@@ -55,8 +55,8 @@ def test_breakdown_validation_and_locked_priority() -> None:
         update_priority(closed_wo, 'P1')
 
 
-def test_t02_dispatch() -> None:
-    # T-02: Two technicians — one with skill in same zone, one without -> skilled assigned
+def test_t02_dispatch():
+    # T-02: Two technicians — one with skill in the same zone, one without -> skilled assigned
     asset = Asset('AST-1', 'Zone-A', 'B', ['mechanical'], ['BEARING_WEAR'])
     wo = WorkOrder('WO-1', 'REQ-1', 'AST-1', status='new', priority='P2', skill_required='mechanical')
     techs = [
@@ -69,7 +69,7 @@ def test_t02_dispatch() -> None:
     assert wo.status == 'assigned'
 
 
-def test_dispatch_p1_on_call_and_lifecycle_rules() -> None:
+def test_dispatch_p1_on_call_and_lifecycle_rules():
     asset = Asset('AST-1', 'Zone-A', 'A', ['electrical'], ['SHORT'])
     wo = WorkOrder('WO-1', 'REQ-1', 'AST-1', status='new', priority='P1', skill_required='electrical')
     on_call_tech = Technician('T-ONCALL', ['electrical'], 'Zone-B', 'B', on_call=True)
@@ -86,7 +86,7 @@ def test_dispatch_p1_on_call_and_lifecycle_rules() -> None:
     assert no_match_wo.supervisor_notified is True
 
 
-def test_t03_lockout_required() -> None:
+def test_t03_lockout_required():
     # T-03: Start a mechanical asset without lock_out_confirmed -> LockoutRequiredError (422)
     asset = Asset('AST-1', 'Zone-A', 'B', ['mechanical'], ['BELT_SLIP'])
     wo = WorkOrder('WO-1', 'REQ-1', 'AST-1', status='assigned', priority='P2')
@@ -97,7 +97,7 @@ def test_t03_lockout_required() -> None:
     assert wo.status == 'in_progress'
 
 
-def test_t04_close_without_record_and_repair_rules() -> None:
+def test_t04_close_without_record_and_repair_rules():
     # T-04: Complete work order; close with no repair record -> RepairRecordError (422)
     asset = Asset('AST-1', 'Zone-A', 'B', ['mechanical'], ['BELT_SLIP'])
     wo = WorkOrder('WO-1', 'REQ-1', 'AST-1', status='in_progress', priority='P2')
@@ -124,7 +124,7 @@ def test_t04_close_without_record_and_repair_rules() -> None:
     assert wo.status == 'closed'
 
 
-def test_t05_mttr_example(tmp_path: Path) -> None:
+def test_t05_mttr_example(tmp_path):
     # T-05: Closed work orders with downtime 30, 90, 60 -> MTTR = 60, count = 3
     wos = [
         WorkOrder('WO-1', 'R1', 'A1', status='closed'),
@@ -144,7 +144,7 @@ def test_t05_mttr_example(tmp_path: Path) -> None:
     assert load_report_json(out_path) == result
 
 
-def test_t06_repeat_failure() -> None:
+def test_t06_repeat_failure():
     # T-06: Same asset and cause code 20 days apart -> repeat listed
     day1 = datetime(2026, 11, 1, 10, 0, tzinfo=timezone.utc)
     day21 = day1 + timedelta(days=20)
@@ -166,7 +166,7 @@ def test_t06_repeat_failure() -> None:
     assert repeats == [{'asset_id': 'AST-1', 'cause_code': 'OVERHEAT', 'wo_ids': ['WO-1', 'WO-2']}]
 
 
-def test_t07_sla_notification() -> None:
+def test_t07_sla_notification():
     # T-07: P1 request not started after 30 minutes -> supervisor notified
     created = datetime(2026, 12, 3, 9, 0, tzinfo=timezone.utc)
     wo = WorkOrder('WO-P1', 'R1', 'AST-1', status='new', priority='P1', created_at=created)
@@ -185,7 +185,7 @@ def test_t07_sla_notification() -> None:
         assert send_supervisor_alert('WO-P1', 'Alert') is False
 
 
-def test_t08_parts_consumption() -> None:
+def test_t08_parts_consumption():
     # T-08: Two parts issued on a work order -> stock reduced and cost charged
     wo = WorkOrder('WO-1', 'R1', 'AST-1', status='in_progress', priority='P2')
     request_parts(wo)
@@ -207,7 +207,7 @@ def test_t08_parts_consumption() -> None:
         issue_part(3, wo, part_b, qty=10)
 
 
-def test_seed_and_cli_demo() -> None:
+def test_seed_and_cli_demo():
     assets = seed_assets()
     techs = seed_technicians()
     history = list(generate_breakdowns(assets))
