@@ -4,4 +4,5 @@ __pycache__/
 .mypy_cache/
 .coverage
 maintenance_data.json
+demo_data.json
 .env

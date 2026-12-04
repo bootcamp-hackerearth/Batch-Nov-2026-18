@@ -1,4 +1,5 @@
 import json
+import os
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -10,7 +11,9 @@ from workorders.parts import PartIssue
 from workorders.repair import RepairRecord
 
 
-DATA_FILE = Path("maintenance_data.json")
+DATA_FILE = Path(
+    os.getenv("MAINTENANCE_DATA_FILE", "maintenance_data.json")
+)
 
 
 def save_data(

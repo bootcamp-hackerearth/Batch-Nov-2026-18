@@ -62,6 +62,7 @@ def test_create_breakdown_request_invalid_input():
                 "Operator1",
                 "Motor making noise",
                 "invalid",
+                "none",
                 "none"
             ]
         ),
@@ -69,10 +70,12 @@ def test_create_breakdown_request_invalid_input():
     ):
         cli.create_breakdown_request()
 
-        assert len(cli.requests) == 0
-        assert len(cli.work_orders) == 0
+        assert len(cli.requests) == 1
+        assert len(cli.work_orders) == 1
 
-        assert print_mock.called
+        print_mock.assert_any_call(
+            "Invalid safety impact. Choose none, minor, or major."
+        )
 
 
 def test_main_exit():
@@ -738,7 +741,9 @@ def test_check_sla_work_order_not_found():
     ):
         cli.check_work_order_sla()
 
-        print_mock.assert_any_call("Work Order not found.")
+        print_mock.assert_any_call(
+            "No work orders available. Create a breakdown request first."
+        )
 
 
 def test_check_sla_request_not_found():
@@ -842,23 +847,26 @@ def test_add_spare_stock_existing_part():
 
         assert cli.spare_stock["MOTOR-BEARING"] == 15
 
-
 def test_add_spare_stock_invalid_quantity():
     with (
         patch.object(cli, "spare_stock", {}),
         patch(
             "builtins.input",
-            side_effect=["MOTOR-BEARING", "0"]
+            side_effect=["MOTOR-BEARING", "0", "10"]
         ),
         patch("builtins.print") as print_mock
     ):
         cli.add_spare_stock()
 
-        assert cli.spare_stock == {}
+        assert cli.spare_stock["MOTOR-BEARING"] == 10
+
         print_mock.assert_any_call(
-            "Error:", "Quantity must be at least 1"
+            "Please enter a whole number greater than 0."
         )
 
+        print_mock.assert_any_call(
+            "Spare Stock Added Successfully!"
+        )
 
 def test_view_spare_stock():
     with (
