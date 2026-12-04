@@ -1,3 +1,5 @@
+from unittest.mock import Mock, patch
+
 import pytest
 import requests
 
@@ -85,3 +87,31 @@ def test_fetch_public_json_propagates_invalid_json(monkeypatch):
 
     with pytest.raises(ValueError):
         fetch_public_json()
+
+
+def test_fetch_public_json_with_mock_patch() -> None:
+    fake_response = Mock()
+    fake_response.json.return_value = {"id": 3, "title": "mocked"}
+
+    with patch("api.client.requests.get", return_value=fake_response) as mock_get:
+        data = fetch_public_json()
+
+    assert data == {"id": 3, "title": "mocked"}
+    mock_get.assert_called_once_with(
+        DEFAULT_URL,
+        params=None,
+        timeout=DEFAULT_TIMEOUT,
+    )
+
+
+@pytest.mark.parametrize(
+    "error_exc",
+    [
+        requests.exceptions.Timeout("timed out"),
+        requests.exceptions.ConnectionError("network unreachable"),
+    ],
+)
+def test_fetch_public_json_network_failures(error_exc) -> None:
+    with patch("api.client.requests.get", side_effect=error_exc):
+        with pytest.raises(requests.exceptions.RequestException):
+            fetch_public_json()
