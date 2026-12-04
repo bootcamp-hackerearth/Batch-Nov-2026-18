@@ -1,0 +1,18 @@
+# mfg_cp06/__init__.py
+from mfg_cp06.config import (
+    DATABASE_URL,
+    P1_RESPONSE_MIN,
+    P2_RESPONSE_HOURS,
+    P3_RESPONSE_HOURS,
+    P4_RESPONSE_WORKDAYS,
+    REPEAT_WINDOW_DAYS,
+)
+
+__all__ = [
+    "DATABASE_URL",
+    "P1_RESPONSE_MIN",
+    "P2_RESPONSE_HOURS",
+    "P3_RESPONSE_HOURS",
+    "P4_RESPONSE_WORKDAYS",
+    "REPEAT_WINDOW_DAYS",
+]

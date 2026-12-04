@@ -5,7 +5,6 @@ from pathlib import Path
 
 
 def _load_dotenv(dotenv_path: Path = Path(".env")) -> None:
-    """Load simple KEY=VALUE entries from .env into os.environ if not already set."""
     if not dotenv_path.exists():
         return
     for raw_line in dotenv_path.read_text(encoding="utf-8").splitlines():
@@ -13,9 +12,7 @@ def _load_dotenv(dotenv_path: Path = Path(".env")) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        os.environ.setdefault(key, value)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
 
 
 def _get_int(name: str, default: int) -> int:
