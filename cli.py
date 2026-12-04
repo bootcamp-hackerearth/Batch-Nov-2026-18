@@ -1,4 +1,6 @@
+import argparse
 from datetime import datetime, timedelta, timezone
+import random
 import sys
 
 from exceptions import (
@@ -21,27 +23,52 @@ def section(title: str) -> None:
 def find_demo_setup(
     assets: list[Asset],
     technicians: list[Technician],
+    rng: random.Random | None = None,
 ) -> tuple[Asset, Technician, str]:
-    for asset in assets:
-        if not asset.energy_types:
-            continue
-        for technician in technicians:
-            matching_skills = set(asset.energy_types) & set(technician.skills)
-            if technician.zone == asset.zone and matching_skills:
-                return asset, technician, sorted(matching_skills)[0]
+    picker = rng or random.Random()
+    preferred_matches: list[tuple[Asset, Technician, str]] = []
+    fallback_matches: list[tuple[Asset, Technician, str]] = []
 
     for asset in assets:
         if not asset.energy_types:
             continue
         for technician in technicians:
-            if technician.zone == asset.zone:
-                return asset, technician, technician.skills[0]
+            if technician.zone != asset.zone:
+                continue
+            matching_skills = set(asset.energy_types) & set(technician.skills)
+            if matching_skills:
+                preferred_matches.append(
+                    (asset, technician, sorted(matching_skills)[0])
+                )
+            elif technician.skills:
+                fallback_matches.append((asset, technician, technician.skills[0]))
+
+    if preferred_matches:
+        return picker.choice(preferred_matches)
+    if fallback_matches:
+        return picker.choice(fallback_matches)
 
     raise RuntimeError("seeded data has no usable asset/technician pair")
 
 
-def main() -> int:
-    data = seed_data()
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="maintenance-work",
+        description="Run the MFG-CP-06 maintenance work order CLI demo.",
+    )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional random seed for reproducible sample data.",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args([] if argv is None else argv)
+    rng = random.Random(args.seed)
+    data = seed_data(seed=args.seed)
     assets = data["assets"]
     technicians = data["technicians"]
     stock = data["stock"]
@@ -59,6 +86,7 @@ def main() -> int:
     asset, seed_technician, skill_required = find_demo_setup(
         assets,
         technicians,
+        rng=rng,
     )
     print(
         f"Demo asset: {asset.asset_id} "
@@ -136,7 +164,7 @@ def main() -> int:
     )
 
     section("T-08 - Parts consumption (F-06)")
-    part_no = next(part for part in stock if stock[part] >= 2)
+    part_no = rng.choice([part for part, qty in stock.items() if qty >= 2])
     excess_part = PartIssue(
         id=99,
         wo_id=work_order.wo_id,
@@ -297,4 +325,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

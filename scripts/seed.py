@@ -5,6 +5,8 @@ from pathlib import Path
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from typing import Any
+
 from models import Asset, Technician
 
 ZONES = [f"Zone {n}" for n in range(1, 6)]
@@ -41,7 +43,7 @@ def generate_parts(rng, count=10):
         yield f"PART-{n:03d}", rng.randint(3, 20)
 
 
-def seed_data(seed=42):
+def seed_data(seed: int | None = 42) -> dict[str, Any]:
     rng = random.Random(seed)
 
     assets = list(generate_assets(rng))

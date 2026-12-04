@@ -27,6 +27,39 @@ def test_cli_main_runs_end_to_end(capsys) -> None:
         assert marker in captured.out
 
 
+def test_cli_main_generates_random_samples_when_unseeded(capsys) -> None:
+    samples = set()
+    for _ in range(5):
+        assert cli.main([]) == 0
+        out = capsys.readouterr().out
+        demo_lines = tuple(
+            line
+            for line in out.splitlines()
+            if line.startswith(("Demo asset:", "Seed technician:", "Parts used:"))
+        )
+        samples.add(demo_lines)
+
+    assert len(samples) > 1
+
+
+def test_cli_main_reproduces_sample_with_seed_flag(capsys) -> None:
+    assert cli.main(["--seed", "42"]) == 0
+    first = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith(("Demo asset:", "Seed technician:", "Parts used:"))
+    ]
+
+    assert cli.main(["--seed", "42"]) == 0
+    second = [
+        line
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith(("Demo asset:", "Seed technician:", "Parts used:"))
+    ]
+
+    assert first == second
+
+
 def test_cli_main_returns_nonzero_when_dispatch_fails(capsys) -> None:
     with patch(
         "cli.WorkOrderService.dispatch",
