@@ -91,7 +91,9 @@ MFG-CP-06/
     |   |-- monitor.py
     |
     |-- scripts/
+    |   |-- __init__.py
     |   |-- seed.py
+    |   |-- seed_demo.py
     |
     |-- tests/
         |-- test_cli.py
@@ -333,6 +335,32 @@ The seed script generates:
 - 3 zones
 - 300 historical demo breakdowns
 
+### 12.1 Clean Demo Data
+
+To create a separate clean dataset for demonstrating the CLI:
+
+Run from the `maintenance-work` directory:
+
+```powershell
+$env:MAINTENANCE_DATA_FILE = "demo_data.json"
+python -m scripts.seed_demo
+```
+
+The script creates:
+- 40 assets
+- 12 technicians
+- 12 spare parts
+- 0 breakdown requests
+- 0 work orders
+
+The demo dataset is stored separately in `demo_data.json`, leaving the main `maintenance_data.json` unchanged.
+
+Run the application using:
+
+```powershell
+python cli.py
+```
+
 ## 13. Testing
 
 Run all unit tests:
@@ -363,7 +391,7 @@ The project tests cover breakdown requests, priority calculation, work order lif
 
 Latest verified test result: **89 tests passed**.
 
-Latest verified type-checking result: **Success: no issues found in 22 source files**.
+Latest verified type-checking result: **Success: no issues found in 24 source files**.
 
 ## 14. Important Design Decisions
 
