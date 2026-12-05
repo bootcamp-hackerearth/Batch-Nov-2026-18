@@ -1,69 +1,96 @@
-from __future__ import annotations
+from functools import wraps
+import logging
+import time
 
-from collections import defaultdict
-from collections.abc import Iterable
-from pathlib import Path
-import sys
+from errors import NoTechnicianError
+from workorders.lifecycle import require_matching_asset, require_status, transition_status
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from _loader import load_mod
-
-DispatchRuleError = load_mod("exceptions.py", "mw_exceptions").DispatchRuleError
-models_mod = load_mod("models.py", "mw_models")
-Asset, Technician, WorkOrder = models_mod.Asset, models_mod.Technician, models_mod.WorkOrder
-transition_work_order = load_mod("workorders/lifecycle.py", "mw_wo_lifecycle").transition_work_order
-
-OPEN_STATUSES = {"new", "assigned", "in_progress", "waiting_parts"}
-VALID_SKILLS = {"electrical", "mechanical", "hydraulic", "instrumentation"}
+log = logging.getLogger(__name__)
 
 
-def select_technician(
-    technicians: Iterable[Technician],
-    skill_required: str,
-    asset_zone: str,
-    active_shift: str,
-    open_work_orders: Iterable[WorkOrder] = (),
-) -> Technician:
-    skill = skill_required.strip().lower()
-    if skill not in VALID_SKILLS:
-        raise DispatchRuleError(f"Unsupported skill_required: {skill_required}")
-    zone = asset_zone.strip().lower()
-    shift = active_shift.strip().lower()
-    open_counts: dict[str, int] = defaultdict(int)
-    for wo in open_work_orders:
-        if wo.technician_id and wo.status in OPEN_STATUSES:
-            open_counts[wo.technician_id] += 1
-    eligible = [
-        t for t in technicians
-        if t.has_skill(skill) and t.shift.strip().lower() == shift
-    ]
-    if not eligible:
-        raise DispatchRuleError(f"No technician on shift '{active_shift}' with skill '{skill}'")
-    return min(
-        eligible,
-        key=lambda t: (
-            0 if t.zone.strip().lower() == zone else 1,
-            open_counts[t.tech_id],
-            t.tech_id,
-        ),
-    )
+def log_step(func):
+    """Decorator + closure that logs step name and execution time."""
+
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        started_at = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed_ms = (time.perf_counter() - started_at) * 1000
+        log.info("%s finished in %.2f ms", func.__name__, elapsed_ms)
+        return result
+
+    return wrapper
 
 
-def dispatch_work_order(
-    work_order: WorkOrder,
-    asset: Asset,
-    technicians: Iterable[Technician],
-    active_shift: str,
-    open_work_orders: Iterable[WorkOrder] = (),
-) -> WorkOrder:
-    chosen = select_technician(
-        technicians=technicians,
+def _filter_technicians(
+    technicians, skill_required, require_on_call=False, current_shift=None
+):
+    """Return available technicians matching required skill and shift or on-call status."""
+    matched = []
+    for tech in technicians:
+        if tech.absent or skill_required not in tech.skills:
+            continue
+        if require_on_call:
+            if tech.on_call:
+                matched.append(tech)
+        elif current_shift is None or tech.shift == current_shift:
+            matched.append(tech)
+    return matched
+
+
+def select_technician(work_order, asset, technicians, open_work_orders, current_shift):
+    """Pick the best qualified technician using TDD Section 15 rules (F-04, R-03)."""
+    candidates = _filter_technicians(
+        technicians,
         skill_required=work_order.skill_required,
-        asset_zone=asset.zone,
-        active_shift=active_shift,
-        open_work_orders=open_work_orders,
+        require_on_call=False,
+        current_shift=current_shift,
     )
+
+    if not candidates and work_order.priority == "P1":
+        candidates = _filter_technicians(
+            technicians,
+            skill_required=work_order.skill_required,
+            require_on_call=True,
+        )
+
+    if not candidates:
+        return None
+
+    same_zone = [tech for tech in candidates if tech.zone == asset.zone]
+    pool = same_zone if same_zone else candidates
+    return min(
+        pool, key=lambda tech: (open_work_orders.get(tech.tech_id, 0), tech.tech_id)
+    )
+
+
+@log_step
+@require_matching_asset("R-03")
+@require_status({"new"}, "F-03")
+def assign_technician(
+    work_order,
+    asset,
+    technicians,
+    open_work_orders=None,
+    current_shift=None,
+    active_shift=None,
+):
+    """Assign a technician or keep status 'new' and notify supervisor (F-04, R-03)."""
+    loads = open_work_orders if open_work_orders is not None else {}
+    shift = active_shift if active_shift is not None else current_shift
+
+    chosen = select_technician(work_order, asset, technicians, loads, shift)
+    if chosen is None:
+        work_order.supervisor_notified = True
+        raise NoTechnicianError(
+            f"no qualified technician available for skill {work_order.skill_required}",
+            rule_id="R-03",
+        )
+
+    transition_status(work_order, "assigned")
     work_order.technician_id = chosen.tech_id
-    if work_order.status == "new":
-        transition_work_order(work_order, "assigned")
-    return work_order
+    loads[chosen.tech_id] = loads.get(chosen.tech_id, 0) + 1
+    return chosen
+
+
+dispatch_work_order = assign_technician
