@@ -31,3 +31,18 @@ class WorkOrder:
         self.closed_at = closed_at
         self.priority = priority
         self.created_at = created_at
+
+    def update_priority(self, new_priority):
+             if self.status == "closed":
+                raise ValueError(
+                    "Priority cannot be changed after work order closure."
+                )
+    
+             allowed_priorities = ["P1", "P2", "P3", "P4"]
+    
+             if new_priority not in allowed_priorities:
+                raise ValueError("Invalid priority.")
+    
+             self.priority = new_priority
+             return True
+        
