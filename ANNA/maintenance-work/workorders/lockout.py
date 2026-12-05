@@ -1,3 +1,5 @@
+# workorders/lockout.py: Enforces LOTO (Lockout-Tagout) safety verification before starting work.
+# Requires explicit lockout_verified=True for high/critical criticality assets.
 from datetime import datetime, timezone
 
 from errors import LockoutRequiredError
@@ -31,3 +33,5 @@ def start_work(work_order, asset, lock_out_confirmed, lock_number=None, now=None
     if work_order.started_at is None:
         work_order.started_at = now or datetime.now(timezone.utc)
     return work_order
+
+# End of workorders/lockout.py: Returns updated WorkOrder in_progress from start_work().

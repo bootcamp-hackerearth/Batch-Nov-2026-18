@@ -1,3 +1,5 @@
+# reports/mttr.py: Computes Mean Time To Repair (MTTR) by priority and overall.
+# Supports saving and loading MTTR reports as JSON files.
 import json
 from pathlib import Path
 
@@ -55,3 +57,5 @@ def load_report_json(path):
     with source.open(encoding='utf-8') as f:
         data = json.load(f)
     return data
+
+# End of reports/mttr.py: Exports calculate_mttr() -> dict, save_report_json() -> Path, load_report_json() -> dict.

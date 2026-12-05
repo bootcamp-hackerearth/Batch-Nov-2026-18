@@ -1,3 +1,5 @@
+# reports/repeats.py: Detects repeat failures on the same asset within a configurable day window.
+# Counts breakdowns per asset and returns those meeting or exceeding the threshold.
 from collections import defaultdict
 from datetime import timedelta
 
@@ -43,3 +45,5 @@ def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_
             )
 
     return repeats
+
+# End of reports/repeats.py: Returns dict of {asset_id: count} from find_repeat_failures().

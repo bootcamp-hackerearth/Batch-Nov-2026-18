@@ -1,3 +1,5 @@
+# scripts/seed.py: Generates realistic sample Assets, Technicians, and historical BreakdownRequests.
+# Used to populate the interactive CLI and test suite with deterministic seed data.
 from datetime import datetime, timedelta, timezone
 import random
 
@@ -72,3 +74,5 @@ def generate_breakdowns(assets, count=300, seed=42):
             'downtime_min': rng.randint(15, 180),
             'created_at': created_at,
         }
+
+# End of scripts/seed.py: Exports seed_assets(), seed_technicians(), and generate_breakdowns() generator.

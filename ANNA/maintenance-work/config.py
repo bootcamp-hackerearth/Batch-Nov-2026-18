@@ -1,3 +1,5 @@
+# config.py: Loads environment configuration (DB_PATH, SLA hours, repeat window, API URL).
+# Exports module-level constants used across the application.
 import os
 
 # Database connection URL (kept configurable via environment variable)
@@ -14,3 +16,5 @@ REPEAT_WINDOW_DAYS = 30
 
 # Optional webhook endpoint for P1 supervisor SLA alerts
 SLA_ALERT_URL = os.environ.get('SLA_ALERT_URL', 'https://jsonplaceholder.typicode.com/posts')
+
+# End of config.py: Exports SLA_HOURS, REPEAT_WINDOW_DAYS, REPEAT_THRESHOLD, API_BASE_URL, DB_PATH.

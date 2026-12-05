@@ -1,3 +1,5 @@
+# workorders/repair.py: Completes repairs with RepairRecord validation and closes WorkOrders.
+# Computes repair_hours from started_at to completed_at and frees the assigned technician.
 from datetime import datetime, timezone
 
 from errors import RepairRecordError, ValidationError
@@ -54,3 +56,5 @@ def close_work_order(work_order, asset, repair_record, now=None):
     transition_status(work_order, 'closed')
     work_order.closed_at = now or datetime.now(timezone.utc)
     return repair_record
+
+# End of workorders/repair.py: Exports complete_work_order() and close_work_order() returning WorkOrder.

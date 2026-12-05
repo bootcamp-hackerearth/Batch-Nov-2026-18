@@ -1,3 +1,5 @@
+# workorders/parts.py: Manages spare parts requests, stock issuance, and receipt on WorkOrders.
+# Deducts SparePart stock_qty and accumulates parts_cost on the WorkOrder.
 from errors import PartStockError, ValidationError
 from models import PartIssue
 from workorders.lifecycle import require_status, transition_status
@@ -35,3 +37,5 @@ def issue_part(issue_id, work_order, part, qty):
         qty=qty,
         unit_cost=part.unit_cost,
     )
+
+# End of workorders/parts.py: Exports request_parts(), issue_part(), and receive_parts() returning WorkOrder.

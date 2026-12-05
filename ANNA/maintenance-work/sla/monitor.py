@@ -1,3 +1,5 @@
+# sla/monitor.py: Evaluates P1 WorkOrder SLA compliance against deadlines.
+# Flags breached or at-risk (<1h remaining) P1 orders.
 from datetime import timedelta
 import logging
 
@@ -53,3 +55,5 @@ def check_p1_sla(work_orders, now, notify_remote=False):
                 alerts.append({'wo_id': wo.wo_id, 'level': 'initial', 'message': msg})
 
     return alerts
+
+# End of sla/monitor.py: Returns dict with breached and at_risk WorkOrder lists from check_p1_sla().

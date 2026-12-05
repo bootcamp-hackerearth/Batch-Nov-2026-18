@@ -1,3 +1,5 @@
+# workorders/lifecycle.py: Enforces valid WorkOrder status transitions via a state machine.
+# Logs every transition in status_history and raises InvalidTransitionError on invalid moves.
 from functools import wraps
 import inspect
 
@@ -67,3 +69,5 @@ def require_status(allowed_statuses, rule_id):
         return wrapper
 
     return decorator
+
+# End of workorders/lifecycle.py: Exports ALLOWED_TRANSITIONS, require_status, and transition_status().

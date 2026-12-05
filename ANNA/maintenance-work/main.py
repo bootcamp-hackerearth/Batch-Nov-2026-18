@@ -347,3 +347,4 @@ def main():
 if __name__ == '__main__':
     sys.exit(main())
 
+# End of main.py: Runs interactive CLI menu loop when executed as __main__.

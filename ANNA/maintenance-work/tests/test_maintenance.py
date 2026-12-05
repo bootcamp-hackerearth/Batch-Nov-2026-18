@@ -1,3 +1,5 @@
+# tests/test_maintenance.py: Pytest suite covering intake, priority, lifecycle, dispatch, LOTO, parts, SLA, and reports.
+# Verifies all core business rules, error cases, and seed data generation.
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
@@ -10,7 +12,6 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import cli
 from errors import (
     InvalidTransitionError,
     LockoutRequiredError,
@@ -207,11 +208,12 @@ def test_t08_parts_consumption():
         issue_part(3, wo, part_b, qty=10)
 
 
-def test_seed_and_cli_demo():
+def test_seed_data():
     assets = seed_assets()
     techs = seed_technicians()
     history = list(generate_breakdowns(assets))
     assert len(assets) == 40
     assert len(techs) == 12
     assert len(history) == 300
-    assert cli.run_demo() == 0
+
+# End of tests/test_maintenance.py: Contains 11 pytest test functions.

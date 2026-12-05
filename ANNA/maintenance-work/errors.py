@@ -1,3 +1,5 @@
+# errors.py: Defines custom MaintenanceError exception hierarchy for domain validation and state errors.
+# Raised by intake, workorder, and parts modules on rule violations.
 class MaintenanceError(Exception):
     """Base exception for all MFG-CP-06 business rule failures."""
 
@@ -32,3 +34,5 @@ class RepairRecordError(MaintenanceError):
 
 class PartStockError(MaintenanceError):
     """Raised when issuing parts fails due to insufficient stock."""
+
+# End of errors.py: Exports MaintenanceError and 6 specialized exception subclasses.

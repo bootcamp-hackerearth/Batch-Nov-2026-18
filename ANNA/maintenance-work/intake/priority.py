@@ -1,3 +1,5 @@
+# intake/priority.py: Calculates initial P1-P4 priority and SLA deadlines from asset criticality and impacts.
+# Also handles priority updates with closed-status guard (R-01).
 from datetime import timedelta
 
 from config import (
@@ -8,6 +10,7 @@ from config import (
 )
 from errors import InvalidTransitionError, ValidationError
 
+# Set of allowed priority codes (unique values for fast 'in' validation checks)
 VALID_PRIORITIES = {'P1', 'P2', 'P3', 'P4'}
 
 
@@ -58,3 +61,5 @@ def update_priority(work_order, new_priority):
     if work_order.created_at is not None:
         work_order.due_by = calculate_due_by(work_order.created_at, new_priority)
     return work_order
+
+# End of intake/priority.py: Returns (priority, sla_deadline) or updated WorkOrder.

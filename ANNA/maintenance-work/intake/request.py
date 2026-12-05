@@ -1,3 +1,5 @@
+# intake/request.py: Validates and creates BreakdownRequest and linked WorkOrder records.
+# Fetches optional asset metadata from external API with graceful fallback.
 from datetime import datetime, timezone
 import uuid
 
@@ -70,3 +72,5 @@ def create_breakdown_request(
         supervisor_notified=(safety_impact == 'major' or priority == 'P1'),
     )
     return request_obj, work_order
+
+# End of intake/request.py: Returns (BreakdownRequest, WorkOrder) tuple from create_breakdown_request().

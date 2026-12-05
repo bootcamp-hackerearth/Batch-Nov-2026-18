@@ -1,3 +1,5 @@
+# workorders/dispatch.py: Assigns qualified, available technicians to open WorkOrders.
+# Balances workload by active_jobs and updates technician availability.
 from functools import wraps
 import logging
 import time
@@ -64,3 +66,5 @@ def assign_technician(work_order, asset, technicians, open_work_orders, current_
     work_order.technician_id = chosen.tech_id
     open_work_orders[chosen.tech_id] = open_work_orders.get(chosen.tech_id, 0) + 1
     return chosen
+
+# End of workorders/dispatch.py: Returns assigned Technician from assign_technician().

@@ -1,3 +1,5 @@
+# models.py: Defines core domain dataclasses (Asset, Technician, BreakdownRequest, WorkOrder, SparePart, RepairRecord).
+# Provides shared BaseRecord validation, serialization (to_dict), and status/stock helpers.
 class BaseRecord:
     """Shared base class demonstrating inheritance and super().__init__."""
 
@@ -167,3 +169,5 @@ class SparePart:
 
     def __str__(self):
         return f'SparePart({self.part_no}, stock={self.stock_qty}, unit_cost={self.unit_cost})'
+
+# End of models.py: Exports BaseRecord and all 6 domain model classes.
