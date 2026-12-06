@@ -11,7 +11,11 @@ class RepairRecord:
     closed_by: str
 
 
-def validate_repair_record(repair_record, asset_cause_codes, priority):
+def validate_repair_record(
+    repair_record: RepairRecord,
+    asset_cause_codes: list[str],
+    priority: str
+) -> None:
 
     if repair_record.cause_code not in asset_cause_codes:
         raise ValueError("Invalid cause code for this asset")

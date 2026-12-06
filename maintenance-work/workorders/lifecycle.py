@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
-from .repair import validate_repair_record
+
+from .repair import RepairRecord, validate_repair_record
 
 
 @dataclass
@@ -18,15 +19,17 @@ class WorkOrder:
     completed_at: datetime | None
     closed_at: datetime | None
 
-    def assign(self, technician_id):
+    def assign(self, technician_id: str) -> None:
         if self.status != "new":
             raise ValueError("Work order must be new to assign")
 
-        self.technician_id = technician_id
+        if not technician_id or not technician_id.strip():
+            raise ValueError("Technician ID is required")
+
+        self.technician_id = technician_id.strip()
         self.status = "assigned"
 
-    def start(self, energy_types):
-
+    def start(self, energy_types: list[str]) -> None:
         if self.status != "assigned":
             raise ValueError("Work order must be assigned to start")
 
@@ -36,34 +39,40 @@ class WorkOrder:
             "hydraulic"
         ]
 
-        if any(energy in required_energy_types for energy in energy_types):
-
-            if not self.lock_out_confirmed or not self.lock_number:
-                raise ValueError("Lock-out confirmation is required")
+        for energy in energy_types:
+            if energy.lower() in required_energy_types:
+                if not self.lock_out_confirmed or not self.lock_number:
+                    raise ValueError("Lock-out confirmation is required")
+                break
 
         self.status = "in_progress"
         self.started_at = datetime.now()
 
-    def request_parts(self):
+    def request_parts(self) -> None:
         if self.status != "in_progress":
             raise ValueError("Work order must be in progress")
 
         self.status = "waiting_parts"
 
-    def resume(self):
+    def resume(self) -> None:
         if self.status != "waiting_parts":
             raise ValueError("Work order must be waiting for parts")
 
         self.status = "in_progress"
 
-    def complete(self):
+    def complete(self) -> None:
         if self.status != "in_progress":
             raise ValueError("Work order must be in progress to complete")
 
         self.status = "completed"
         self.completed_at = datetime.now()
 
-    def close(self, repair_record, asset_cause_codes, priority):
+    def close(
+        self,
+        repair_record: RepairRecord | None,
+        asset_cause_codes: list[str],
+        priority: str
+    ) -> None:
         if self.status != "completed":
             raise ValueError("Work order must be completed to close")
 

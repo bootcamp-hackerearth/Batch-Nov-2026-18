@@ -3,6 +3,7 @@ import os
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from intake.request import Assets, Requests
 from workorders.lifecycle import WorkOrder
@@ -17,16 +18,17 @@ DATA_FILE = Path(
 
 
 def save_data(
-    assets,
-    requests,
-    work_orders,
-    technicians,
-    part_issues,
-    repair_records,
+    assets: list[Assets],
+    requests: list[Requests],
+    work_orders: list[WorkOrder],
+    technicians: list[Technician],
+    part_issues: list[PartIssue],
+    repair_records: list[RepairRecord],
     *,
-    spare_stock=None
-):
-    data = {
+    spare_stock: dict[str, int] | None = None
+) -> None:
+
+    data: dict[str, Any] = {
         "assets": [asdict(item) for item in assets],
         "requests": [asdict(item) for item in requests],
         "work_orders": [asdict(item) for item in work_orders],
@@ -40,22 +42,20 @@ def save_data(
         item["created_at"] = item["created_at"].isoformat()
 
     for item in data["work_orders"]:
+
         item["due_by"] = item["due_by"].isoformat()
 
-        if item["started_at"] is not None:
-            item["started_at"] = item["started_at"].isoformat()
+        for field in ["started_at", "completed_at", "closed_at"]:
 
-        if item["completed_at"] is not None:
-            item["completed_at"] = item["completed_at"].isoformat()
-
-        if item["closed_at"] is not None:
-            item["closed_at"] = item["closed_at"].isoformat()
+            if item[field] is not None:
+                item[field] = item[field].isoformat()
 
     with open(DATA_FILE, "w", encoding="utf-8") as file:
         json.dump(data, file, indent=4)
 
 
-def load_spare_stock():
+def load_spare_stock() -> dict[str, int]:
+
     if not DATA_FILE.exists():
         return {}
 
@@ -65,7 +65,15 @@ def load_spare_stock():
     return data.get("spare_stock", {})
 
 
-def load_data():
+def load_data() -> tuple[
+    list[Assets],
+    list[Requests],
+    list[WorkOrder],
+    list[Technician],
+    list[PartIssue],
+    list[RepairRecord]
+]:
+
     if not DATA_FILE.exists():
         return [], [], [], [], [], []
 
@@ -80,17 +88,21 @@ def load_data():
     requests = []
 
     for item in data["requests"]:
+
         item["created_at"] = datetime.fromisoformat(
             item["created_at"]
         )
+
         requests.append(Requests(**item))
 
     work_orders = []
 
     for item in data["work_orders"]:
+
         item["due_by"] = datetime.fromisoformat(item["due_by"])
 
         for field in ["started_at", "completed_at", "closed_at"]:
+
             if item[field] is not None:
                 item[field] = datetime.fromisoformat(item[field])
 

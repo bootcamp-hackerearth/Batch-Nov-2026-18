@@ -38,7 +38,6 @@ CAUSE_CODES = [
     "ELECTRICAL_FAULT"
 ]
 
-
 SPARE_PART_NUMBERS = [
     "PART-001",
     "PART-002",
@@ -59,14 +58,10 @@ def create_assets(assets):
     existing_ids = {asset.asset_id for asset in assets}
 
     for number in range(1, 41):
-
         asset_id = f"DEMO-A{number:03d}"
 
         if asset_id in existing_ids:
             continue
-
-        if len(assets) >= 40:
-            break
 
         asset = Assets(
             asset_id=asset_id,
@@ -98,9 +93,6 @@ def create_technicians(technicians):
     existing_ids = {technician.tech_id for technician in technicians}
 
     for number in range(1, 13):
-        if len(technicians) >= 12:
-            break
-
         tech_id = f"TECH{number:03d}"
 
         if tech_id in existing_ids:
@@ -118,6 +110,7 @@ def create_technicians(technicians):
         technicians.append(technician)
         existing_ids.add(tech_id)
 
+
 def create_spare_stock(spare_stock):
     if spare_stock:
         return
@@ -133,14 +126,12 @@ def create_historical_breakdowns(
     work_orders,
     repair_records
 ):
-
     demo_requests = [
         request for request in requests
         if request.request_id.startswith("DEMO-REQ-")
     ]
 
     if demo_requests:
-
         if len(demo_requests) == 300:
             print("300 historical demo breakdowns already exist.")
             return
@@ -152,7 +143,6 @@ def create_historical_breakdowns(
 
     for number in range(1, 301):
 
-        # Ensure at least one repeat failure within 30 days.
         if number in [1, 2]:
             asset = assets[0]
             cause_code = asset.cause_codes[0]
@@ -253,7 +243,6 @@ def create_historical_breakdowns(
 
 
 def main():
-
     (
         assets,
         requests,
@@ -266,7 +255,6 @@ def main():
     spare_stock = load_spare_stock()
 
     create_assets(assets)
-
     create_technicians(technicians)
 
     create_historical_breakdowns(
@@ -277,11 +265,20 @@ def main():
         repair_records
     )
 
-    if len(assets) != 40:
-        raise ValueError("Expected exactly 40 assets")
+    demo_asset_count = sum(
+        asset.asset_id.startswith("DEMO-A")
+        for asset in assets
+    )
+
+    if demo_asset_count != 40:
+        raise ValueError(
+            f"Expected 40 demo assets, found {demo_asset_count}"
+        )
 
     if len(technicians) != 12:
-        raise ValueError("Expected exactly 12 unique technicians")
+        raise ValueError(
+            f"Expected 12 unique technicians, found {len(technicians)}"
+        )
 
     create_spare_stock(spare_stock)
 
@@ -296,8 +293,10 @@ def main():
     )
 
     print("\nDemo seed data created successfully!")
-    print("Assets:", len(assets))
+    print("Demo assets:", demo_asset_count)
+    print("Total assets:", len(assets))
     print("Technicians:", len(technicians))
+
     print(
         "Historical demo breakdowns:",
         sum(
@@ -305,6 +304,7 @@ def main():
             for request in requests
         )
     )
+
     print("Total requests:", len(requests))
     print("Total work orders:", len(work_orders))
     print("Total repair records:", len(repair_records))

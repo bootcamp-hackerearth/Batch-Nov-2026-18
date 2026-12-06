@@ -1,13 +1,15 @@
 from datetime import datetime
+from typing import Any
+
 from config import REPEAT_WINDOW_DAYS
 
 
 def find_repeat_failures(
-    work_orders: list,
-    repair_records: list,
-    requests: list,
+    work_orders: list[Any],
+    repair_records: list[Any],
+    requests: list[Any],
     window_days: int = REPEAT_WINDOW_DAYS
-) -> list[dict]:
+) -> list[dict[str, Any]]:
 
     repair_by_wo = {
         record.wo_id: record
@@ -19,9 +21,13 @@ def find_repeat_failures(
         for request in requests
     }
 
-    failures: dict[tuple[str, str], list[tuple[str, datetime]]] = {}
+    failures: dict[
+        tuple[str, str],
+        list[tuple[str, datetime]]
+    ] = {}
 
     for work_order in work_orders:
+
         if work_order.status != "closed":
             continue
 
@@ -41,15 +47,16 @@ def find_repeat_failures(
             request.created_at
         ))
 
-    repeat_failures = []
+    repeat_failures: list[dict[str, Any]] = []
 
     for (asset_id, cause_code), records in failures.items():
 
         records.sort(key=lambda record: record[1])
 
-        repeated_work_orders = set()
+        repeated_work_orders: set[str] = set()
 
         for i in range(len(records)):
+
             for j in range(i + 1, len(records)):
 
                 difference = records[j][1] - records[i][1]
@@ -59,6 +66,7 @@ def find_repeat_failures(
                     repeated_work_orders.add(records[j][0])
 
         if repeated_work_orders:
+
             repeat_failures.append({
                 "asset_id": asset_id,
                 "cause_code": cause_code,

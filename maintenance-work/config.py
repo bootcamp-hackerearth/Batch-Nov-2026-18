@@ -2,14 +2,15 @@ import os
 from pathlib import Path
 
 
-# Find the .env file in the project root folder
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 
-# Read values from the .env file
-if ENV_FILE.exists():
+def load_environment() -> None:
 
-    with open(ENV_FILE, "r") as file:
+    if not ENV_FILE.exists():
+        return
+
+    with open(ENV_FILE, "r", encoding="utf-8") as file:
 
         for line in file:
             line = line.strip()
@@ -19,15 +20,15 @@ if ENV_FILE.exists():
 
             if "=" in line:
                 key, value = line.split("=", 1)
+
                 key = key.strip()
                 value = value.strip().strip('"').strip("'")
 
-                # Do not replace values already set in the environment
                 if key not in os.environ:
                     os.environ[key] = value
 
 
-def get_int_setting(name, default):
+def get_int_setting(name: str, default: int) -> int:
 
     value = os.getenv(name, str(default))
 
@@ -37,6 +38,9 @@ def get_int_setting(name, default):
         raise ValueError(
             f"{name} must contain a valid integer. Received: {value}"
         )
+
+
+load_environment()
 
 
 DATABASE_URL = os.getenv(

@@ -1,7 +1,10 @@
 from datetime import date, datetime
+from typing import Any
 
 
-def calculate_mttr(downtime_values):
+def calculate_mttr(
+    downtime_values: list[int]
+) -> dict[str, float | int]:
 
     if not downtime_values:
         return {
@@ -19,21 +22,30 @@ def calculate_mttr(downtime_values):
 
 
 def calculate_mttr_report(
-    work_orders,
-    repair_records,
-    assets,
-    asset_class=None,
-    from_date=None,
-    to_date=None
-):
-    if from_date and to_date:
-        start_date = from_date.date() if isinstance(from_date, datetime) else from_date
-        end_date = to_date.date() if isinstance(to_date, datetime) else to_date
+    work_orders: list[Any],
+    repair_records: list[Any],
+    assets: list[Any],
+    asset_class: str | None = None,
+    from_date: date | datetime | None = None,
+    to_date: date | datetime | None = None
+) -> dict[str, float | int]:
 
-        if start_date > end_date:
-            raise ValueError("From date cannot be after To date")
+    start_date = (
+        from_date.date()
+        if isinstance(from_date, datetime)
+        else from_date
+    )
 
-    downtime_values = []
+    end_date = (
+        to_date.date()
+        if isinstance(to_date, datetime)
+        else to_date
+    )
+
+    if start_date and end_date and start_date > end_date:
+        raise ValueError("From date cannot be after To date")
+
+    downtime_values: list[int] = []
 
     for work_order in work_orders:
 
@@ -43,7 +55,6 @@ def calculate_mttr_report(
         if work_order.closed_at is None:
             continue
 
-        # Check asset class when a class filter is given
         if asset_class:
             asset = None
 
@@ -58,22 +69,14 @@ def calculate_mttr_report(
             if asset.criticality.upper() != asset_class.upper():
                 continue
 
-        # Check the date range
         closed_date = work_order.closed_at.date()
 
-        if from_date:
-            start_date = from_date.date() if isinstance(from_date, datetime) else from_date
+        if start_date and closed_date < start_date:
+            continue
 
-            if closed_date < start_date:
-                continue
+        if end_date and closed_date > end_date:
+            continue
 
-        if to_date:
-            end_date = to_date.date() if isinstance(to_date, datetime) else to_date
-
-            if closed_date > end_date:
-                continue
-
-        # Find the repair record for this work order
         for record in repair_records:
             if record.wo_id == work_order.wo_id:
                 downtime_values.append(record.downtime_min)

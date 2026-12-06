@@ -19,6 +19,12 @@ def issue_part(
     unit_cost: float
 ) -> PartIssue:
 
+    if not wo_id.strip():
+        raise ValueError("Work Order ID is required")
+
+    if not part_no.strip():
+        raise ValueError("Part Number is required")
+
     if type(qty) is not int or qty < 1:
         raise ValueError("Quantity must be a positive integer")
 
@@ -47,7 +53,7 @@ def work_order_parts_cost(
     wo_id: str
 ) -> float:
 
-    total_cost: float = 0.0
+    total_cost = 0.0
 
     for part in part_issues:
         if part.wo_id == wo_id:

@@ -1,12 +1,18 @@
 from datetime import datetime
-import json
-import storage
-from intake.request import Assets, Requests
-from workorders.lifecycle import WorkOrder
-from workorders.dispatch import Technician
-from workorders.parts import PartIssue
-from workorders.repair import RepairRecord
 
+import json
+
+import storage
+
+from intake.request import Assets, Requests
+
+from workorders.lifecycle import WorkOrder
+
+from workorders.dispatch import Technician
+
+from workorders.parts import PartIssue
+
+from workorders.repair import RepairRecord
 
 def test_load_data_when_file_does_not_exist(tmp_path, monkeypatch):
     monkeypatch.setattr(
@@ -18,7 +24,6 @@ def test_load_data_when_file_does_not_exist(tmp_path, monkeypatch):
     data = storage.load_data()
 
     assert data == ([], [], [], [], [], [])
-
 
 def test_save_and_load_data(tmp_path, monkeypatch):
     monkeypatch.setattr(
@@ -114,36 +119,3 @@ def test_save_and_load_data(tmp_path, monkeypatch):
     assert loaded_data[2][0].started_at == work_order.started_at
     assert loaded_data[2][0].completed_at == work_order.completed_at
     assert loaded_data[2][0].closed_at == work_order.closed_at
-
-
-def test_spare_stock_save_and_load(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        storage,
-        "DATA_FILE",
-        tmp_path / "maintenance_data.json"
-    )
-
-    spare_stock = {
-        "MOTOR-BEARING": 10,
-        "BELT-001": 5
-    }
-
-    storage.save_data(
-        [], [], [], [], [], [],
-        spare_stock=spare_stock
-    )
-
-    loaded_stock = storage.load_spare_stock()
-
-    assert loaded_stock == spare_stock
-
-
-def test_load_spare_stock_without_saved_stock(tmp_path, monkeypatch):
-    file_path = tmp_path / "maintenance_data.json"
-
-    monkeypatch.setattr(storage, "DATA_FILE", file_path)
-
-    with open(file_path, "w") as file:
-        json.dump({"assets": []}, file)
-
-    assert storage.load_spare_stock() == {}

@@ -7,4 +7,4 @@ def confirm_lockout(work_order, lock_number):
         raise ValueError("Lock number is required")
 
     work_order.lock_out_confirmed = True
-    work_order.lock_number = lock_number
+    work_order.lock_number = lock_number.strip()

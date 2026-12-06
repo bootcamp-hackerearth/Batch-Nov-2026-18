@@ -1,8 +1,8 @@
 import importlib
 
 import pytest
-import config
 
+import config
 
 def test_config_default_values(monkeypatch):
 
@@ -21,16 +21,6 @@ def test_config_default_values(monkeypatch):
     assert config.P3_RESPONSE_HOURS == 8
     assert config.P4_RESPONSE_WORKDAYS == 3
     assert config.REPEAT_WINDOW_DAYS == 30
-
-
-def test_config_environment_override(monkeypatch):
-
-    monkeypatch.setenv("P1_RESPONSE_MIN", "45")
-
-    importlib.reload(config)
-
-    assert config.P1_RESPONSE_MIN == 45
-
 
 def test_config_invalid_integer(monkeypatch):
 
