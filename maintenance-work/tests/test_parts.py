@@ -54,6 +54,25 @@ def test_consume_parts_rejects_unknown_part():
         consume_parts({}, [make_part(qty=1)])
 
 
+def test_consume_parts_aggregates_duplicate_entries():
+    stock = {"PART-001": 5}
+    parts = [make_part("PART-001", 2), make_part("PART-001", 3)]
+
+    consume_parts(stock, parts)
+
+    assert stock == {"PART-001": 0}
+
+
+def test_consume_parts_rejects_combined_duplicate_quantity():
+    stock = {"PART-001": 5}
+    parts = [make_part("PART-001", 3), make_part("PART-001", 3)]
+
+    with pytest.raises(ValueError):
+        consume_parts(stock, parts)
+
+    assert stock == {"PART-001": 5}
+
+
 def test_t08_parts_record_cost_against_work_order():
     parts = [
         make_part("PART-001", 2, 10.0),
