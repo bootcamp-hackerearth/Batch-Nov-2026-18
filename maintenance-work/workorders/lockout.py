@@ -1,7 +1,5 @@
 from exceptions import LockoutRequiredError
 
-LOCKOUT_ENERGY_TYPES = {"electrical", "mechanical", "hydraulic"}
-
 
 def confirm_lockout(work_order, lock_number):
     if not lock_number:
@@ -13,7 +11,7 @@ def confirm_lockout(work_order, lock_number):
 
 
 def validate_lockout(asset, work_order):
-    if not LOCKOUT_ENERGY_TYPES.intersection(asset.energy_types):
+    if not asset.requires_lockout():
         return
 
     if not work_order.lock_out_confirmed or not work_order.lock_number:

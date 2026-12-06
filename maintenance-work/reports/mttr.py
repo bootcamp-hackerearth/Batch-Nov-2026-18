@@ -15,7 +15,7 @@ def calculate_mttr(
     closed_work_orders = [
         work_order
         for work_order in work_orders
-        if work_order.status == "closed"
+        if work_order.is_closed()
         and work_order.asset_id in asset_ids
         and work_order.closed_at is not None
         and period_start <= work_order.closed_at <= period_end

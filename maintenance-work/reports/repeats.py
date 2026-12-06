@@ -18,7 +18,11 @@ def find_repeat_failures(
     failures: list[tuple[datetime, str, str, RepairRecord]] = []
     for repair_record in repair_records:
         work_order = work_orders_by_id.get(repair_record.wo_id)
-        if work_order is not None and work_order.closed_at is not None:
+        if (
+            work_order is not None
+            and work_order.is_closed()
+            and work_order.closed_at is not None
+        ):
             failures.append(
                 (
                     work_order.closed_at,

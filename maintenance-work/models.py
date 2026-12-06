@@ -94,6 +94,7 @@ class Technician:
     zone: str
     shift: str
     on_call: bool
+    absent: bool = False
 
     def __post_init__(self):
         if self.shift not in VALID_SHIFTS:
@@ -101,7 +102,8 @@ class Technician:
 
     def can_handle(self, skill, shift, zone):
         return (
-            skill in self.skills
+            not self.absent
+            and skill in self.skills
             and self.shift == shift
             and self.zone == zone
         )

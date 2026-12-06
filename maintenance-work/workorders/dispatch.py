@@ -18,8 +18,7 @@ def dispatch_technician(
     candidates = [
         technician
         for technician in technicians
-        if skill_required in technician.skills
-        and technician.shift == current_shift
+        if technician.can_handle(skill_required, current_shift, asset.zone)
         and technician.tech_id not in absent_tech_ids
     ]
 
@@ -29,6 +28,7 @@ def dispatch_technician(
             for technician in technicians
             if skill_required in technician.skills
             and technician.on_call
+            and not technician.absent
             and technician.tech_id not in absent_tech_ids
         ]
 
@@ -44,7 +44,7 @@ def dispatch_technician(
 
     open_counts: dict[str, int] = {}
     for work_order in work_orders:
-        if work_order.status != "closed" and work_order.technician_id:
+        if work_order.is_open() and work_order.technician_id:
             open_counts[work_order.technician_id] = (
                 open_counts.get(work_order.technician_id, 0) + 1
             )

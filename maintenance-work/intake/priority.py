@@ -14,7 +14,7 @@ from models import VALID_PRIORITIES
 @logged
 @timed
 def update_priority(breakdown_request, new_priority, work_order=None):
-    if work_order is not None and work_order.status == "closed":
+    if work_order is not None and work_order.is_closed():
         raise PriorityChangeNotAllowed(
             "priority cannot be changed after work order closure"
         )

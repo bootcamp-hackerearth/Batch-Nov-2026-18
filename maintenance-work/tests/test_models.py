@@ -119,6 +119,12 @@ def test_technician_cannot_handle_different_skill_shift_or_zone():
     assert technician.can_handle("electrical", "A", "Zone 2") is False
 
 
+def test_absent_technician_cannot_handle_work():
+    technician = Technician("T-001", ["electrical"], "Zone 1", "A", False, True)
+
+    assert technician.can_handle("electrical", "A", "Zone 1") is False
+
+
 def test_work_order_open_and_closed_helpers():
     work_order = WorkOrder(
         "WO-001",

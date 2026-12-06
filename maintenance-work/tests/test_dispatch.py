@@ -16,8 +16,16 @@ def make_technician(
     zone="Zone 1",
     shift="A",
     on_call=False,
+    absent=False,
 ):
-    return Technician(tech_id, skills or ["electrical"], zone, shift, on_call)
+    return Technician(
+        tech_id,
+        skills or ["electrical"],
+        zone,
+        shift,
+        on_call,
+        absent,
+    )
 
 
 def make_work_order(
@@ -69,6 +77,24 @@ def test_dispatch_excludes_absent_technicians():
         "A",
         "P2",
         absent_tech_ids={"T-001"},
+    )
+
+    assert technician.tech_id == "T-002"
+
+
+def test_dispatch_excludes_technicians_marked_absent():
+    technicians = [
+        make_technician("T-001", absent=True),
+        make_technician("T-002"),
+    ]
+
+    technician = dispatch_technician(
+        technicians,
+        [],
+        make_asset(),
+        "electrical",
+        "A",
+        "P2",
     )
 
     assert technician.tech_id == "T-002"

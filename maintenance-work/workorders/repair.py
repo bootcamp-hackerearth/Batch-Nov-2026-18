@@ -44,7 +44,5 @@ def close_work_order(
 
     consume_parts(stock, parts_used)
     close(work_order, repair_record, asset)
-    work_order.parts_cost += sum(
-        part.qty * part.unit_cost for part in parts_used
-    )
+    work_order.parts_cost += sum(part.total_cost() for part in parts_used)
     return repair_record
