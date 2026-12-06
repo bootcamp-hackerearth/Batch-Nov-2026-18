@@ -42,28 +42,19 @@ class RepairRecord:
         )
 
 
-def validate_repair_record(
-    repair_record: RepairRecord,
-    asset: Asset
-) -> bool:
+def validate_repair_record(repair_record, asset, priority=None):
 
     if repair_record.cause_code not in asset.cause_codes:
-        raise RepairRecordError("Invalid cause code")
+        raise ValueError("Invalid cause code")
 
     if not repair_record.action_taken:
-        raise RepairRecordError("Action taken is required")
-
-    if (
-        not isinstance(repair_record.downtime_min, int)
-        or isinstance(repair_record.downtime_min, bool)
-    ):
-        raise RepairRecordError("Downtime must be a whole number")
+        raise ValueError("Action taken is required")
 
     if repair_record.downtime_min < 0:
-        raise RepairRecordError("Downtime cannot be negative")
+        raise ValueError("Downtime cannot be negative")
+
+    if priority == "P1" or priority == "P2":
+        if not repair_record.root_cause_text:
+            raise ValueError("Root cause is required for P1 and P2")
 
     return True
-
-
-asset_id=None,
-created_at=None

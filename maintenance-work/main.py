@@ -342,7 +342,7 @@ def main():
         )
 
         # 13. VALIDATE REPAIR RECORD
-        validate_repair_record(repair_record, asset)
+        validate_repair_record(repair_record, asset, work_order.priority)
         print("Repair record validated successfully.")
 
         # 14. CHECK REPEAT BEFORE ADDING CURRENT RECORD

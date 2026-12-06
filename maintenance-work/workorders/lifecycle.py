@@ -48,12 +48,13 @@ class WorkOrderLifecycle:
         return False
 
     def close(self, repair_record=None):
-       if self.work_order.status != "completed":
-        return False
+        if self.work_order.status != "completed":
+            return False
 
-       if repair_record is None:
-        return False
+        if repair_record is None:
+            return False
 
-       self.work_order.status = "closed"
-       return True
+        self.work_order.status = "closed"
+        return True
     
+
