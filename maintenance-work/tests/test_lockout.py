@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
+from exceptions import InvalidTransitionError
 from models import Asset, WorkOrder
 from workorders.lifecycle import start
 from workorders.lockout import confirm_lockout, validate_lockout
@@ -42,6 +43,33 @@ def test_confirm_lockout_records_confirmation():
 def test_confirm_lockout_requires_lock_number(lock_number):
     with pytest.raises(ValueError):
         confirm_lockout(make_work_order(), lock_number)
+
+
+def test_confirm_lockout_allows_new_work_order():
+    work_order = confirm_lockout(
+        make_work_order(status="new"),
+        "LOCK-001",
+    )
+
+    assert work_order.lock_out_confirmed is True
+    assert work_order.lock_number == "LOCK-001"
+
+
+@pytest.mark.parametrize(
+    "status",
+    ["in_progress", "waiting_parts", "completed", "closed"],
+)
+def test_confirm_lockout_rejects_started_or_finished_work_order(status):
+    work_order = make_work_order(
+        status=status,
+        lock_out_confirmed=True,
+        lock_number="LOCK-001",
+    )
+
+    with pytest.raises(InvalidTransitionError):
+        confirm_lockout(work_order, "LOCK-002")
+
+    assert work_order.lock_number == "LOCK-001"
 
 
 def test_t03_validate_lockout_rejects_unconfirmed_energy_asset():

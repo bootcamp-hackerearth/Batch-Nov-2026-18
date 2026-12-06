@@ -24,6 +24,10 @@ VALID_SAFETY_IMPACTS = ("none", "minor", "major")
 VALID_PRODUCTION_IMPACTS = ("none", "partial", "line_down")
 VALID_SKILLS = ("electrical", "mechanical", "hydraulic")
 
+EXAMPLE_ASSET_ID = "A-100"
+EXAMPLE_TECH_ID = "T-100"
+EXAMPLE_PART_NO = "PART-100"
+
 
 def section(title):
     print()
@@ -103,7 +107,7 @@ class MaintenanceCLI:
 
             action = actions.get(choice)
             if action is None:
-                print("This feature is not implemented yet.")
+                print("Invalid choice. Enter a number from 0 to 17.")
                 continue
 
             try:
@@ -180,7 +184,7 @@ class MaintenanceCLI:
         while True:
             raw = input(
                 "Enter Cause Codes (comma separated, e.g., "
-                "CAUSE-01, CAUSE-02): "
+                "CAUSE-100, CAUSE-101): "
             ).strip()
             values = [
                 item.strip().upper() for item in raw.split(",") if item.strip()
@@ -262,7 +266,10 @@ class MaintenanceCLI:
     def create_breakdown_request(self):
         print("\n--- Create Breakdown Request ---")
 
-        asset_id = self.ask_text("Enter Asset ID", "A-001").upper()
+        asset_id = self.ask_text(
+            "Enter Asset ID",
+            EXAMPLE_ASSET_ID,
+        ).upper()
         asset = self.find_asset(asset_id)
         new_asset = None
 
@@ -294,10 +301,10 @@ class MaintenanceCLI:
             "Enter Required Skill",
             list(VALID_SKILLS),
         )
-        reported_by = self.ask_text("Enter Reporter Name", "Operator 1")
+        reported_by = self.ask_text("Enter Reporter Name", "Operator 100")
         symptom = self.ask_text(
             "Enter Symptoms",
-            "Motor is overheating and making unusual noise",
+            "Motor trips on start",
         )
         safety_impact = self.ask_choice(
             "Enter Safety Impact",
@@ -405,12 +412,18 @@ class MaintenanceCLI:
     def register_technician(self):
         print("\n--- Register Technician ---")
 
-        tech_id = self.ask_text("Enter Technician ID", "T-013").upper()
+        tech_id = self.ask_text(
+            "Enter Technician ID",
+            EXAMPLE_TECH_ID,
+        ).upper()
         while any(
             item.tech_id.upper() == tech_id for item in self.technicians
         ):
             print("This Technician ID already exists. Enter a different ID.")
-            tech_id = self.ask_text("Enter Technician ID", "T-014").upper()
+            tech_id = self.ask_text(
+                "Enter Technician ID",
+                "T-101",
+            ).upper()
 
         skills = self.ask_skills()
         zone = self.ask_text("Enter Technician Zone", "Zone 1")
@@ -551,7 +564,7 @@ class MaintenanceCLI:
             "Available Part Numbers:",
             ", ".join(sorted(self.spare_stock)) if self.spare_stock else "No stock",
         )
-        example_part = next(iter(self.spare_stock), "PART-001")
+        example_part = next(iter(self.spare_stock), EXAMPLE_PART_NO)
         part_no = self.ask_text("Enter Part Number", example_part)
         part_no = self.resolve_part_number(part_no)
         qty = self.ask_int("Enter Quantity", minimum=1)
@@ -638,6 +651,13 @@ class MaintenanceCLI:
         if work_order is None:
             return
 
+        if work_order.status != "completed":
+            print(
+                "Error: cannot close work order from status "
+                f"{work_order.status}"
+            )
+            return
+
         asset = self.find_asset(work_order.asset_id)
         request = self.find_request(work_order.request_id)
         if asset is None or request is None:
@@ -650,7 +670,7 @@ class MaintenanceCLI:
         ).upper()
         action_taken = self.ask_text(
             "Enter Repair Action Taken",
-            "Replaced the damaged motor bearing",
+            "Replaced the bearing",
         )
         downtime_min = self.ask_int(
             "Enter Downtime in Minutes",
@@ -661,7 +681,7 @@ class MaintenanceCLI:
         ).strip()
         closed_by = self.ask_text(
             "Enter Closing Technician ID",
-            work_order.technician_id or "T-001",
+            work_order.technician_id or EXAMPLE_TECH_ID,
         ).upper()
 
         try:
@@ -806,7 +826,7 @@ class MaintenanceCLI:
 
     def add_spare_stock(self):
         print("\n--- Add Spare Stock ---")
-        part_no = self.ask_text("Enter Part Number", "PART-013")
+        part_no = self.ask_text("Enter Part Number", EXAMPLE_PART_NO)
         part_no = self.resolve_part_number(part_no)
         qty = self.ask_int("Enter Quantity to Add", minimum=1)
 

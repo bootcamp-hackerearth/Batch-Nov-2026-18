@@ -1,7 +1,14 @@
-from exceptions import LockoutRequiredError
+from exceptions import InvalidTransitionError, LockoutRequiredError
+
+LOCKOUT_STATUSES = {"new", "assigned"}
 
 
 def confirm_lockout(work_order, lock_number):
+    if work_order.status not in LOCKOUT_STATUSES:
+        raise InvalidTransitionError(
+            f"cannot confirm lock-out from status {work_order.status}"
+        )
+
     if not lock_number:
         raise LockoutRequiredError("lock_number is required")
 

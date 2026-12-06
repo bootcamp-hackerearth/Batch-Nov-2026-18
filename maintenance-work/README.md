@@ -235,6 +235,8 @@ The application sets `started_at`, `completed_at` and `closed_at` automatically 
 - Require lock-out confirmation for assets with `electrical`, `mechanical` or `hydraulic` energy types.
 - Require a lock number before work can start.
 - Prevent work from starting without the required lock-out confirmation.
+- Accept lock-out confirmation only while the work order is `new` or `assigned`.
+- Reject lock-out changes once work has started or the work order is completed or closed.
 - Allow assets with no energy types to start without a lock-out.
 
 ### 7.6 Repair Recording
@@ -409,14 +411,14 @@ It uses 40 sample assets, 12 technicians, sample requests and work orders, repai
 
 ### 9.2 Manual Walkthrough with an Empty Session
 
-Use this sequence to exercise the interactive menu from a clean session.
+Use this sequence to exercise the interactive menu from a clean session. The IDs below are session-only and do not come from `maintenance_data.json`.
 
 1. **Add spare stock** - option `15`
-   - Part number: `PART-001`
+   - Part number: `PART-100`
    - Quantity to add: `10`
 
 2. **Register a technician** - option `4`
-   - Technician ID: `T-001`
+   - Technician ID: `T-100`
    - Skills: `electrical, mechanical`
    - Zone: `Zone 1`
    - Shift: `A`
@@ -424,13 +426,13 @@ Use this sequence to exercise the interactive menu from a clean session.
    - Absent: `no`
 
 3. **Create a breakdown request** - option `1`
-   - Asset ID: `A-001`
+   - Asset ID: `A-100`
    - Asset zone: `Zone 1`
    - Asset criticality: `A`
    - Energy types: `electrical, mechanical`
-   - Cause codes: `CAUSE-01, CAUSE-02`
+   - Cause codes: `CAUSE-100, CAUSE-101`
    - Required skill: `electrical`
-   - Reporter: `Operator 1`
+   - Reporter: `Operator 100`
    - Symptom: `Pump stopped`
    - Safety impact: `none`
    - Production impact: `none`
@@ -454,7 +456,7 @@ Use this sequence to exercise the interactive menu from a clean session.
 
 8. **Request parts** - option `8`
    - Work order ID: `WO-001`
-   - Part number: `PART-001`
+   - Part number: `PART-100`
    - Quantity: `2`
    - Unit cost: `25`
 
@@ -466,11 +468,11 @@ Use this sequence to exercise the interactive menu from a clean session.
 
 11. **Close the work order** - option `11`
     - Work order ID: `WO-001`
-    - Confirmed cause code: `CAUSE-01`
+    - Confirmed cause code: `CAUSE-100`
     - Repair action: `Replaced pump seal`
     - Downtime in minutes: `30`
     - Root cause: `Seal wear`
-    - Closing technician: `T-001`
+    - Closing technician: `T-100`
 
     Root cause is required because the work order is P2.
 
@@ -608,7 +610,7 @@ python -m compileall -q .
 
 Latest verified results:
 
-- **187 tests passed**
+- **199 tests passed**
 - **mypy: Success: no issues found in 49 source files**
 
 The tests cover models, exceptions, decorators, configuration, JSON storage, seed data, breakdown requests, priority calculation, work order lifecycle, technician dispatch, lock-out validation, repair records, spare parts, MTTR, repeat failures, SLA monitoring, service wrappers and the CLI.
@@ -650,7 +652,7 @@ Sprint 1 implementation is complete, including the CLI, breakdown management, pr
 
 Latest verification:
 
-- **187 tests passed**
+- **199 tests passed**
 - **mypy: Success: no issues found in 49 source files**
 
 The project is ready for External Review #1.

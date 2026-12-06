@@ -1,4 +1,25 @@
+from datetime import datetime, timezone
+
+import pytest
+
 import cli
+from models import WorkOrder
+
+DUE_BY = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
+
+
+def make_work_order(status, lock_number=None):
+    return WorkOrder(
+        wo_id="WO-001",
+        request_id="REQ-001",
+        asset_id="A-001",
+        status=status,
+        skill_required="electrical",
+        technician_id="T-001" if status != "new" else None,
+        lock_out_confirmed=lock_number is not None,
+        lock_number=lock_number,
+        due_by=DUE_BY,
+    )
 
 
 def test_display_menu_lists_all_options(capsys):
@@ -61,6 +82,52 @@ def test_main_exits_on_zero(monkeypatch, capsys):
 
     assert cli.main() == 0
     assert "Thank you for using MFG-CP-06!" in capsys.readouterr().out
+
+
+def test_invalid_menu_choice_reports_invalid_choice(monkeypatch, capsys):
+    inputs = iter(["99", "0"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs))
+
+    assert cli.main() == 0
+    output = capsys.readouterr().out
+
+    assert "Invalid choice. Enter a number from 0 to 17." in output
+    assert "This feature is not implemented yet." not in output
+
+
+@pytest.mark.parametrize(
+    "status",
+    ["new", "assigned", "in_progress", "waiting_parts", "closed"],
+)
+def test_close_rejects_non_completed_work_order_before_prompts(
+    monkeypatch, capsys, status
+):
+    app = cli.MaintenanceCLI()
+    app.work_orders.append(make_work_order(status))
+
+    inputs = iter(["WO-001"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs))
+
+    app.close_work_order()
+    output = capsys.readouterr().out
+
+    assert f"cannot close work order from status {status}" in output
+
+
+def test_confirm_lockout_rejects_closed_work_order(monkeypatch, capsys):
+    app = cli.MaintenanceCLI()
+    app.work_orders.append(
+        make_work_order("closed", lock_number="LOCK-001")
+    )
+
+    inputs = iter(["WO-001", "LOCK-002"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs))
+
+    app.confirm_work_order_lockout()
+    output = capsys.readouterr().out
+
+    assert "cannot confirm lock-out from status closed" in output
+    assert app.work_orders[0].lock_number == "LOCK-001"
 
 
 def test_lifecycle_demo_runs_with_seeded_sample_data(capsys):
