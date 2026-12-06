@@ -1,11 +1,13 @@
 import random
 
+import storage
 from models import Asset, Technician
 from scripts.seed import (
     generate_assets,
     generate_parts,
     generate_technicians,
     seed_data,
+    seed_json,
 )
 
 
@@ -55,3 +57,76 @@ def test_seed_data_is_deterministic():
     assert first["assets"] == second["assets"]
     assert first["technicians"] == second["technicians"]
     assert first["stock"] == second["stock"]
+
+
+def test_seed_json_creates_target_counts(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage,
+        "DATA_FILE",
+        tmp_path / "maintenance_data.json",
+    )
+
+    data = seed_json()
+
+    assert len(data["assets"]) == 40
+    assert len(data["technicians"]) == 12
+    assert len(data["spare_stock"]) == 10
+
+
+def test_seed_json_preserves_existing_records(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage,
+        "DATA_FILE",
+        tmp_path / "maintenance_data.json",
+    )
+
+    existing_asset = Asset(
+        "CUSTOM-001",
+        "Zone 1",
+        "A",
+        [],
+        ["CAUSE-01"],
+    )
+    existing_technician = Technician(
+        "CUSTOM-TECH",
+        ["electrical"],
+        "Zone 1",
+        "A",
+        False,
+    )
+
+    storage.save_data(
+        [existing_asset],
+        [],
+        [],
+        [existing_technician],
+        [],
+        [],
+        spare_stock={"CUSTOM-PART": 5},
+    )
+
+    data = seed_json()
+
+    assert existing_asset in data["assets"]
+    assert existing_technician in data["technicians"]
+    assert data["spare_stock"]["CUSTOM-PART"] == 5
+    assert len(data["assets"]) == 40
+    assert len(data["technicians"]) == 12
+
+
+def test_seed_json_is_idempotent(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage,
+        "DATA_FILE",
+        tmp_path / "maintenance_data.json",
+    )
+
+    first = seed_json()
+    second = seed_json()
+
+    assert len(first["assets"]) == len(second["assets"]) == 40
+    assert len(first["technicians"]) == len(second["technicians"]) == 12
+    assert len({asset.asset_id for asset in second["assets"]}) == 40
+    assert len(
+        {technician.tech_id for technician in second["technicians"]}
+    ) == 12
