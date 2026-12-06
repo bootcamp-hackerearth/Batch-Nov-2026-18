@@ -1,10 +1,5 @@
 import os
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://localhost/maintenance")
 P1_RESPONSE_MIN = int(os.getenv("P1_RESPONSE_MIN", "30"))
 P2_RESPONSE_HOURS = int(os.getenv("P2_RESPONSE_HOURS", "2"))
 P3_RESPONSE_HOURS = int(os.getenv("P3_RESPONSE_HOURS", "8"))
