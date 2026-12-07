@@ -72,6 +72,17 @@ def create_technician(
     )
 
 
+def create_workload_sort_key(open_work_orders):
+    """Create a technician sort key using the current workload mapping."""
+    def sort_key(technician):
+        return (
+            open_work_orders.get(technician.tech_id, 0),
+            technician.tech_id
+        )
+
+    return sort_key
+
+
 def dispatch_technician(
     technicians,
     skill_required,
@@ -117,12 +128,7 @@ def dispatch_technician(
         candidates = same_zone_candidates
 
     # Choose lowest workload, then lowest technician ID.
-    candidates.sort(
-        key=lambda technician: (
-            open_work_orders.get(technician.tech_id, 0),
-            technician.tech_id
-        )
-    )
+    candidates.sort(key=create_workload_sort_key(open_work_orders))
 
     return candidates[0]
 
@@ -135,7 +141,7 @@ def assign_best_technician(
     work_orders,
     current_shift
 ):
-    """Find and assign the most suitable technician."""
+    # Find and assign the most suitable technician         
 
     request = next(
         (
@@ -188,3 +194,13 @@ def assign_best_technician(
     work_order.assign(selected_technician.tech_id)
 
     return selected_technician
+
+def register_technician(
+    technicians, tech_id, skills, zone, shift, on_call, absent
+):
+    """Validate, create, and add a technician to the technician list."""
+    technician = create_technician(
+        technicians, tech_id, skills, zone, shift, on_call, absent
+    )
+    technicians.append(technician)
+    return technician

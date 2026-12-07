@@ -35,3 +35,27 @@ def validate_repair_record(
             or not repair_record.root_cause_text.strip()
         ):
             raise ValueError("Root cause is required for P1 and P2")
+
+def close_work_order(
+    work_order,
+    repair_records,
+    asset_cause_codes,
+    priority,
+    cause_code,
+    action_taken,
+    downtime_min,
+    root_cause_text,
+    closed_by,
+):
+    """Create and validate a repair record, then close its work order."""
+    repair_record = RepairRecord(
+        wo_id=work_order.wo_id,
+        cause_code=cause_code,
+        action_taken=action_taken,
+        downtime_min=downtime_min,
+        root_cause_text=root_cause_text or None,
+        closed_by=closed_by,
+    )
+    work_order.close(repair_record, asset_cause_codes, priority)
+    repair_records.append(repair_record)
+    return repair_record

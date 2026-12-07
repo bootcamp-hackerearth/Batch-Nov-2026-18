@@ -1,6 +1,12 @@
 from dataclasses import dataclass
 from datetime import datetime
 
+from config import (
+    P1_RESPONSE_MIN,
+    P2_RESPONSE_HOURS,
+    P3_RESPONSE_HOURS,
+    P4_RESPONSE_WORKDAYS,
+)
 from intake.priority import calculate_priority, calculate_due_by
 from workorders.lifecycle import WorkOrder
 
@@ -106,3 +112,17 @@ def create_breakdown_records(
     work_orders.append(work_order)
 
     return asset, request, work_order
+
+def get_open_breakdown_requests(requests, work_orders):
+    """Return requests whose work orders are not completed or closed."""
+    work_orders_by_request = {
+        work_order.request_id: work_order for work_order in work_orders
+    }
+    return [
+        request for request in requests
+        if (
+            request.request_id not in work_orders_by_request
+            or work_orders_by_request[request.request_id].status.lower()
+            not in {"completed", "closed"}
+        )
+    ]

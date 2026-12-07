@@ -25,9 +25,9 @@ def save_data(
     part_issues: list[PartIssue],
     repair_records: list[RepairRecord],
     *,
-    spare_stock: dict[str, int] | None = None
+    spare_stock: dict[str, int] | None = None,
+    spare_unit_costs: dict[str, float] | None = None
 ) -> None:
-
     data: dict[str, Any] = {
         "assets": [asdict(item) for item in assets],
         "requests": [asdict(item) for item in requests],
@@ -35,18 +35,19 @@ def save_data(
         "technicians": [asdict(item) for item in technicians],
         "part_issues": [asdict(item) for item in part_issues],
         "repair_records": [asdict(item) for item in repair_records],
-        "spare_stock": spare_stock if spare_stock is not None else {}
+        "spare_stock": spare_stock if spare_stock is not None else {},
+        "spare_unit_costs": (
+            spare_unit_costs if spare_unit_costs is not None else {}
+        )
     }
 
     for item in data["requests"]:
         item["created_at"] = item["created_at"].isoformat()
 
     for item in data["work_orders"]:
-
         item["due_by"] = item["due_by"].isoformat()
 
         for field in ["started_at", "completed_at", "closed_at"]:
-
             if item[field] is not None:
                 item[field] = item[field].isoformat()
 
@@ -55,7 +56,6 @@ def save_data(
 
 
 def load_spare_stock() -> dict[str, int]:
-
     if not DATA_FILE.exists():
         return {}
 
@@ -63,6 +63,16 @@ def load_spare_stock() -> dict[str, int]:
         data = json.load(file)
 
     return data.get("spare_stock", {})
+
+
+def load_spare_unit_costs() -> dict[str, float]:
+    if not DATA_FILE.exists():
+        return {}
+
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    return data.get("spare_unit_costs", {})
 
 
 def load_data() -> tuple[
@@ -73,7 +83,6 @@ def load_data() -> tuple[
     list[PartIssue],
     list[RepairRecord]
 ]:
-
     if not DATA_FILE.exists():
         return [], [], [], [], [], []
 
@@ -86,23 +95,15 @@ def load_data() -> tuple[
     ]
 
     requests = []
-
     for item in data["requests"]:
-
-        item["created_at"] = datetime.fromisoformat(
-            item["created_at"]
-        )
-
+        item["created_at"] = datetime.fromisoformat(item["created_at"])
         requests.append(Requests(**item))
 
     work_orders = []
-
     for item in data["work_orders"]:
-
         item["due_by"] = datetime.fromisoformat(item["due_by"])
 
         for field in ["started_at", "completed_at", "closed_at"]:
-
             if item[field] is not None:
                 item[field] = datetime.fromisoformat(item[field])
 

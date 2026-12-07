@@ -36,8 +36,9 @@ Slow repairs increase machine downtime, and missing repair history makes it diff
 ## 5. Technologies and Concepts
 
 - Python 3
-- Object-Oriented Programming (OOP)
+- Object-Oriented Programming (OOP): encapsulation, abstraction, inheritance and polymorphism
 - Python dataclasses
+- Decorators, closures and generators
 - Functions and modules
 - Exception handling and validation
 - Type hints
@@ -100,7 +101,21 @@ MFG-CP-06/
         |-- test_maintenance.py
         |-- test_storage.py
         |-- test_config.py
+        |-- test_python_concepts.py
 ```
+
+## 6.1 Python Concepts Demonstrated in the Existing Modules
+
+The following concepts are implemented inside the existing TDD modules. They do not add new maintenance features or change the business rules:
+
+- **Decorator:** `require_status` in `workorders/lifecycle.py` applies the existing work-order state checks before lifecycle methods run.
+- **Closure:** `create_workload_sort_key` in `workorders/dispatch.py` remembers the open-work-order counts and applies the existing workload/technician-ID ordering.
+- **Generator:** `iter_closed_work_orders` in `reports/__init__.py` yields closed work orders one at a time for the existing reports.
+- **Abstraction and inheritance:** `MaintenanceReport` defines the report interface; `MTTRReport` and `RepeatFailureReport` implement it in the existing report modules.
+- **Polymorphism:** `run_report` calls the shared `generate()` method on either report type.
+- **Encapsulation:** report classes keep their input data in underscore-prefixed attributes; `WorkOrder` methods continue to control valid lifecycle state changes.
+
+The Sprint 1 application remains a pure-Python CLI. An HTTP `requests` integration is not added because it is not part of the Sprint 1 CLI requirements or the TDD algorithms for this build.
 
 ## 7. Main Features
 

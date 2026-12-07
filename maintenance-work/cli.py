@@ -1,20 +1,36 @@
 from datetime import datetime
 
-from storage import save_data, load_data, load_spare_stock
+from storage import save_data, load_data, load_spare_stock, load_spare_unit_costs
 
-from intake.request import Assets, Requests, create_breakdown_records
-from workorders.lifecycle import WorkOrder
+from intake.request import (
+    Assets, Requests, create_breakdown_records, get_open_breakdown_requests
+)
+from workorders.lifecycle import (
+    WorkOrder, start_work_order as start_work_order_record,
+    resume_work_order as resume_work_order_record,
+    complete_work_order as complete_work_order_record,
+    get_recent_work_orders, get_work_order_history,
+    find_asset_for_work_order as get_work_order_asset,
+    get_startable_work_orders
+)
 from workorders.dispatch import (
     Technician,
-    create_technician,
+    register_technician as register_technician_record,
     assign_best_technician,
     VALID_SKILLS,
     VALID_ZONES,
     VALID_SHIFTS
 )
-from workorders.lockout import confirm_lockout
-from workorders.parts import PartIssue, issue_part, work_order_parts_cost
-from workorders.repair import RepairRecord
+from workorders.lockout import (
+    confirm_work_order_lockout as apply_work_order_lockout,
+    get_work_orders_requiring_lockout,
+)
+from workorders.parts import (
+    PartIssue, request_work_order_parts as issue_work_order_parts,
+    add_spare_stock as update_spare_stock, work_order_parts_cost,
+    resolve_part_number as match_part_number
+)
+from workorders.repair import close_work_order as close_work_order_record
 from reports.mttr import calculate_mttr, calculate_mttr_report
 from reports.repeats import find_repeat_failures
 from sla.monitor import check_sla
@@ -30,6 +46,7 @@ from sla.monitor import check_sla
 ) = load_data()
 
 spare_stock = load_spare_stock()
+spare_unit_costs = load_spare_unit_costs()
 
 
 def ask_text(prompt, example=None):
@@ -43,23 +60,6 @@ def ask_text(prompt, example=None):
             return value
 
         print("This field cannot be empty.")
-
-
-def normalize_part_number(part_no):
-    return "".join(
-        character for character in part_no.upper()
-        if character.isalnum()
-    )
-
-
-def resolve_part_number(part_no):
-    normalized = normalize_part_number(part_no)
-
-    for existing_part in spare_stock:
-        if normalize_part_number(existing_part) == normalized:
-            return existing_part
-
-    return part_no.strip().upper().replace(" ", "-")
 
 
 def ask_choice(prompt, choices, normalize="lower"):
@@ -98,20 +98,79 @@ def ask_yes_no(prompt):
         print("Please enter yes or no.")
 
 
-def ask_work_order():
-    if not work_orders:
-        print("No work orders available. Create a breakdown request first.")
+
+def ask_work_order_by_status(allowed_statuses, empty_message):
+    available_work_orders = [
+        item for item in work_orders
+        if item.status.lower() in allowed_statuses
+    ]
+
+    if not available_work_orders:
+        print(empty_message)
         return None
 
-    print("Available Work Order IDs:", ", ".join(item.wo_id for item in work_orders))
+    print(
+        "Available Work Order IDs:",
+        ", ".join(item.wo_id for item in available_work_orders)
+    )
 
     wo_id = ask_text("Enter Work Order ID", "WO001").upper()
 
-    for item in work_orders:
+    for item in available_work_orders:
         if item.wo_id.upper() == wo_id:
             return item
 
-    print("Work Order not found.")
+    print("Work Order not found in this category.")
+    return None
+
+
+def ask_work_order():
+    # SLA checks apply to work orders that have not started yet.
+    return ask_work_order_by_status(
+        {"new", "assigned"},
+        "No work orders are awaiting their first start."
+    )
+
+
+def ask_new_work_order():
+    # Only new work orders can be assigned to technicians.
+    return ask_work_order_by_status(
+        {"new"},
+        "No new work orders available for technician assignment."
+    )
+
+
+def ask_assigned_work_order():
+    return ask_work_order_by_status(
+        {"assigned"},
+        "No assigned work orders available."
+    )
+
+
+def ask_startable_work_order():
+    # Lock-out is required only for electrical, mechanical,
+    # and hydraulic energy sources.
+    available_work_orders = get_startable_work_orders(work_orders, assets)
+
+    if not available_work_orders:
+        print(
+            "No work orders ready to start. "
+            "Confirm lock-out for work orders that require it."
+        )
+        return None
+
+    print(
+        "Available Work Order IDs:",
+        ", ".join(item.wo_id for item in available_work_orders)
+    )
+
+    wo_id = ask_text("Enter Work Order ID", "WO001").upper()
+
+    for item in available_work_orders:
+        if item.wo_id.upper() == wo_id:
+            return item
+
+    print("Work Order not found in the startable category.")
     return None
 
 
@@ -171,7 +230,8 @@ def save_current_data():
         technicians,
         part_issues,
         repair_records,
-        spare_stock=spare_stock
+        spare_stock=spare_stock,
+        spare_unit_costs=spare_unit_costs
     )
 
 
@@ -264,26 +324,15 @@ def create_breakdown_request():
 def view_breakdown_requests():
     print("\n--- Breakdown Requests ---")
 
-    work_orders_by_request = {
-        work_order.request_id: work_order
-        for work_order in work_orders
-    }
-
-    open_requests = [
-        request for request in requests
-        if (
-            request.request_id not in work_orders_by_request
-            or work_orders_by_request[request.request_id].status.lower()
-            not in {"completed", "closed"}
-        )
-    ]
+    open_requests = get_open_breakdown_requests(requests, work_orders)
 
     if not open_requests:
         print("No breakdown requests found.")
         return
 
-    for request in reversed(open_requests):
-        print("\nRequest ID:", request.request_id)
+    # Keep creation order: oldest first and newest at the bottom.
+    for request in open_requests:
+        print("\n Request ID:", request.request_id)
         print("Asset ID:", request.asset_id)
         print("Reported By:", request.reported_by)
         print("Symptom:", request.symptom)
@@ -334,26 +383,16 @@ def view_work_orders(show_options=False):
         return
 
     if choice == "1":
-        recent_work_orders = [
-            item for item in work_orders
-            if not item.wo_id.upper().startswith("DEMO-WO-")
-            and item.status.lower() not in {"completed", "closed"}
-        ]
-        # Show unfinished, non-historical work orders newest first.
+        recent_work_orders = get_recent_work_orders(work_orders)
+        # Keep creation order: oldest first and newest at the bottom.
         display_work_order_list(
             "Recent Work Orders",
-            list(reversed(recent_work_orders))
+            recent_work_orders
         )
         return
 
     if choice == "2":
-        historical_work_orders = [
-            item for item in work_orders
-            if (
-                item.wo_id.upper().startswith("DEMO-WO-")
-                or item.status.lower() in {"completed", "closed"}
-            )
-        ]
+        historical_work_orders = get_work_order_history(work_orders)
         display_work_order_list(
             "Work Order History",
             historical_work_orders
@@ -409,17 +448,9 @@ def register_technician():
     absent = ask_yes_no("Is the Technician Absent?")
 
     try:
-        technician = create_technician(
-            technicians,
-            tech_id,
-            skills,
-            zone,
-            shift,
-            on_call,
-            absent
+        technician = register_technician_record(
+            technicians, tech_id, skills, zone, shift, on_call, absent
         )
-
-        technicians.append(technician)
         save_current_data()
 
         print("\nTechnician Registered Successfully!")
@@ -437,7 +468,7 @@ def register_technician():
 def assign_technician():
     print("\n--- Assign Technician ---")
 
-    work_order = ask_work_order()
+    work_order = ask_new_work_order()
 
     if work_order is None:
         return
@@ -480,15 +511,34 @@ def assign_technician():
 def confirm_work_order_lockout():
     print("\n--- Confirm Lock-out / Tag-out ---")
 
-    work_order = ask_work_order()
+    available_work_orders = get_work_orders_requiring_lockout(work_orders, assets)
+
+    if not available_work_orders:
+        print("No assigned work orders require lock-out confirmation.")
+        return
+
+    print(
+        "Work Orders Requiring Lock-out:",
+        ", ".join(item.wo_id for item in available_work_orders)
+    )
+
+    wo_id = ask_text("Enter Work Order ID", "WO001").upper()
+    work_order = next(
+        (
+            item for item in available_work_orders
+            if item.wo_id.upper() == wo_id
+        ),
+        None
+    )
 
     if work_order is None:
+        print("Work Order not found in the lock-out-required category.")
         return
 
     lock_number = ask_text("Enter Lock Number", "LOCK-001").upper()
 
     try:
-        confirm_lockout(work_order, lock_number)
+        apply_work_order_lockout(work_order, lock_number)
         save_current_data()
 
         print("\nLock-out Confirmed Successfully!")
@@ -499,29 +549,22 @@ def confirm_work_order_lockout():
     except ValueError as error:
         print("Error:", error)
 
-
 def start_work_order():
     print("\n--- Start Work Order ---")
 
-    work_order = ask_work_order()
+    work_order = ask_startable_work_order()
 
     if work_order is None:
         return
 
-    asset = next(
-        (
-            item for item in assets
-            if item.asset_id.upper() == work_order.asset_id.upper()
-        ),
-        None
-    )
+    asset = get_work_order_asset(work_order, assets)
 
     if asset is None:
         print("Asset not found.")
         return
 
     try:
-        work_order.start(asset.energy_types)
+        start_work_order_record(work_order, asset.energy_types)
         save_current_data()
 
         print("\nWork Order Started Successfully!")
@@ -536,13 +579,12 @@ def start_work_order():
 def request_work_order_parts():
     print("\n--- Request Spare Parts ---")
 
-    work_order = ask_work_order()
+    work_order = ask_work_order_by_status(
+        {"in_progress", "waiting_parts"},
+        "No work orders are in progress or waiting for parts."
+    )
 
     if work_order is None:
-        return
-
-    if work_order.status not in ["in_progress", "waiting_parts"]:
-        print("Parts can only be requested for in-progress or waiting-parts work orders.")
         return
 
     print(
@@ -551,24 +593,31 @@ def request_work_order_parts():
     )
 
     example_part = next(iter(spare_stock), "PART-001")
-    part_no = ask_text("Enter Part Number", example_part)
-    part_no = resolve_part_number(part_no)
+    part_no = ask_text("Enter Part Number or NIL if no parts are required", example_part)
+
+    if part_no.strip().upper() == "NIL":
+        print("\nNo spare parts required for this repair.")
+        print("Work Order ID:", work_order.wo_id)
+        print("Parts Used: NIL")
+        print("Work Order Status:", work_order.status)
+        return
+
+    part_no = match_part_number(part_no, spare_stock)
+
+    if part_no not in spare_unit_costs:
+        print(
+            "Unit cost is not set for this part. "
+            "Update the spare stock using option 15 first."
+        )
+        return
 
     qty = ask_positive_integer("Enter Quantity")
-    unit_cost = ask_non_negative_number("Enter Unit Cost")
+    unit_cost = spare_unit_costs[part_no]
 
     try:
-        part_issue = issue_part(
-            spare_stock,
-            part_issues,
-            work_order.wo_id,
-            part_no,
-            qty,
-            unit_cost
+        part_issue = issue_work_order_parts(
+            spare_stock, part_issues, work_order, part_no, qty, unit_cost
         )
-
-        if work_order.status == "in_progress":
-            work_order.request_parts()
 
         save_current_data()
 
@@ -593,13 +642,16 @@ def request_work_order_parts():
 def resume_work_order():
     print("\n--- Resume Work Order ---")
 
-    work_order = ask_work_order()
+    work_order = ask_work_order_by_status(
+        {"waiting_parts"},
+        "No work orders are waiting for parts."
+    )
 
     if work_order is None:
         return
 
     try:
-        work_order.resume()
+        resume_work_order_record(work_order)
         save_current_data()
 
         print("\nWork Order Resumed Successfully!")
@@ -613,13 +665,16 @@ def resume_work_order():
 def complete_work_order():
     print("\n--- Complete Work Order ---")
 
-    work_order = ask_work_order()
+    work_order = ask_work_order_by_status(
+        {"in_progress"},
+        "No work orders are currently in progress."
+    )
 
     if work_order is None:
         return
 
     try:
-        work_order.complete()
+        complete_work_order_record(work_order)
         save_current_data()
 
         print("\nWork Order Completed Successfully!")
@@ -634,7 +689,10 @@ def complete_work_order():
 def close_work_order():
     print("\n--- Close Work Order ---")
 
-    work_order = ask_work_order()
+    work_order = ask_work_order_by_status(
+        {"completed"},
+        "No completed work orders are waiting to be closed."
+    )
 
     if work_order is None:
         return
@@ -674,27 +732,28 @@ def close_work_order():
         "Enter Root Cause (required for P1/P2, if applicable): "
     ).strip()
 
+    while request.priority in {"P1", "P2"} and not root_cause_text:
+        print("Root cause is required for P1 and P2. Please enter it now.")
+        root_cause_text = input(
+            "Enter Root Cause (required for P1/P2): "
+        ).strip()
+
     closed_by = ask_text(
         "Enter Closing Technician ID", "TECH-001"
     ).upper()
 
     try:
-        repair_record = RepairRecord(
-            wo_id=work_order.wo_id,
-            cause_code=cause_code,
-            action_taken=action_taken,
-            downtime_min=downtime_min,
-            root_cause_text=root_cause_text or None,
-            closed_by=closed_by
-        )
-
-        work_order.close(
-            repair_record,
+        repair_record = close_work_order_record(
+            work_order,
+            repair_records,
             asset.cause_codes,
-            request.priority
+            request.priority,
+            cause_code,
+            action_taken,
+            downtime_min,
+            root_cause_text,
+            closed_by,
         )
-
-        repair_records.append(repair_record)
         save_current_data()
 
         print("\nWork Order Closed Successfully!")
@@ -773,9 +832,12 @@ def view_repeat_failure_report():
         print("Cause Code:", failure["cause_code"])
         print("Related Work Orders:", ", ".join(failure["wo_ids"]))
 
-
 def check_work_order_sla():
     print("\n--- SLA Monitoring ---")
+
+    if not work_orders:
+        print("No work orders available. Create a breakdown request first.")
+        return
 
     work_order = ask_work_order()
 
@@ -812,20 +874,20 @@ def add_spare_stock():
     print("\n--- Add Spare Stock ---")
 
     part_no = ask_text("Enter Part Number", "PART-013")
-    part_no = resolve_part_number(part_no)
+    part_no = match_part_number(part_no, spare_stock)
 
     qty = ask_positive_integer("Enter Quantity to Add")
+    unit_cost = ask_non_negative_number("Enter Unit Cost")
 
-    if part_no in spare_stock:
-        spare_stock[part_no] += qty
-    else:
-        spare_stock[part_no] = qty
+    # The parts module updates stock and the current unit cost.
+    update_spare_stock(spare_stock, spare_unit_costs, part_no, qty, unit_cost)
 
     save_current_data()
 
-    print("Spare Stock Added Successfully!")
+    print("Spare Stock Updated Successfully!")
     print("Part Number:", part_no)
     print("Added Quantity:", qty)
+    print("Unit Cost:", spare_unit_costs[part_no])
     print("Available Stock:", spare_stock[part_no])
 
 
@@ -837,7 +899,16 @@ def view_spare_stock():
         return
 
     for part_no, qty in spare_stock.items():
-        print("Part Number:", part_no, "| Quantity:", qty)
+        unit_cost = spare_unit_costs.get(part_no)
+        if unit_cost is None:
+            cost_display = "Not set"
+        else:
+            cost_display = unit_cost
+        print(
+            "Part Number:", part_no,
+            "| Quantity:", qty,
+            "| Unit Cost:", cost_display
+        )
 
 
 def display_menu():
@@ -931,3 +1002,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+

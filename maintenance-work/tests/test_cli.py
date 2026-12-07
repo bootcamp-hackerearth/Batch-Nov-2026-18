@@ -64,7 +64,7 @@ def test_view_breakdown_requests():
     ):
         cli.view_breakdown_requests()
 
-        print_mock.assert_any_call("\nRequest ID:", "REQ001")
+        print_mock.assert_any_call("\n Request ID:", "REQ001")
         print_mock.assert_any_call("Asset ID:", "A001")
         print_mock.assert_any_call("Reported By:", "Operator1")
         print_mock.assert_any_call("Symptom:", "Motor noise")
@@ -270,3 +270,4 @@ def test_check_work_order_sla():
         print_mock.assert_any_call(
             "Notify maintenance supervisor: P1 work order WO001 was not started within 30 minutes"
         )
+
