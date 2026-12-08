@@ -1,27 +1,23 @@
+"""Day 11 Assignment 4: Abstract Base Classes & Enforced Contracts."""
+
 from abc import ABC, abstractmethod
 from typing import Any
 
 
 class Notifier(ABC):
-    """Abstract contract for notification channels."""
-
-    # Stretch: automatic subclass registry via __init_subclass__
-    registry: list[type['Notifier']] = []
+    registry: list[type['Notifier']] = []  # Stretch: auto-tracks defined subclasses
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
         Notifier.registry.append(cls)
 
     @abstractmethod
-    def send(self, message: str) -> bool:
-        """Deliver a message and return True on success."""
+    def send(self, message: str) -> bool: ...
 
     @abstractmethod
-    def channel_name(self) -> str:
-        """Return the short channel label (e.g. 'email', 'sms')."""
+    def channel_name(self) -> str: ...
 
     def deliver(self, message: str) -> bool:
-        """Concrete template method shared by every Notifier."""
         print(f'via {self.channel_name()}: {message}')
         return self.send(message)
 
@@ -30,10 +26,8 @@ class Notifier(ABC):
 
 
 class EmailNotifier(Notifier):
-    """Send notifications over email."""
-
     def send(self, message: str) -> bool:
-        print(f'[EMAIL sent] {message}')
+        print(f'[EMAIL] {message}')
         return True
 
     def channel_name(self) -> str:
@@ -44,10 +38,8 @@ class EmailNotifier(Notifier):
 
 
 class SMSNotifier(Notifier):
-    """Send notifications over SMS."""
-
     def send(self, message: str) -> bool:
-        print(f'[SMS sent] {message}')
+        print(f'[SMS] {message}')
         return True
 
     def channel_name(self) -> str:
@@ -58,8 +50,6 @@ class SMSNotifier(Notifier):
 
 
 class PushNotifier(Notifier):
-    """Incomplete subclass missing send() to demonstrate ABC enforcement."""
-
     def channel_name(self) -> str:
         return 'push'
 
@@ -67,37 +57,20 @@ class PushNotifier(Notifier):
         return 'PushNotifier()'
 
 
-# Captured TypeError when calling PushNotifier():
-# TypeError: Can't instantiate abstract class PushNotifier without an implementation for abstract method 'send'
-
-
 def broadcast(notifiers: list[Notifier], message: str) -> int:
-    """Deliver a message across all notifiers and count successes."""
-    return sum(1 for notifier in notifiers if notifier.deliver(message))
-
-
-def main() -> None:
-    try:
-        PushNotifier()  # type: ignore[abstract]
-    except TypeError as exc:
-        print('Incomplete ABC subclass blocked ->', exc)
-
-    channels: list[Notifier] = [EmailNotifier(), SMSNotifier()]
-    sent_count = broadcast(channels, 'Sprint review at 3pm')
-    print('Broadcast success count ->', sent_count)
-    # Contrast with Day 10 duck typing:
-    # Day 10's total_area() accepted `list[Any]` and trusted each item had `.area()`
-    # until called. Annotating `list[Notifier]` with ABC lets mypy catch incompatible
-    # items statically and guarantees at instantiation time that send()/channel_name() exist.
-
-    print('Notifier registry ->', [cls.__name__ for cls in Notifier.registry])
+    """Deliver message across contract-verified Notifiers (unlike Day 10 unguarded duck typing)."""
+    return sum(1 for n in notifiers if n.deliver(message))
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        PushNotifier()  # type: ignore[abstract]
+    except TypeError as e:
+        # TypeError: Can't instantiate abstract class PushNotifier without an implementation for abstract method 'send'
+        print('Blocked incomplete ABC:', e)
 
-# Reflection:
-# In a payment-processing or alerting service, a plugin like `StripeGateway` or
-# `PagerDutyNotifier` might rarely run its `refund()` or `escalate()` path. Failing at
-# instantiation time with an ABC catches a forgotten method immediately at startup or
-# during tests, whereas duck typing silently deploys and crashes weeks later in production.
+    print('Delivered:', broadcast([EmailNotifier(), SMSNotifier()], 'Sprint review at 3pm'))
+    print('Registry:', [cls.__name__ for cls in Notifier.registry])
+
+# Reflection: In a production plugin system (e.g. payment/alert backends), ABCs fail at
+# startup/instantiation if a rare method like `refund()` is missing, preventing late crashes.
