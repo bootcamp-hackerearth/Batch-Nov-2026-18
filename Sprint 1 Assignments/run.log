@@ -1,0 +1,45 @@
+2026-12-01 16:49:28,572 INFO assignment3 info message, score=1041
+2026-12-01 16:49:28,572 WARNING assignment3 warning message, score=1041
+2026-12-01 16:49:28,572 ERROR assignment3 error message, score=1041
+2026-12-01 16:49:28,573 CRITICAL assignment3 critical message, score=1041
+2026-12-01 16:49:28,573 ERROR assignment3 planted parsing failure: invalid literal for int() with base 10: 'not-a-number'
+Traceback (most recent call last):
+  File "c:\Users\wisecat\Documents\day13\assignment3_config_logging.py", line 63, in <module>
+    int("not-a-number")
+    ~~~^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'not-a-number'
+2026-12-01 16:49:28,574 INFO assignment3 program continued after the planted failure
+2026-12-01 16:49:48,338 DEBUG assignment3 debug message, score=1041
+2026-12-01 16:49:48,338 INFO assignment3 info message, score=1041
+2026-12-01 16:49:48,338 WARNING assignment3 warning message, score=1041
+2026-12-01 16:49:48,338 ERROR assignment3 error message, score=1041
+2026-12-01 16:49:48,338 CRITICAL assignment3 critical message, score=1041
+2026-12-01 16:49:48,338 ERROR assignment3 planted parsing failure: invalid literal for int() with base 10: 'not-a-number'
+Traceback (most recent call last):
+  File "c:\Users\wisecat\Documents\day13\assignment3_config_logging.py", line 63, in <module>
+    int("not-a-number")
+    ~~~^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'not-a-number'
+2026-12-01 16:49:48,339 INFO assignment3 program continued after the planted failure
+2026-12-02 09:33:41,496 INFO assignment3 info message, score=1041
+2026-12-02 09:33:41,497 WARNING assignment3 warning message, score=1041
+2026-12-02 09:33:41,497 ERROR assignment3 error message, score=1041
+2026-12-02 09:33:41,497 CRITICAL assignment3 critical message, score=1041
+2026-12-02 09:33:41,497 ERROR assignment3 planted parsing failure: invalid literal for int() with base 10: 'not-a-number'
+Traceback (most recent call last):
+  File "C:\Users\wisecat\Documents\CLIProject\assignment3_config_logging.py", line 63, in <module>
+    int("not-a-number")
+    ~~~^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'not-a-number'
+2026-12-02 09:33:41,526 INFO assignment3 program continued after the planted failure
+2026-12-02 09:37:37,553 INFO assignment3 info message, score=1041
+2026-12-02 09:37:37,554 WARNING assignment3 warning message, score=1041
+2026-12-02 09:37:37,554 ERROR assignment3 error message, score=1041
+2026-12-02 09:37:37,554 CRITICAL assignment3 critical message, score=1041
+2026-12-02 09:37:37,554 ERROR assignment3 planted parsing failure: invalid literal for int() with base 10: 'not-a-number'
+Traceback (most recent call last):
+  File "c:\Users\wisecat\Documents\CLIProject\assignment3_config_logging.py", line 63, in <module>
+    int("not-a-number")
+    ~~~^^^^^^^^^^^^^^^^
+ValueError: invalid literal for int() with base 10: 'not-a-number'
+2026-12-02 09:37:37,582 INFO assignment3 program continued after the planted failure
