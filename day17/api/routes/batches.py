@@ -9,5 +9,4 @@ def list_batches() -> ResponseReturnValue:
     return {'data': []}, 200
 
 
-# Hitting GET /api/v1/batches does NOT trigger trainees_bp.before_request because
-# Blueprint hooks apply only to routes registered on that specific Blueprint.
+# Scoped hook proof: GET /api/v1/batches does NOT run trainees_bp.before_request.

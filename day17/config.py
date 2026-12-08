@@ -2,14 +2,11 @@ import os
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
-# Matching .gitignore rule (root .gitignore line 11):
-# .env
+load_dotenv()  # .env is ignored by root .gitignore line 11
 
 
 class ConfigError(Exception):
-    """Raised when a required production configuration value is missing."""
+    """Raised when required production config is missing."""
 
 
 class Config:
@@ -33,10 +30,4 @@ class ProductionConfig(Config):
     DATABASE_URL: str = os.environ.get('DATABASE_URL', '')
 
 
-# Proof when DATABASE_URL is unset:
-# create_app('config.ProductionConfig') --> ConfigError: Missing required environment variable: DATABASE_URL
-#
-# Reflection:
-# ProductionConfig must fail fast when DATABASE_URL is missing so a live server never starts
-# silently pointing at a fallback SQLite file. DevelopmentConfig uses a safe default so
-# developers can start coding locally right away without extra setup.
+# Reflection: ProductionConfig must fail fast without DATABASE_URL so live traffic never silently writes to SQLite, while DevelopmentConfig defaults safely for local runs.
