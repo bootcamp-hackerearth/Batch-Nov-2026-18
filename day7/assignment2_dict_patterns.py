@@ -1,4 +1,4 @@
-"""Day 7 Assignment 2: Merging, Nested Dicts, and Dict Comprehensions."""
+"""Day 7 Assignment 2: Merging, Nested Dicts & Dict Comprehensions."""
 
 from functools import reduce
 from typing import Any
@@ -13,100 +13,72 @@ TRAINEES: dict[str, dict[str, Any]] = {
 
 def get_average(trainee_id: str) -> float:
     """Return rounded average weekly score for trainee_id using .get()."""
-    record = TRAINEES.get(trainee_id)
-    if record is None:
-        raise ValueError(f'unknown trainee_id: {trainee_id!r}')
-    scores: dict[str, int] = record.get('scores', {})
-    if not scores:
-        return 0.0
-    return round(sum(scores.values()) / len(scores), 1)
+    rec = TRAINEES.get(trainee_id)
+    if rec is None:
+        raise ValueError(f'Unknown trainee: {trainee_id}')
+    scores: dict[str, int] = rec.get('scores', {})
+    return round(sum(scores.values()) / len(scores), 1) if scores else 0.0
 
 
 def top_week(trainee_id: str) -> tuple[str, int]:
-    """Return (week_name, score) for trainee_id's highest scoring week."""
-    record = TRAINEES.get(trainee_id)
-    if record is None:
-        raise ValueError(f'unknown trainee_id: {trainee_id!r}')
-    scores: dict[str, int] = record.get('scores', {})
-    return max(scores.items(), key=lambda item: item[1])
+    """Return (week_name, score) with the highest score using max() on .items()."""
+    rec = TRAINEES.get(trainee_id)
+    if rec is None:
+        raise ValueError(f'Unknown trainee: {trainee_id}')
+    return max(dict(rec.get('scores', {})).items(), key=lambda kv: kv[1])
 
 
 def add_score(trainee_id: str, week: str, score: int) -> None:
-    """Add or update a week score for an existing trainee."""
-    record = TRAINEES.get(trainee_id)
-    if record is None:
-        raise ValueError(f'unknown trainee_id: {trainee_id!r}')
-    record.setdefault('scores', {})[week] = score
+    """Add a week score to an existing trainee."""
+    rec = TRAINEES.get(trainee_id)
+    if rec is None:
+        raise ValueError(f'Unknown trainee: {trainee_id}')
+    rec.setdefault('scores', {})[week] = score
 
 
 def safe_nested_get(data: dict[Any, Any], *keys: str, default: object = None) -> object:
-    """Safely walk nested dicts via *keys, returning default if any key is missing."""
-    current: Any = data
-    for key in keys:
-        if not isinstance(current, dict) or key not in current:
+    """Safely walk nested dicts by *keys, returning default if any step misses."""
+    cur: Any = data
+    for k in keys:
+        if not isinstance(cur, dict) or k not in cur:
             return default
-        current = current.get(key)
-    return current
+        cur = cur.get(k)
+    return cur
 
 
 def averages_dict() -> dict[str, float]:
-    """Map each trainee ID to their average score via a dict comprehension."""
+    """Map trainee IDs to average scores."""
     return {tid: get_average(tid) for tid in TRAINEES}
 
 
 def dept_filter(dept: str) -> dict[str, str]:
-    """Return {trainee_id: name} for trainees matching dept."""
-    return {
-        tid: str(rec.get('name', ''))
-        for tid, rec in TRAINEES.items()
-        if rec.get('dept') == dept
-    }
+    """Return {id: name} for trainees in dept."""
+    return {tid: str(r.get('name', '')) for tid, r in TRAINEES.items() if r.get('dept') == dept}
 
 
 def score_lookup() -> dict[str, dict[str, int]]:
-    """Invert structure into {trainee_name: scores_dict}."""
-    return {str(rec.get('name', '')): dict(rec.get('scores', {})) for rec in TRAINEES.values()}
+    """Return inverted {trainee_name: scores_dict}."""
+    return {str(r.get('name', '')): dict(r.get('scores', {})) for _, r in TRAINEES.items()}
 
 
 def top_performers(threshold: float = 75.0) -> dict[str, float]:
-    """Return {trainee_id: avg} for trainees whose average exceeds threshold."""
-    return {
-        tid: avg
-        for tid in TRAINEES
-        if (avg := get_average(tid)) > threshold
-    }
+    """Return {id: avg} where average exceeds threshold."""
+    return {tid: avg for tid in TRAINEES if (avg := get_average(tid)) > threshold}
 
 
 def merge_and_override(base: dict[str, Any], *overrides: dict[str, Any]) -> dict[str, Any]:
-    """Stretch: merge base with overrides left-to-right without mutating any input."""
-    return reduce(lambda acc, nxt: acc | nxt, overrides, dict(base))
-
-
-def main() -> None:
-    """Run all Day 7 Assignment 2 checks."""
-    print("averages_dict() ->", averages_dict())
-    print("top_week('T001') ->", top_week('T001'))
-    print("dept_filter('.NET') ->", dept_filter('.NET'))
-    print("score_lookup() ->", score_lookup())
-    print("top_performers(75.0) ->", top_performers(75.0))
-    print(
-        "safe_nested_get hit/miss ->",
-        safe_nested_get(TRAINEES, 'T001', 'scores', 'week1'),
-        safe_nested_get(TRAINEES, 'T001', 'scores', 'week99', default=0),
-    )
-
-    add_score('T002', 'week4', 82)
-    print("After add_score('T002', 'week4', 82) avg ->", get_average('T002'))
-
-    merged = merge_and_override({'a': 1, 'b': 2}, {'b': 20}, {'c': 3})
-    print('merge_and_override ->', merged)
+    """Stretch: merge base and overrides left-to-right without mutating inputs."""
+    return reduce(lambda a, b: a | b, overrides, dict(base))
 
 
 if __name__ == '__main__':
-    main()
+    print('averages_dict:', averages_dict())
+    print('top_week(T001):', top_week('T001'), '| .NET:', dept_filter('.NET'))
+    print('score_lookup :', score_lookup())
+    print('top_performers:', top_performers(75.0))
+    print('nested hit/miss:', safe_nested_get(TRAINEES, 'T001', 'scores', 'week1'), safe_nested_get(TRAINEES, 'T001', 'scores', 'week99', default=0))
+    add_score('T002', 'week4', 82)
+    print('T002 new avg:', get_average('T002'), '| merge:', merge_and_override({'a': 1, 'b': 2}, {'b': 20}, {'c': 3}))
 
-# Reflection:
-# Dict comprehensions express simple 1-to-1 key/value transformations and filtering in a single
-# readable expression with faster CPython bytecode construction. A `for` loop is better when
-# building entries involves multiple statements, error handling, logging side effects, or
-# complex accumulation logic.
+# Reflection: Prefer dict comprehensions for concise 1-to-1 transforms and filtering; use a for
+# loop when entries require multi-step validation, logging, or complex error handling.
