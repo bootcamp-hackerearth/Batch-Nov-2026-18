@@ -1,95 +1,58 @@
-"""Day 6 Assignment 1: List Mutation Methods, None Trap, and deque Timing."""
+"""Day 6 Assignment 1: List Methods, None Trap & deque Benchmark."""
 
 from collections import deque
 import timeit
 
 
 def demonstrate_methods() -> None:
-    """Demonstrate major mutating and inspection list methods in sequence."""
+    """Run all core list methods with short state prints."""
     scores = [85, 42, 91, 67, 78, 55, 96]
-    print('Initial       :', scores)
-
-    scores.append(88)
-    print('append(88)    :', scores)
-
-    scores.insert(0, 100)
-    print('insert(0, 100):', scores)
-
-    scores.extend([72, 65])
-    print('extend([72,65]):', scores)
-
-    scores.remove(42)
-    print('remove(42)    :', scores)
-
-    last = scores.pop()
-    print(f'pop() -> {last}   :', scores)
-
-    first = scores.pop(0)
-    print(f'pop(0) -> {first} :', scores)
-
-    print('index(91)     :', scores.index(91))
-    print('count(88)     :', scores.count(88))
+    scores.append(88); print('append(88)    :', scores)
+    scores.insert(0, 100); print('insert(0,100) :', scores)
+    scores.extend([72, 65]); print('extend([72,65]):', scores)
+    scores.remove(42); print('remove(42)    :', scores)
+    print('pop() ->', scores.pop(), '|', scores)
+    print('pop(0) ->', scores.pop(0), '|', scores)
+    print('index(91):', scores.index(91), '| count(88):', scores.count(88))
 
     copy_scores = scores.copy()
     copy_scores.clear()
-    print('copy cleared  :', copy_scores, '| original intact:', scores)
+    print('cleared copy:', copy_scores, '| original:', scores)
 
 
 def fix_mutation_bugs() -> None:
-    """Fix the three common 'assigning None from mutating method' bugs."""
-    # Bug A fixed two ways:
+    """Fix assigning None from sort(), append(), and reverse()."""
     names = ['Charlie', 'Alice', 'Bob']
-    sorted_names_1 = sorted(names)  # Approach 1: sorted() returns a NEW sorted list
-    sorted_names_2 = names.copy()
-    sorted_names_2.sort()  # Approach 2: copy then sort() in place (never assign sort())
-    print('Fixed Bug A ->', sorted_names_1, '| copy+sort ->', sorted_names_2)
+    sorted_1 = sorted(names)  # Way 1: sorted() returns a new list
+    sorted_2 = names.copy()
+    sorted_2.sort()  # Way 2: sort() mutates in place (never assign its result)
 
-    # Bug B fixed: append() mutates in place and returns None
-    data = [1, 2, 3]
-    data.append(4)
-    print('Fixed Bug B ->', data)
-
-    # Bug C fixed: reverse() mutates in place and returns None
-    items = [5, 3, 1, 4, 2]
-    items.reverse()
-    print('Fixed Bug C ->', items)
+    data = [1, 2, 3]; data.append(4)
+    items = [5, 3, 1, 4, 2]; items.reverse()
+    print('Fixed ->', sorted_1, sorted_2, data, items)
 
 
 def time_left_inserts(n: int = 100_000) -> None:
-    """Stretch: benchmark list.insert(0, x) vs deque.appendleft(x) for 100,000 items."""
-    def list_left() -> None:
+    """Stretch: compare list.insert(0, x) vs deque.appendleft(x) over 100k items."""
+    def with_list() -> None:
         lst: list[int] = []
         for i in range(n):
             lst.insert(0, i)
 
-    def deque_left() -> None:
+    def with_deque() -> None:
         dq: deque[int] = deque()
         for i in range(n):
             dq.appendleft(i)
 
-    list_time = timeit.timeit(list_left, number=1)
-    deque_time = timeit.timeit(deque_left, number=1)
-    ratio = list_time / deque_time if deque_time > 0 else 0.0
-    print(
-        f'100k left inserts -> list.insert(0): {list_time:.4f}s | '
-        f'deque.appendleft: {deque_time:.4f}s | ratio: {ratio:.1f}x faster with deque'
-    )
-
-
-def main() -> None:
-    """Run all Day 6 Assignment 1 demonstrations."""
-    demonstrate_methods()
-    print()
-    fix_mutation_bugs()
-    print()
-    time_left_inserts()
+    t_list = timeit.timeit(with_list, number=1)
+    t_dq = timeit.timeit(with_deque, number=1)
+    print(f'100k inserts -> list: {t_list:.4f}s | deque: {t_dq:.4f}s ({t_list / t_dq:.1f}x faster)')
 
 
 if __name__ == '__main__':
-    main()
+    demonstrate_methods()
+    fix_mutation_bugs()
+    time_left_inserts()
 
-# Reflection:
-# Python's mutating list methods return `None` deliberately to signal "this modified the list
-# in place rather than creating a new list." If `append()` returned the list, chaining or
-# writing `b = a.append(x)` would mislead callers into thinking `b` was a new copy when `a`
-# itself was silently mutated.
+# Reflection: Mutating list methods return None to emphasize in-place change; returning the list
+# would trick callers into thinking `b = a.append(x)` made a separate copy when `a` itself changed.
