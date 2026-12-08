@@ -73,17 +73,18 @@ def request_work_order_parts(
     return part_issue
 
 
-def add_spare_stock(stock, unit_costs, part_no, qty, unit_cost):
-    """Add spare stock and save the current unit cost for the part."""
+def add_spare_stock(stock, unit_costs, part_no, qty, unit_cost=None):
+    """Add spare stock and update its unit cost only when a cost is supplied."""
     if not part_no or not part_no.strip():
         raise ValueError("Part Number is required")
     if type(qty) is not int or qty <= 0:
         raise ValueError("Quantity must be a positive integer")
-    if unit_cost < 0:
+    if unit_cost is not None and unit_cost < 0:
         raise ValueError("Unit cost cannot be negative")
 
     stock[part_no] = stock.get(part_no, 0) + qty
-    unit_costs[part_no] = unit_cost
+    if unit_cost is not None:
+        unit_costs[part_no] = unit_cost
     return stock[part_no]
 
 

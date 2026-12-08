@@ -1,6 +1,9 @@
 from datetime import datetime
 
-from storage import save_data, load_data, load_spare_stock, load_spare_unit_costs
+from storage import (
+    save_data, load_data, load_spare_stock, load_spare_unit_costs,
+    load_spare_price_history
+)
 
 from intake.request import (
     Assets, Requests, create_breakdown_records, get_open_breakdown_requests
@@ -47,6 +50,7 @@ from sla.monitor import check_sla
 
 spare_stock = load_spare_stock()
 spare_unit_costs = load_spare_unit_costs()
+spare_price_history = load_spare_price_history()
 
 
 def ask_text(prompt, example=None):
@@ -231,7 +235,8 @@ def save_current_data():
         part_issues,
         repair_records,
         spare_stock=spare_stock,
-        spare_unit_costs=spare_unit_costs
+        spare_unit_costs=spare_unit_costs,
+        spare_price_history=spare_price_history
     )
 
 
@@ -873,21 +878,57 @@ def check_work_order_sla():
 def add_spare_stock():
     print("\n--- Add Spare Stock ---")
 
-    part_no = ask_text("Enter Part Number", "PART-013")
-    part_no = match_part_number(part_no, spare_stock)
+    entered_part_no = ask_text("Enter Part Number", "PART-013")
+    part_no = match_part_number(entered_part_no, spare_stock)
+    is_existing_part = part_no in spare_stock
 
     qty = ask_positive_integer("Enter Quantity to Add")
-    unit_cost = ask_non_negative_number("Enter Unit Cost")
 
-    # The parts module updates stock and the current unit cost.
-    update_spare_stock(spare_stock, spare_unit_costs, part_no, qty, unit_cost)
+    if is_existing_part:
+        current_cost = spare_unit_costs.get(part_no)
+        if current_cost is None:
+            print("No unit cost is currently saved for this spare part.")
+            unit_cost = ask_non_negative_number("Enter Unit Cost")
+        else:
+            print("Current Unit Cost:", current_cost)
+            cost_input = input(
+                "Enter updated Unit Cost (press Enter to keep current cost): "
+            ).strip()
+            if cost_input:
+                try:
+                    unit_cost = float(cost_input)
+                    if unit_cost < 0:
+                        raise ValueError
+                except ValueError:
+                    print("Please enter a valid non-negative unit cost.")
+                    return
+            else:
+                unit_cost = None
+    else:
+        # A new spare part must always have an initial unit cost.
+        unit_cost = ask_non_negative_number("Enter Unit Cost (required)")
+
+    old_cost = spare_unit_costs.get(part_no)
+    update_spare_stock(
+        spare_stock, spare_unit_costs, part_no, qty, unit_cost
+    )
+
+    if unit_cost is not None:
+        history = spare_price_history.setdefault(part_no, [])
+        if not history and old_cost is not None:
+            history.append(old_cost)
+        if not history or history[-1] != unit_cost:
+            history.append(unit_cost)
 
     save_current_data()
 
     print("Spare Stock Updated Successfully!")
     print("Part Number:", part_no)
     print("Added Quantity:", qty)
-    print("Unit Cost:", spare_unit_costs[part_no])
+    if part_no in spare_unit_costs:
+        print("Current Unit Cost:", spare_unit_costs[part_no])
+    else:
+        print("Unit Cost: Not set")
     print("Available Stock:", spare_stock[part_no])
 
 
@@ -899,16 +940,22 @@ def view_spare_stock():
         return
 
     for part_no, qty in spare_stock.items():
-        unit_cost = spare_unit_costs.get(part_no)
-        if unit_cost is None:
-            cost_display = "Not set"
+        print("\nPart Number:", part_no)
+        print("Available Quantity:", qty)
+
+        prices = spare_price_history.get(part_no, [])
+        current_cost = spare_unit_costs.get(part_no)
+        if not prices and current_cost is not None:
+            prices = [current_cost]
+
+        if len(prices) > 1:
+            for index, price in enumerate(prices):
+                label = "old" if index < len(prices) - 1 else "new"
+                print(f"  {part_no} ({label}) - Unit Cost: {price}")
+        elif prices:
+            print(f"  {part_no} - Unit Cost: {prices[0]}")
         else:
-            cost_display = unit_cost
-        print(
-            "Part Number:", part_no,
-            "| Quantity:", qty,
-            "| Unit Cost:", cost_display
-        )
+            print("  Unit Cost: Not set")
 
 
 def display_menu():

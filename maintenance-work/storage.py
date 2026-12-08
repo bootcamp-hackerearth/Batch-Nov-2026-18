@@ -26,7 +26,8 @@ def save_data(
     repair_records: list[RepairRecord],
     *,
     spare_stock: dict[str, int] | None = None,
-    spare_unit_costs: dict[str, float] | None = None
+    spare_unit_costs: dict[str, float] | None = None,
+    spare_price_history: dict[str, list[float]] | None = None
 ) -> None:
     data: dict[str, Any] = {
         "assets": [asdict(item) for item in assets],
@@ -38,6 +39,9 @@ def save_data(
         "spare_stock": spare_stock if spare_stock is not None else {},
         "spare_unit_costs": (
             spare_unit_costs if spare_unit_costs is not None else {}
+        ),
+        "spare_price_history": (
+            spare_price_history if spare_price_history is not None else {}
         )
     }
 
@@ -73,6 +77,16 @@ def load_spare_unit_costs() -> dict[str, float]:
         data = json.load(file)
 
     return data.get("spare_unit_costs", {})
+
+
+def load_spare_price_history() -> dict[str, list[float]]:
+    if not DATA_FILE.exists():
+        return {}
+
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    return data.get("spare_price_history", {})
 
 
 def load_data() -> tuple[
