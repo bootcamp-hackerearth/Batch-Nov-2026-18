@@ -1,41 +1,36 @@
-"""Day 5 Assignment 2: for Loops, range(), enumerate(), and zip()."""
+"""Day 5 Assignment 2: for Loops, range(), enumerate() & zip()."""
 
 from collections.abc import Callable
 from typing import Any
 
 
 def sprint_report(sprint_num: int, tasks: list[str], statuses: list[str]) -> list[str]:
-    """Format sprint task progress lines using enumerate(zip(...), start=1).
+    """Return formatted sprint lines using enumerate(zip(...), start=1).
 
     Args:
-        sprint_num: Sprint number shown in each line.
-        tasks: Ordered list of task titles.
-        statuses: Matching status labels.
-
+        sprint_num: Sprint number.
+        tasks: Task names.
+        statuses: Matching task statuses.
     Returns:
         Formatted sprint status lines.
-
     Raises:
-        ValueError: If tasks and statuses differ in length.
+        ValueError: If list lengths differ.
     """
     if len(tasks) != len(statuses):
         raise ValueError('tasks and statuses must have the same length')
-
-    lines: list[str] = []
-    for idx, (task, status) in enumerate(zip(tasks, statuses), start=1):
-        lines.append(f'Sprint {sprint_num} · Task {idx}: {task} -- [{status.upper()}]')
-    return lines
+    return [
+        f'Sprint {sprint_num} · Task {i}: {task} -- [{status.upper()}]'
+        for i, (task, status) in enumerate(zip(tasks, statuses), start=1)
+    ]
 
 
 def fibonacci(n: int) -> list[int]:
-    """Generate the first n Fibonacci numbers iteratively using range().
+    """Return the first n Fibonacci numbers using a for loop and range().
 
     Args:
-        n: Number of Fibonacci terms to return (must be >= 1).
-
+        n: Number of terms (>= 1).
     Returns:
-        List containing the first n Fibonacci integers.
-
+        List of first n Fibonacci ints.
     Raises:
         ValueError: If n < 1.
     """
@@ -43,7 +38,6 @@ def fibonacci(n: int) -> list[int]:
         raise ValueError(f'n must be >= 1, got {n}')
     if n == 1:
         return [0]
-
     seq = [0, 1]
     for _ in range(2, n):
         seq.append(seq[-1] + seq[-2])
@@ -51,76 +45,37 @@ def fibonacci(n: int) -> list[int]:
 
 
 def build_leaderboard(
-    names: list[Any],
-    scores: list[int] | None = None,
-    key: Callable[[Any], int] | None = None,
+    names: list[Any], scores: list[int] | None = None, key: Callable[[Any], int] | None = None
 ) -> list[str]:
-    """Build ranked leaderboard lines with medals for top 3.
-
-    Supports either parallel `(names, scores)` lists or a list of dicts with `key=` (Stretch).
+    """Rank trainees with medals for top 3 (supports dict list + key= stretch).
 
     Args:
-        names: Trainee names (or list of trainee dicts when scores is None).
-        scores: Parallel integer scores, or None when passing dicts + key.
-        key: Optional score extractor callable for ranking dicts.
-
+        names: Trainee names (or dicts if scores is None).
+        scores: Parallel integer scores, or None for dicts.
+        key: Optional score extractor for dicts.
     Returns:
-        Formatted leaderboard strings.
-
-    Raises:
-        ValueError: If parallel list lengths differ or dicts lack key/score.
+        Formatted leaderboard lines.
     """
     if scores is not None:
         if len(names) != len(scores):
             raise ValueError('names and scores must have the same length')
         pairs = sorted(zip(names, scores), key=lambda p: -p[1])
     else:
-        score_fn = key if key is not None else (lambda t: int(t['score']))
-        pairs = sorted(
-            ((str(item['name']), score_fn(item)) for item in names),
-            key=lambda p: -p[1],
-        )
+        score_fn = key or (lambda t: int(t['score']))
+        pairs = sorted(((str(t['name']), score_fn(t)) for t in names), key=lambda p: -p[1])
 
-    lines: list[str] = []
-    for rank, (name, score) in enumerate(pairs, start=1):
-        if rank == 1:
-            badge = '\U0001f947'
-        elif rank == 2:
-            badge = '\U0001f948'
-        elif rank == 3:
-            badge = '\U0001f949'
-        else:
-            badge = '    '
-        lines.append(f'  {badge} Rank {rank}: {name:<10} -- {score:>3} pts')
-    return lines
-
-
-def main() -> None:
-    """Run all Day 5 Assignment 2 demonstrations."""
-    print(sprint_report(1, ['Git setup', 'Venv config'], ['done', 'done']))
-    print('fibonacci(1) ->', fibonacci(1))
-    print('fibonacci(5) ->', fibonacci(5))
-    print('fibonacci(8) ->', fibonacci(8))
-    print('\nLeaderboard (parallel lists):')
-    for line in build_leaderboard(['Alice', 'Bob', 'Charlie', 'Diana'], [78, 92, 85, 61]):
-        print(line)
-
-    # Stretch: ranking a list of dicts via custom key function
-    trainee_dicts = [
-        {'name': 'Priya', 'score': 91},
-        {'name': 'Rohan', 'score': 74},
-        {'name': 'Meera', 'score': 86},
+    medals = {1: '\U0001f947', 2: '\U0001f948', 3: '\U0001f949'}
+    return [
+        f"  {medals.get(rank, '  ')} Rank {rank}: {name:<10} -- {score:>3} pts"
+        for rank, (name, score) in enumerate(pairs, start=1)
     ]
-    print('\nLeaderboard (dicts + key=):')
-    for line in build_leaderboard(trainee_dicts, key=lambda t: int(t['score'])):
-        print(line)
 
 
 if __name__ == '__main__':
-    main()
+    print(sprint_report(1, ['Git setup', 'Venv config'], ['done', 'done']))
+    print('Fib(8):', fibonacci(8))
+    print('\n'.join(build_leaderboard(['Alice', 'Bob', 'Charlie', 'Diana'], [78, 92, 85, 61])))
+    print('\n'.join(build_leaderboard([{'name': 'Priya', 'score': 91}, {'name': 'Rohan', 'score': 74}], key=lambda t: int(t['score']))))
 
-# Reflection:
-# `range(len(lst))` is genuinely needed when an algorithm must compare or combine adjacent
-# positions by index — such as computing step-to-step changes `lst[i] - lst[i - 1]` or
-# swapping two positions `lst[i], lst[i + 1]` in place — where `enumerate()` alone does not
-# give direct lookahead/lookbehind indexing cleanly.
+# Reflection: `range(len(lst))` is necessary when comparing or swapping adjacent items by
+# index (e.g. `lst[i] - lst[i - 1]`), where `enumerate()` alone does not look ahead/behind.

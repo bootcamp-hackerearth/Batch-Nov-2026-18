@@ -1,4 +1,4 @@
-"""Day 5 Assignment 3: while Loops, break, continue, and Retry Backoff."""
+"""Day 5 Assignment 3: while Loops, break, continue & Retry Backoff."""
 
 from collections.abc import Callable
 import time
@@ -9,13 +9,12 @@ T = TypeVar('T')
 
 
 def collect_scores(batch_name: str) -> list[int]:
-    """Prompt interactively for 0-100 integer scores until 'done' is entered.
+    """Prompt until 'done', validating 0-100 integers via while True + continue/break.
 
     Args:
-        batch_name: Name of the batch shown in prompts and summary.
-
+        batch_name: Batch label shown in prompts.
     Returns:
-        List of validated integer scores.
+        List of valid integer scores.
     """
     scores: list[int] = []
     while True:
@@ -28,34 +27,27 @@ def collect_scores(batch_name: str) -> list[int]:
             print(f'  {raw!r} is not a valid integer.')
             continue
         if not 0 <= score <= 100:
-            print(f'  {score} is out of range. Enter a value between 0 and 100.')
+            print(f'  {score} is out of range (0-100).')
             continue
         scores.append(score)
-
     print(f'Collected {len(scores)} scores for {batch_name}.')
     return scores
 
 
 def classify_and_count(data: list[Any]) -> dict[str, int]:
-    """Classify numeric scores while skipping None, non-numbers, and negatives.
+    """Classify numeric values into high/medium/low while counting skipped items.
 
     Args:
-        data: Mixed raw input sequence.
-
+        data: Raw sequence containing numbers and invalid entries.
     Returns:
-        Dict with counts for 'high', 'medium', 'low', and 'skipped'.
+        Count dictionary for high, medium, low, and skipped.
     """
     counts = {'high': 0, 'medium': 0, 'low': 0, 'skipped': 0}
-    for item in data:
-        if item is None or isinstance(item, bool) or not isinstance(item, (int, float)) or item < 0:
+    for x in data:
+        if x is None or isinstance(x, bool) or not isinstance(x, (int, float)) or x < 0:
             counts['skipped'] += 1
             continue
-        if item >= 80:
-            counts['high'] += 1
-        elif item >= 60:
-            counts['medium'] += 1
-        else:
-            counts['low'] += 1
+        counts['high' if x >= 80 else 'medium' if x >= 60 else 'low'] += 1
     return counts
 
 
@@ -65,66 +57,50 @@ def retry(
     base_delay: float = 1.0,
     catch: tuple[type[BaseException], ...] = (Exception,),
 ) -> T:
-    """Call operation up to max_attempts times with exponential backoff on caught errors.
+    """Retry operation with exponential backoff; re-raise last caught error on exhaustion.
 
     Args:
-        operation: Zero-argument callable to execute.
-        max_attempts: Maximum attempts before re-raising the last failure.
-        base_delay: Base delay multiplier in seconds.
-        catch: Tuple of exception types to catch and retry (Stretch).
-
+        operation: Zero-argument callable to run.
+        max_attempts: Maximum tries before failing.
+        base_delay: Base sleep seconds.
+        catch: Tuple of retryable exception types (Stretch).
     Returns:
-        Return value from the first successful call.
-
-    Raises:
-        Exception: Re-raises the last caught error if all attempts fail, or uncaught errors immediately.
+        Operation result on success.
     """
     attempt = 0
-    last_error: BaseException | None = None
+    last_err: BaseException | None = None
+    result: T | None = None
     while attempt < max_attempts:
         try:
             result = operation()
             break
         except catch as exc:
-            last_error = exc
+            last_err = exc
             delay = base_delay * (2**attempt)
             attempt += 1
             print(f'Attempt {attempt} failed: {exc}. Retrying in {delay:.2f}s...')
             time.sleep(delay)
     else:
-        assert last_error is not None
-        raise last_error
+        assert last_err is not None
+        raise last_err
     return result
 
 
-def main() -> None:
-    """Run all Day 5 Assignment 3 demonstrations."""
+if __name__ == '__main__':
     with patch('builtins.input', side_effect=['85', 'abc', '150', '72', 'done']):
-        collected = collect_scores('Batch A')
-        print('Collected list ->', collected)
+        print('Collected:', collect_scores('Batch A'))
+    print('Counts:', classify_and_count([90, None, 'bad', -5, 72, 45, True, 80]))
 
-    print(
-        'classify_and_count ->',
-        classify_and_count([90, None, 'bad', -5, 72, 45, True, 80]),
-    )
+    calls = 0
 
-    state = {'calls': 0}
-
-    def flaky_job() -> str:
-        state['calls'] += 1
-        if state['calls'] < 3:
-            raise ConnectionError('temporary glitch')
+    def flaky() -> str:
+        global calls
+        calls += 1
+        if calls < 3:
+            raise ConnectionError('glitch')
         return 'ok'
 
-    print('retry(flaky_job) ->', retry(flaky_job, max_attempts=3, base_delay=0.02))
+    print('Retry:', retry(flaky, base_delay=0.02))
 
-
-if __name__ == '__main__':
-    main()
-
-# Reflection:
-# `break` exits the entire loop immediately, while `continue` skips only the remainder of the
-# current iteration and starts the next one.
-# Real-world analogies: `break` is like stopping a search through a drawer the moment you find
-# your lost keys; `continue` is like checking incoming mail and tossing junk flyers aside
-# while moving on to inspect the next envelope.
+# Reflection: `break` stops the loop immediately (like stopping a search once you find lost
+# keys); `continue` skips only the current pass (like tossing junk mail to check the next letter).
