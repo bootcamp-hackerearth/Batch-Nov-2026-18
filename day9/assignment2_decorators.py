@@ -1,3 +1,5 @@
+"""Day 9 Assignment 2: Writing Decorators from Scratch."""
+
 from collections.abc import Callable
 from functools import wraps
 import time
@@ -7,14 +9,12 @@ F = TypeVar('F', bound=Callable[..., Any])
 
 
 def announce(func: F) -> F:
-    """Log before and after calling the wrapped function."""
-
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         print(f'>>> calling {func.__name__}')
-        result = func(*args, **kwargs)
+        res = func(*args, **kwargs)
         print(f'<<< {func.__name__} done')
-        return result
+        return res
 
     return wrapper  # type: ignore[return-value]
 
@@ -23,50 +23,35 @@ def greet() -> None:
     print('Hello!')
 
 
-# Task 1 step 2: Manual decoration
-greet = announce(greet)
-# Output from calling greet():
-# >>> calling greet
-# Hello!
-# <<< greet done
+greet = announce(greet)  # Manual decoration -> >>> calling greet / Hello! / <<< greet done
 
 
-# Task 1 step 3: @ syntactic sugar (identical behaviour to manual reassignment)
 @announce
-def farewell() -> None:
+def farewell() -> None:  # @ syntax produces the exact same output pattern as manual announce()
     print('Goodbye!')
 
 
 def timer(func: F) -> F:
-    """Measure and print execution time of func using time.perf_counter()."""
-    print(f'decorating {func.__name__}')  # Runs once at function definition time
+    print(f'decorating {func.__name__}')  # Runs once at definition time, before any call!
 
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        start = time.perf_counter()
-        result = func(*args, **kwargs)
-        elapsed = time.perf_counter() - start
-        print(f'{func.__name__} took {elapsed:.4f}s')
-        return result
+        t0 = time.perf_counter()
+        res = func(*args, **kwargs)
+        print(f'{func.__name__} took {time.perf_counter() - t0:.4f}s')
+        return res
 
     return wrapper  # type: ignore[return-value]
 
 
 @timer
 def slow_add(a: int, b: int) -> int:
-    """Sleep 0.2s and return the sum of a and b."""
     time.sleep(0.2)
     return a + b
 
 
-# Timing note: 'decorating slow_add' prints BEFORE main() runs, because @timer
-# executes once when Python evaluates the def slow_add(...) statement.
-
-
-# Stretch: call-counting decorator
 def count_calls(func: Callable[..., Any]) -> Callable[..., Any]:
-    """Track how many times the wrapped function has been called via .calls."""
-
+    """Stretch: count calls on wrapper.calls."""
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         wrapper.calls += 1  # type: ignore[attr-defined]
@@ -81,21 +66,12 @@ def ping() -> str:
     return 'pong'
 
 
-def main() -> None:
-    greet()
-    farewell()  # Output pattern is identical to greet(): >>> calling ... / body / <<< ... done
-    print('slow_add result ->', slow_add(3, 4))
-
-    for _ in range(3):
-        ping()
-    print('ping.calls ->', ping.calls)  # type: ignore[attr-defined]
-
-
 if __name__ == '__main__':
-    main()
+    greet()
+    farewell()
+    print('slow_add:', slow_add(3, 4))
+    ping(); ping(); ping()
+    print('ping.calls:', ping.calls)  # type: ignore[attr-defined]
 
-# Reflection:
-# Decoration runs once at function definition time (typically when the module is
-# imported), before any function is ever invoked. Because decorator body code runs
-# at import time, slow I/O or side effects placed outside wrapper() slow down every
-# import and run even if the decorated function is never called.
+# Reflection: Decoration runs once at function definition time (on import), before any call.
+# Placing slow setup or I/O in a decorator body slows module imports even if never called.

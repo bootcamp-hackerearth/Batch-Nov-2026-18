@@ -1,3 +1,5 @@
+"""Day 9 Assignment 3: @wraps and Decorator Factories."""
+
 from collections.abc import Callable
 from functools import wraps
 from typing import Any, TypeVar
@@ -6,23 +8,15 @@ F = TypeVar('F', bound=Callable[..., Any])
 
 
 def shout_no_wraps(func: F) -> F:
-    """Wrapper WITHOUT @wraps to show metadata loss."""
-
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        print('SHOUT:', func.__name__)
         return func(*args, **kwargs)
-
     return wrapper  # type: ignore[return-value]
 
 
 def shout(func: F) -> F:
-    """Wrapper WITH @wraps(func) to preserve function metadata."""
-
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
-        print('SHOUT:', func.__name__)
         return func(*args, **kwargs)
-
     return wrapper  # type: ignore[return-value]
 
 
@@ -38,39 +32,28 @@ def grade(score: int) -> str:
     return 'A' if score >= 90 else 'B'
 
 
-# Recorded outputs:
-# without @wraps: broken_grade.__name__ -> 'wrapper' / broken_grade.__doc__ -> None
-# with @wraps:    grade.__name__        -> 'grade'   / grade.__doc__        -> 'Convert a score to a letter grade.'
-# Two situations where losing __name__ causes real damage:
-# (1) Flask routing collides when multiple endpoints register under the name 'wrapper',
-# (2) Stack traces, logs, and help() hide the real failing function name.
+# without @wraps: broken_grade.__name__ -> 'wrapper' / __doc__ -> None (breaks Flask route names & stack traces!)
+# with @wraps   : grade.__name__        -> 'grade'   / __doc__ -> 'Convert a score to a letter grade.'
 
 
 def repeat(times: int) -> Callable[[F], F]:
-    """Decorator factory: call the decorated function `times` times and return last result."""
-
     def decorator(func: F) -> F:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
-            result = None
+            res = None
             for _ in range(times):
-                result = func(*args, **kwargs)
-            return result
-
+                res = func(*args, **kwargs)
+            return res
         return wrapper  # type: ignore[return-value]
-
     return decorator
 
 
 def require_non_empty(func: F) -> F:
-    """Raise ValueError if the first positional argument is an empty string."""
-
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         if args and args[0] == '':
             raise ValueError('first argument must not be empty')
         return func(*args, **kwargs)
-
     return wrapper  # type: ignore[return-value]
 
 
@@ -79,46 +62,27 @@ def ping() -> None:
     print('ping!')
 
 
-# Prediction for stacked order (@require_non_empty outside @repeat):
-# @require_non_empty wraps the outer layer, so calling label('') raises ValueError
-# immediately BEFORE @repeat ever runs its loop.
-@require_non_empty
+@require_non_empty  # Outer check rejects '' BEFORE repeat() ever runs
 @repeat(times=2)
 def label(text: str) -> str:
-    print(f'label -> {text}')
     return text.upper()
 
 
-# Stretch: Reversed stacking (@repeat outside @require_non_empty)
-# Prediction: repeat(2) starts its loop first and invokes require_non_empty's wrapper on
-# iteration 1. That check runs ONCE and immediately raises ValueError on empty input, so
-# the second iteration never executes and label_reversed body never runs.
-@repeat(times=2)
+@repeat(times=2)  # Stretch reversed: repeat enters loop, checks once on iteration 1 and raises immediately
 @require_non_empty
-def label_reversed(text: str) -> str:
-    print(f'label_reversed -> {text}')
+def label_rev(text: str) -> str:
     return text.upper()
-
-
-def main() -> None:
-    print('without @wraps:', broken_grade.__name__, '/', broken_grade.__doc__)
-    print('with @wraps   :', grade.__name__, '/', repr(grade.__doc__))
-
-    ping()
-    print('label("ok") ->', label('ok'))
-
-    for fn in (label, label_reversed):
-        try:
-            fn('')
-        except ValueError as exc:
-            print(f'{fn.__name__}("") raised ValueError: {exc}')
 
 
 if __name__ == '__main__':
-    main()
+    print('no @wraps:', broken_grade.__name__, broken_grade.__doc__, '| @wraps:', grade.__name__, repr(grade.__doc__))
+    ping()
+    print('label("ok"):', label('ok'))
+    for fn in (label, label_rev):
+        try:
+            fn('')
+        except ValueError as e:
+            print(fn.__name__, 'raised:', e)
 
-# Reflection:
-# A decorator wrapper must accept *args and **kwargs so one reusable decorator can
-# wrap functions of any parameter signature (0 args, 2 args, keyword args). If a
-# wrapper uses a fixed parameter list like def wrapper(), decorating or calling any
-# function with a different signature immediately raises TypeError at the call site.
+# Reflection: Accepting `*args, **kwargs` lets one wrapper fit any target signature; fixed
+# wrapper params raise TypeError at call sites whenever a decorated function takes other args.
