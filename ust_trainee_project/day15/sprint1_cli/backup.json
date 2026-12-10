@@ -1,0 +1,38 @@
+[
+    {
+        "name": "Alice",
+        "score": 92,
+        "grade": "A",
+        "tags": []
+    },
+    {
+        "name": "Bob",
+        "score": 55,
+        "grade": "F",
+        "tags": []
+    },
+    {
+        "name": "Charlie",
+        "score": 75,
+        "grade": "B",
+        "tags": []
+    },
+    {
+        "name": "David",
+        "score": 88,
+        "grade": "A",
+        "tags": []
+    },
+    {
+        "name": "Eva",
+        "score": 63,
+        "grade": "C",
+        "tags": []
+    },
+    {
+        "name": "Frank",
+        "score": 85,
+        "grade": "A",
+        "tags": []
+    }
+]
