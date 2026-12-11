@@ -1,4 +1,4 @@
-﻿# config.py: Loads environment configuration (DB_PATH, SLA hours, repeat window, API URL).
+# config.py: Loads environment configuration (DB_PATH, SLA hours, repeat window, API URL).
 # Exports module-level constants used across the application.
 import os
 

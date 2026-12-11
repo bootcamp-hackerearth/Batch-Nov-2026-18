@@ -1,4 +1,4 @@
--- S2-T03 (W4D1): MySQL 8.4 DDL for asset and breakdown_request (TDD Section 13)
+-- S2-T03, S2-T06, S2-T09 (W4D1-W4D3): MySQL 8.4 DDL for all 6 tables (TDD Section 13)
 CREATE DATABASE IF NOT EXISTS maintenance_db;
 USE maintenance_db;
 
@@ -23,4 +23,57 @@ CREATE TABLE IF NOT EXISTS breakdown_request (
     CONSTRAINT fk_breakdown_asset FOREIGN KEY (asset_id) REFERENCES asset(asset_id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS technician (
+    tech_id VARCHAR(64) PRIMARY KEY,
+    skills JSON NOT NULL,
+    zone VARCHAR(64) NOT NULL,
+    shift CHAR(1) NOT NULL CHECK (shift IN ('A', 'B', 'C')),
+    on_call BOOLEAN NOT NULL DEFAULT FALSE,
+    absent BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE IF NOT EXISTS work_order (
+    wo_id CHAR(36) PRIMARY KEY,
+    request_id CHAR(36) NOT NULL,
+    asset_id VARCHAR(64) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'new'
+        CHECK (status IN ('new', 'assigned', 'in_progress', 'waiting_parts', 'completed', 'closed')),
+    priority VARCHAR(4) NOT NULL DEFAULT 'P4' CHECK (priority IN ('P1', 'P2', 'P3', 'P4')),
+    skill_required VARCHAR(32) NOT NULL,
+    technician_id VARCHAR(64) NULL,
+    lock_out_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+    lock_number VARCHAR(64) NULL,
+    due_by DATETIME(6) NOT NULL,
+    started_at DATETIME(6) NULL,
+    completed_at DATETIME(6) NULL,
+    closed_at DATETIME(6) NULL,
+    action_taken TEXT NULL,
+    CONSTRAINT fk_wo_request FOREIGN KEY (request_id) REFERENCES breakdown_request(request_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_wo_asset FOREIGN KEY (asset_id) REFERENCES asset(asset_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_wo_technician FOREIGN KEY (technician_id) REFERENCES technician(tech_id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS repair_record (
+    wo_id CHAR(36) PRIMARY KEY,
+    cause_code VARCHAR(64) NOT NULL,
+    action_taken TEXT NOT NULL,
+    downtime_min INT NOT NULL CHECK (downtime_min >= 0),
+    root_cause_text TEXT NULL,
+    closed_by VARCHAR(120) NOT NULL,
+    CONSTRAINT fk_repair_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS part_issue (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    wo_id CHAR(36) NOT NULL,
+    part_no VARCHAR(64) NOT NULL,
+    qty INT NOT NULL CHECK (qty >= 1),
+    unit_cost DECIMAL(12,2) NOT NULL CHECK (unit_cost >= 0),
+    CONSTRAINT fk_part_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT
+);
+
 CREATE INDEX idx_breakdown_asset_id ON breakdown_request(asset_id);
+CREATE INDEX idx_wo_status_priority ON work_order(status, priority);
+CREATE INDEX idx_wo_asset_id ON work_order(asset_id);
+CREATE INDEX idx_wo_technician_id ON work_order(technician_id);
+CREATE INDEX idx_part_issue_wo_id ON part_issue(wo_id);

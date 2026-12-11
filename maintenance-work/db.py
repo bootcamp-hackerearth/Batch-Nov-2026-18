@@ -32,3 +32,4 @@ def init_db(database_url: str | None = None) -> Engine:
     engine = get_engine(database_url)
     Base.metadata.create_all(engine)
     return engine
+
