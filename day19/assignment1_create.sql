@@ -2,13 +2,16 @@
 CREATE DATABASE IF NOT EXISTS library_practice;
 USE library_practice;
 
-CREATE TABLE IF NOT EXISTS authors (
+DROP TABLE IF EXISTS books;
+DROP TABLE IF EXISTS authors;
+
+CREATE TABLE authors (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,     -- Bounded length: author names fit well under 100 chars and allow indexing.
     country VARCHAR(80) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS books (
+CREATE TABLE books (
     id INT AUTO_INCREMENT PRIMARY KEY,
     title VARCHAR(200) NOT NULL,
     published_year INT NOT NULL,
@@ -39,3 +42,4 @@ SELECT * FROM books;
 -- Reflection (VARCHAR limit):
 -- In MySQL strict mode (default in 8.4), inserting a string longer than n fails with:
 -- ERROR 1406 (22001): Data too long for column '...'. Python str has no max-length bound by default.
+
