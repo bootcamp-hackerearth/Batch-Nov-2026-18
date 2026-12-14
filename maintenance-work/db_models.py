@@ -1,18 +1,16 @@
-"""S2-T03 (W4D1): SQLAlchemy ORM models for 'asset' and 'breakdown_request'."""
+"""SQLAlchemy ORM models for Sprint 2 (S2-T03, S2-T06)."""
 
 from datetime import datetime, timezone
 from typing import Any
 import uuid
 
-from sqlalchemy import CHAR, JSON, CheckConstraint, DateTime, ForeignKey, String
+from sqlalchemy import Boolean, CHAR, CheckConstraint, DateTime, ForeignKey, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
 
 
 class AssetModel(Base):
-    """Manufacturing machine/equipment persisted in MySQL (TDD Section 13)."""
-
     __tablename__ = 'asset'
     __table_args__ = (
         CheckConstraint("criticality IN ('A', 'B', 'C')", name='chk_asset_criticality'),
@@ -25,25 +23,17 @@ class AssetModel(Base):
     energy_types: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     cause_codes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
-    breakdown_requests: Mapped[list['BreakdownRequestModel']] = relationship(
-        back_populates='asset',
-        passive_deletes=True,
-    )
+    breakdown_requests: Mapped[list['BreakdownRequestModel']] = relationship(back_populates='asset')
+    work_orders: Mapped[list['WorkOrderModel']] = relationship(back_populates='asset')
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            'asset_id': self.asset_id,
-            'zone': self.zone,
-            'criticality': self.criticality,
-            'asset_class': self.asset_class,
-            'energy_types': self.energy_types,
-            'cause_codes': self.cause_codes,
+            'asset_id': self.asset_id, 'zone': self.zone, 'criticality': self.criticality,
+            'asset_class': self.asset_class, 'energy_types': self.energy_types, 'cause_codes': self.cause_codes,
         }
 
 
 class BreakdownRequestModel(Base):
-    """Operator breakdown report stored in MySQL (TDD Section 13)."""
-
     __tablename__ = 'breakdown_request'
     __table_args__ = (
         CheckConstraint("safety_impact IN ('none', 'minor', 'major')", name='chk_req_safety_impact'),
@@ -52,33 +42,68 @@ class BreakdownRequestModel(Base):
     )
 
     request_id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    asset_id: Mapped[str] = mapped_column(
-        String(64),
-        ForeignKey('asset.asset_id', ondelete='RESTRICT'),
-        nullable=False,
-        index=True,
-    )
+    asset_id: Mapped[str] = mapped_column(String(64), ForeignKey('asset.asset_id', ondelete='RESTRICT'), nullable=False, index=True)
     reported_by: Mapped[str] = mapped_column(String(120), nullable=False)
     symptom: Mapped[str] = mapped_column(String(500), nullable=False)
     safety_impact: Mapped[str] = mapped_column(String(16), nullable=False)
     production_impact: Mapped[str] = mapped_column(String(16), nullable=False)
     priority: Mapped[str] = mapped_column(String(4), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False,
-        default=lambda: datetime.now(timezone.utc),
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
 
     asset: Mapped['AssetModel'] = relationship(back_populates='breakdown_requests')
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            'request_id': self.request_id,
-            'asset_id': self.asset_id,
-            'reported_by': self.reported_by,
-            'symptom': self.symptom,
-            'safety_impact': self.safety_impact,
-            'production_impact': self.production_impact,
-            'priority': self.priority,
+            'request_id': self.request_id, 'asset_id': self.asset_id, 'reported_by': self.reported_by,
+            'symptom': self.symptom, 'safety_impact': self.safety_impact,
+            'production_impact': self.production_impact, 'priority': self.priority,
             'created_at': self.created_at.isoformat(),
         }
+
+
+class TechnicianModel(Base):
+    __tablename__ = 'technician'
+    __table_args__ = (
+        CheckConstraint("shift IN ('A', 'B', 'C')", name='chk_tech_shift'),
+    )
+
+    tech_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    skills: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    zone: Mapped[str] = mapped_column(String(64), nullable=False)
+    shift: Mapped[str] = mapped_column(CHAR(1), nullable=False)
+    on_call: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    absent: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    work_orders: Mapped[list['WorkOrderModel']] = relationship(back_populates='technician')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'tech_id': self.tech_id, 'skills': self.skills, 'zone': self.zone,
+            'shift': self.shift, 'on_call': self.on_call, 'absent': self.absent,
+        }
+
+
+class WorkOrderModel(Base):
+    __tablename__ = 'work_order'
+    __table_args__ = (
+        CheckConstraint("status IN ('new', 'assigned', 'in_progress', 'waiting_parts', 'completed', 'closed')", name='chk_wo_status'),
+        CheckConstraint("priority IN ('P1', 'P2', 'P3', 'P4')", name='chk_wo_priority'),
+    )
+
+    wo_id: Mapped[str] = mapped_column(CHAR(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    request_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey('breakdown_request.request_id', ondelete='RESTRICT'), nullable=False)
+    asset_id: Mapped[str] = mapped_column(String(64), ForeignKey('asset.asset_id', ondelete='RESTRICT'), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default='new')
+    priority: Mapped[str] = mapped_column(String(4), nullable=False, default='P4')
+    skill_required: Mapped[str] = mapped_column(String(32), nullable=False)
+    technician_id: Mapped[str | None] = mapped_column(String(64), ForeignKey('technician.tech_id', ondelete='SET NULL'), nullable=True, index=True)
+    lock_out_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    lock_number: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    due_by: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    action_taken: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    asset: Mapped['AssetModel'] = relationship(back_populates='work_orders')
+    technician: Mapped['TechnicianModel | None'] = relationship(back_populates='work_orders')
