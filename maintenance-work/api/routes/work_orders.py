@@ -1,5 +1,6 @@
-"""S2-T12, S2-T15: Work Order list, assign, and start routes."""
+"""S2-T12, S2-T15, S2-T18: Work Order list, assign, start, parts, and complete routes."""
 
+from decimal import Decimal
 from typing import Any
 
 from flask import Blueprint, current_app, jsonify, request
@@ -7,11 +8,12 @@ from flask.typing import ResponseReturnValue
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from db_models import AssetModel, TechnicianModel, WorkOrderModel
-from errors import InvalidTransitionError, LockoutRequiredError, NoTechnicianError
+from db_models import AssetModel, PartIssueModel, TechnicianModel, WorkOrderModel
+from errors import InvalidTransitionError, LockoutRequiredError, NoTechnicianError, ValidationError
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import transition_status
 from workorders.lockout import start_work
+from workorders.repair import complete_work_order
 
 work_orders_bp = Blueprint('work_orders', __name__)
 
@@ -101,6 +103,62 @@ def start_work_order(wo_id: str) -> ResponseReturnValue:
             return jsonify({'error': str(exc)}), 422
         except InvalidTransitionError as exc:
             return jsonify({'error': str(exc)}), 409
+
+        db.commit()
+        return jsonify({'status': wo.status}), 200
+
+
+@work_orders_bp.route('/<wo_id>/parts', methods=['POST'])
+def add_work_order_part(wo_id: str) -> ResponseReturnValue:
+    body: Any = request.get_json(silent=True)
+    if not isinstance(body, dict) or any(k not in body for k in ('part_no', 'qty', 'unit_cost')):
+        return jsonify({'error': 'part_no, qty, and unit_cost are required'}), 400
+
+    qty, unit_cost = body['qty'], body['unit_cost']
+    part_no = str(body['part_no']).strip()
+    if not part_no:
+        return jsonify({'error': 'part_no cannot be empty'}), 422
+    if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
+        return jsonify({'error': 'qty must be a whole integer of 1 or more'}), 422
+    if isinstance(unit_cost, bool) or not isinstance(unit_cost, (int, float)) or unit_cost < 0:
+        return jsonify({'error': 'unit_cost must be 0 or more'}), 422
+
+    session_factory = current_app.extensions['session_factory']
+    with session_factory() as db:
+        wo, err = _get_wo_or_404(db, wo_id)
+        if err or wo is None:
+            return err  # type: ignore[return-value]
+        if wo.status not in {'in_progress', 'waiting_parts'}:
+            return jsonify({'error': f'cannot issue parts while status is {wo.status!r}'}), 409
+
+        part = PartIssueModel(
+            wo_id=wo.wo_id,
+            part_no=part_no,
+            qty=qty,
+            unit_cost=Decimal(str(unit_cost)),
+        )
+        db.add(part)
+        db.commit()
+        return jsonify({'part_issue_id': part.id}), 201
+
+
+@work_orders_bp.route('/<wo_id>/complete', methods=['POST'])
+def complete_wo(wo_id: str) -> ResponseReturnValue:
+    body: Any = request.get_json(silent=True)
+    if not isinstance(body, dict) or 'action_taken' not in body:
+        return jsonify({'error': 'action_taken is required'}), 400
+
+    session_factory = current_app.extensions['session_factory']
+    with session_factory() as db:
+        wo, err = _get_wo_or_404(db, wo_id)
+        if err or wo is None:
+            return err  # type: ignore[return-value]
+        try:
+            complete_work_order(wo, str(body['action_taken']))
+        except InvalidTransitionError as exc:
+            return jsonify({'error': str(exc)}), 409
+        except ValidationError as exc:
+            return jsonify({'error': str(exc)}), 422
 
         db.commit()
         return jsonify({'status': wo.status}), 200
