@@ -2,6 +2,7 @@
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import StaticPool
 
 import config
 
@@ -12,7 +13,10 @@ class Base(DeclarativeBase):
 
 def get_engine(database_url: str | None = None) -> Engine:
     url = database_url or config.DATABASE_URL
-    engine = create_engine(url, future=True)
+    if url == 'sqlite:///:memory:':
+        engine = create_engine(url, connect_args={'check_same_thread': False}, poolclass=StaticPool, future=True)
+    else:
+        engine = create_engine(url, future=True)
     if url.startswith('sqlite'):
         @event.listens_for(engine, 'connect')
         def _enable_sqlite_fk(dbapi_conn, _record) -> None:
@@ -32,3 +36,4 @@ def init_db(database_url: str | None = None) -> Engine:
     engine = get_engine(database_url)
     Base.metadata.create_all(engine)
     return engine
+
