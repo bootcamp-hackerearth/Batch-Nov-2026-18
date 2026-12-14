@@ -30,7 +30,6 @@ class Money:
         return self.amount < other.amount
 
 
-
 money1 = Money(1500, "INR")
 
 print("User Display:")
