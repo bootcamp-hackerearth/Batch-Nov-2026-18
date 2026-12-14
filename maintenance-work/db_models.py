@@ -1,13 +1,28 @@
-"""SQLAlchemy ORM models for Sprint 2 (S2-T03, S2-T06)."""
+"""SQLAlchemy ORM models for Sprint 2 (S2-T03, S2-T06, S2-T09)."""
 
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Any
 import uuid
 
-from sqlalchemy import Boolean, CHAR, CheckConstraint, DateTime, ForeignKey, JSON, String, Text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CHAR,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    JSON,
+    Numeric,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
+
+_SQLITE_PK_BIGINT = BigInteger().with_variant(Integer, 'sqlite')
 
 
 class AssetModel(Base):
@@ -28,8 +43,12 @@ class AssetModel(Base):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            'asset_id': self.asset_id, 'zone': self.zone, 'criticality': self.criticality,
-            'asset_class': self.asset_class, 'energy_types': self.energy_types, 'cause_codes': self.cause_codes,
+            'asset_id': self.asset_id,
+            'zone': self.zone,
+            'criticality': self.criticality,
+            'asset_class': self.asset_class,
+            'energy_types': self.energy_types,
+            'cause_codes': self.cause_codes,
         }
 
 
@@ -54,9 +73,13 @@ class BreakdownRequestModel(Base):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            'request_id': self.request_id, 'asset_id': self.asset_id, 'reported_by': self.reported_by,
-            'symptom': self.symptom, 'safety_impact': self.safety_impact,
-            'production_impact': self.production_impact, 'priority': self.priority,
+            'request_id': self.request_id,
+            'asset_id': self.asset_id,
+            'reported_by': self.reported_by,
+            'symptom': self.symptom,
+            'safety_impact': self.safety_impact,
+            'production_impact': self.production_impact,
+            'priority': self.priority,
             'created_at': self.created_at.isoformat(),
         }
 
@@ -78,15 +101,22 @@ class TechnicianModel(Base):
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            'tech_id': self.tech_id, 'skills': self.skills, 'zone': self.zone,
-            'shift': self.shift, 'on_call': self.on_call, 'absent': self.absent,
+            'tech_id': self.tech_id,
+            'skills': self.skills,
+            'zone': self.zone,
+            'shift': self.shift,
+            'on_call': self.on_call,
+            'absent': self.absent,
         }
 
 
 class WorkOrderModel(Base):
     __tablename__ = 'work_order'
     __table_args__ = (
-        CheckConstraint("status IN ('new', 'assigned', 'in_progress', 'waiting_parts', 'completed', 'closed')", name='chk_wo_status'),
+        CheckConstraint(
+            "status IN ('new', 'assigned', 'in_progress', 'waiting_parts', 'completed', 'closed')",
+            name='chk_wo_status',
+        ),
         CheckConstraint("priority IN ('P1', 'P2', 'P3', 'P4')", name='chk_wo_priority'),
     )
 
@@ -107,3 +137,74 @@ class WorkOrderModel(Base):
 
     asset: Mapped['AssetModel'] = relationship(back_populates='work_orders')
     technician: Mapped['TechnicianModel | None'] = relationship(back_populates='work_orders')
+    repair_record: Mapped['RepairRecordModel | None'] = relationship(back_populates='work_order', uselist=False)
+    part_issues: Mapped[list['PartIssueModel']] = relationship(back_populates='work_order')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'wo_id': self.wo_id,
+            'request_id': self.request_id,
+            'asset_id': self.asset_id,
+            'status': self.status,
+            'priority': self.priority,
+            'skill_required': self.skill_required,
+            'technician_id': self.technician_id,
+            'lock_out_confirmed': self.lock_out_confirmed,
+            'lock_number': self.lock_number,
+            'due_by': self.due_by.isoformat(),
+            'started_at': self.started_at.isoformat() if self.started_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
+            'closed_at': self.closed_at.isoformat() if self.closed_at else None,
+            'action_taken': self.action_taken,
+        }
+
+
+class RepairRecordModel(Base):
+    __tablename__ = 'repair_record'
+    __table_args__ = (
+        CheckConstraint('downtime_min >= 0', name='chk_repair_downtime'),
+    )
+
+    wo_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey('work_order.wo_id', ondelete='RESTRICT'), primary_key=True)
+    cause_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    action_taken: Mapped[str] = mapped_column(Text, nullable=False)
+    downtime_min: Mapped[int] = mapped_column(Integer, nullable=False)
+    root_cause_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    closed_by: Mapped[str] = mapped_column(String(120), nullable=False)
+
+    work_order: Mapped['WorkOrderModel'] = relationship(back_populates='repair_record')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'wo_id': self.wo_id,
+            'cause_code': self.cause_code,
+            'action_taken': self.action_taken,
+            'downtime_min': self.downtime_min,
+            'root_cause_text': self.root_cause_text,
+            'closed_by': self.closed_by,
+        }
+
+
+class PartIssueModel(Base):
+    __tablename__ = 'part_issue'
+    __table_args__ = (
+        CheckConstraint('qty >= 1', name='chk_part_qty'),
+        CheckConstraint('unit_cost >= 0', name='chk_part_cost'),
+    )
+
+    id: Mapped[int] = mapped_column(_SQLITE_PK_BIGINT, primary_key=True, autoincrement=True)
+    wo_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey('work_order.wo_id', ondelete='RESTRICT'), nullable=False, index=True)
+    part_no: Mapped[str] = mapped_column(String(64), nullable=False)
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+
+    work_order: Mapped['WorkOrderModel'] = relationship(back_populates='part_issues')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            'id': self.id,
+            'wo_id': self.wo_id,
+            'part_no': self.part_no,
+            'qty': self.qty,
+            'unit_cost': float(self.unit_cost),
+        }
