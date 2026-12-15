@@ -2,6 +2,8 @@ from flask import Blueprint, jsonify, request
 from api.db import db
 from api.models import BreakdownRequest, WorkOrder
 from intake.request import create_breakdown
+from workorders.dispatch import assign_work_order
+from workorders.lockout import start_work_order
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -44,3 +46,15 @@ def list_work_orders():
         query = query.filter(BreakdownRequest.priority == priority)
 
     return jsonify([_serialize_work_order(wo, prio) for wo, prio in query.all()]), 200
+
+
+@api_bp.route("/work-orders/<wo_id>/assign", methods=["POST"])
+def post_assign(wo_id):
+    body, status = assign_work_order(wo_id, request.get_json(silent=True) or {})
+    return jsonify(body), status
+
+
+@api_bp.route("/work-orders/<wo_id>/start", methods=["POST"])
+def post_start(wo_id):
+    body, status = start_work_order(wo_id, request.get_json(silent=True) or {})
+    return jsonify(body), status
