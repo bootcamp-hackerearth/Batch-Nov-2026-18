@@ -1,12 +1,14 @@
-
 import os
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 
 from models import Base
 
-database_url=URL.create(
+load_dotenv()
+
+database_url = URL.create(
     drivername="mysql+pymysql",
     username="root",
     password=os.getenv("DB_PASSWORD"),
@@ -15,9 +17,9 @@ database_url=URL.create(
     database="maintenance_work"
 )
 
-engine=create_engine(database_url,echo=True)
+engine = create_engine(database_url, echo=True)
 
 
-if __name__=="__main__":
+if __name__ == "__main__":
     Base.metadata.create_all(engine)
     print("Tables created successfully!")
