@@ -8,12 +8,18 @@ from flask.typing import ResponseReturnValue
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from db_models import AssetModel, PartIssueModel, TechnicianModel, WorkOrderModel
-from errors import InvalidTransitionError, LockoutRequiredError, NoTechnicianError, ValidationError
+from db_models import AssetModel, PartIssueModel, RepairRecordModel, TechnicianModel, WorkOrderModel
+from errors import (
+    InvalidTransitionError,
+    LockoutRequiredError,
+    NoTechnicianError,
+    RepairRecordError,
+    ValidationError,
+)
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import transition_status
 from workorders.lockout import start_work
-from workorders.repair import complete_work_order
+from workorders.repair import close_work_order, complete_work_order
 
 work_orders_bp = Blueprint('work_orders', __name__)
 
@@ -160,5 +166,50 @@ def complete_wo(wo_id: str) -> ResponseReturnValue:
         except ValidationError as exc:
             return jsonify({'error': str(exc)}), 422
 
+        db.commit()
+        return jsonify({'status': wo.status}), 200
+
+
+@work_orders_bp.route('/<wo_id>/close', methods=['POST'])
+def close_wo(wo_id: str) -> ResponseReturnValue:
+    body: Any = request.get_json(silent=True)
+    if not isinstance(body, dict) or any(k not in body for k in ('cause_code', 'downtime_min')):
+        return jsonify({'error': 'cause_code and downtime_min are required'}), 400
+
+    downtime_min = body['downtime_min']
+    if isinstance(downtime_min, bool) or not isinstance(downtime_min, int):
+        return jsonify({'error': 'downtime_min must be a whole integer'}), 422
+
+    session_factory = current_app.extensions['session_factory']
+    with session_factory() as db:
+        wo, err = _get_wo_or_404(db, wo_id)
+        if err or wo is None:
+            return err  # type: ignore[return-value]
+        asset = db.get(AssetModel, wo.asset_id)
+        if asset is None:
+            return jsonify({'error': f'asset {wo.asset_id!r} not found'}), 404
+
+        action_taken = body.get('action_taken')
+        if action_taken is None:
+            action_taken = wo.action_taken or ''
+        closed_by = body.get('closed_by') or wo.technician_id or 'technician'
+        root_cause = body.get('root_cause_text')
+
+        record = RepairRecordModel(
+            wo_id=wo.wo_id,
+            cause_code=str(body['cause_code']),
+            action_taken=str(action_taken),
+            downtime_min=downtime_min,
+            root_cause_text=str(root_cause) if root_cause is not None else None,
+            closed_by=str(closed_by),
+        )
+        try:
+            close_work_order(wo, asset, record)
+        except InvalidTransitionError as exc:
+            return jsonify({'error': str(exc)}), 409
+        except (RepairRecordError, ValidationError) as exc:
+            return jsonify({'error': str(exc)}), 422
+
+        db.add(record)
         db.commit()
         return jsonify({'status': wo.status}), 200

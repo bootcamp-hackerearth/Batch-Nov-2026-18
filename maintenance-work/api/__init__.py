@@ -1,4 +1,4 @@
-"""Flask application factory for MFG-CP-06 Sprint 2 (S2-T12 to S2-T18)."""
+﻿"""Flask application factory for MFG-CP-06 Sprint 2 (S2-T12 to S2-T21)."""
 
 from pathlib import Path
 import sys
@@ -20,14 +20,15 @@ def create_app(database_url: str | None = None) -> Flask:
     app.extensions['session_factory'] = get_session_factory(engine)
 
     from api.routes.breakdowns import breakdowns_bp
+    from api.routes.reports import reports_bp
     from api.routes.work_orders import work_orders_bp
 
     app.register_blueprint(breakdowns_bp, url_prefix='/api/v1/breakdowns')
     app.register_blueprint(work_orders_bp, url_prefix='/api/v1/work-orders')
+    app.register_blueprint(reports_bp, url_prefix='/api/v1/reports')
 
     @app.route('/health', methods=['GET'])
     def health() -> ResponseReturnValue:
         return {'status': 'ok'}, 200
 
     return app
-

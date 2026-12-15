@@ -97,3 +97,38 @@ def test_s2_t18_parts_and_complete(client):
     comp = client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': 'Replaced belt'})
     assert comp.status_code == 200 and comp.get_json() == {'status': 'completed'}
 
+
+
+def _run_wo_to_completed(client, asset_id: str = 'AST-1', safety: str = 'minor', prod: str = 'partial', skill: str = 'electrical') -> str:
+    created = client.post('/api/v1/breakdowns', json={
+        'asset_id': asset_id, 'reported_by': 'op1', 'symptom': 'Machine fault',
+        'safety_impact': safety, 'production_impact': prod, 'skill_required': skill,
+    })
+    assert created.status_code == 201
+    wo_id = created.get_json()['wo_id']
+    assert client.post(f'/api/v1/work-orders/{wo_id}/assign', json={'tech_id': 'TECH-1'}).status_code == 200
+    assert client.post(f'/api/v1/work-orders/{wo_id}/start', json={'lock_out_confirmed': True, 'lock_number': 'LOTO-1'}).status_code == 200
+    assert client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': 'Replaced component'}).status_code == 200
+    return wo_id
+
+
+def test_s2_t21_close_guards_and_mttr_report(client):
+    from datetime import datetime, timezone
+
+    assert client.post('/api/v1/work-orders/unknown-id/close', json={'cause_code': 'SHORT', 'downtime_min': 10}).status_code == 404
+    wo_id = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT'}).status_code == 400
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'BAD', 'downtime_min': 30, 'root_cause_text': 'Arc'}).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30}).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Loose lug'}).status_code == 200
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Again'}).status_code == 409
+
+    for mins in (90, 60):
+        wid = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
+        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'SHORT', 'downtime_min': mins, 'root_cause_text': 'Wear'}).status_code == 200
+
+    res = client.get('/api/v1/reports/mttr')
+    assert res.status_code == 200 and res.get_json() == {'mttr_min': 60.0, 'count': 3}
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert client.get(f'/api/v1/reports/mttr?from={today}&to={today}').get_json() == {'mttr_min': 60.0, 'count': 3}
+    assert client.get('/api/v1/reports/mttr?from=bad-date').status_code == 400
