@@ -8,7 +8,7 @@ class PartIssue(db.Model):
         db.CheckConstraint("qty >= 1", name="ck_part_issue_qty"),
     )
 
-    id = db.Column(db.BigInteger, primary_key=True, autoincrement=True)
+    id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True, autoincrement=True)
     wo_id = db.Column(CHAR(36), db.ForeignKey("work_order.wo_id"), nullable=False)
     part_no = db.Column(db.String(64), nullable=False)
     qty = db.Column(db.Integer, nullable=False)

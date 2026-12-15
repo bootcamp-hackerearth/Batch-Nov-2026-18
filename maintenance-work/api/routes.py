@@ -4,6 +4,8 @@ from api.models import BreakdownRequest, WorkOrder
 from intake.request import create_breakdown
 from workorders.dispatch import assign_work_order
 from workorders.lockout import start_work_order
+from workorders.parts import issue_part
+from workorders.repair import complete_work_order
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -57,4 +59,16 @@ def post_assign(wo_id):
 @api_bp.route("/work-orders/<wo_id>/start", methods=["POST"])
 def post_start(wo_id):
     body, status = start_work_order(wo_id, request.get_json(silent=True) or {})
+    return jsonify(body), status
+
+
+@api_bp.route("/work-orders/<wo_id>/parts", methods=["POST"])
+def post_parts(wo_id):
+    body, status = issue_part(wo_id, request.get_json(silent=True) or {})
+    return jsonify(body), status
+
+
+@api_bp.route("/work-orders/<wo_id>/complete", methods=["POST"])
+def post_complete(wo_id):
+    body, status = complete_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
