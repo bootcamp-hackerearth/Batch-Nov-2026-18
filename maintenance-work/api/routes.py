@@ -1,0 +1,46 @@
+from flask import Blueprint, jsonify, request
+from api.db import db
+from api.models import BreakdownRequest, WorkOrder
+from intake.request import create_breakdown
+
+api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
+
+
+def _serialize_work_order(wo, priority):
+    return {
+        "wo_id": wo.wo_id,
+        "request_id": wo.request_id,
+        "asset_id": wo.asset_id,
+        "priority": priority,
+        "status": wo.status,
+        "skill_required": wo.skill_required,
+        "technician_id": wo.technician_id,
+        "lock_out_confirmed": wo.lock_out_confirmed,
+        "lock_number": wo.lock_number,
+        "due_by": wo.due_by.isoformat() if wo.due_by else None,
+        "started_at": wo.started_at.isoformat() if wo.started_at else None,
+        "completed_at": wo.completed_at.isoformat() if wo.completed_at else None,
+        "closed_at": wo.closed_at.isoformat() if wo.closed_at else None,
+    }
+
+
+@api_bp.route("/breakdowns", methods=["POST"])
+def post_breakdown():
+    body, status = create_breakdown(request.get_json(silent=True) or {})
+    return jsonify(body), status
+
+
+@api_bp.route("/work-orders", methods=["GET"])
+def list_work_orders():
+    status = request.args.get("status")
+    priority = request.args.get("priority")
+
+    query = db.session.query(WorkOrder, BreakdownRequest.priority).join(
+        BreakdownRequest, WorkOrder.request_id == BreakdownRequest.request_id
+    )
+    if status:
+        query = query.filter(WorkOrder.status == status)
+    if priority:
+        query = query.filter(BreakdownRequest.priority == priority)
+
+    return jsonify([_serialize_work_order(wo, prio) for wo, prio in query.all()]), 200
