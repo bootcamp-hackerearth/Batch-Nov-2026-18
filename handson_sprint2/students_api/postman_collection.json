@@ -1,0 +1,54 @@
+{
+  "info": {
+    "name": "Sprint 2 Guided Hands-on: Students API (S2-T02, S2-T05, S2-T08)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" }
+  ],
+  "item": [
+    {
+      "name": "Hello Route",
+      "request": { "method": "GET", "url": "{{base_url}}/hello" }
+    },
+    {
+      "name": "List Students",
+      "request": { "method": "GET", "url": "{{base_url}}/api/students" }
+    },
+    {
+      "name": "Get Student 1",
+      "request": { "method": "GET", "url": "{{base_url}}/api/students/1" }
+    },
+    {
+      "name": "Create Student (Valid)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Cara\",\n  \"email\": \"cara@example.com\",\n  \"score\": 91\n}" },
+        "url": "{{base_url}}/api/students"
+      }
+    },
+    {
+      "name": "Create Student (Invalid 422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"\",\n  \"email\": \"bad\",\n  \"score\": 150\n}" },
+        "url": "{{base_url}}/api/students"
+      }
+    },
+    {
+      "name": "Update Student",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Alice Updated\",\n  \"email\": \"alice@example.com\",\n  \"score\": 95\n}" },
+        "url": "{{base_url}}/api/students/1"
+      }
+    },
+    {
+      "name": "Delete Student",
+      "request": { "method": "DELETE", "url": "{{base_url}}/api/students/2" }
+    }
+  ]
+}
