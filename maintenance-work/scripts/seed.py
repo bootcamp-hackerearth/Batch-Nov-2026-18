@@ -1,5 +1,6 @@
+
 from database import SessionLocal
-from models import Asset
+from models import Asset, Technician
 
 
 def seed_assets():
@@ -29,13 +30,41 @@ def seed_assets():
         )
     ]
 
+    technicians = [
+        Technician(
+            tech_id="TECH001",
+            skills=["electrical"],
+            zone="Production",
+            shift="A",
+            on_call=False
+        ),
+        Technician(
+            tech_id="TECH002",
+            skills=["mechanical"],
+            zone="Assembly",
+            shift="A",
+            on_call=False
+        ),
+        Technician(
+            tech_id="TECH003",
+            skills=["electrical"],
+            zone="Packaging",
+            shift="B",
+            on_call=True
+        )
+    ]
+
     try:
         for asset in assets:
             if db.get(Asset, asset.asset_id) is None:
                 db.add(asset)
 
+        for technician in technicians:
+            if db.get(Technician, technician.tech_id) is None:
+                db.add(technician)
+
         db.commit()
-        print("Asset seed data inserted successfully!")
+        print("Asset and technician seed data inserted successfully!")
 
     except Exception:
         db.rollback()

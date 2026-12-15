@@ -1,10 +1,12 @@
+
 from flask import Blueprint, request, jsonify
 from sqlalchemy import select
 
 from database import SessionLocal
 from models import BreakdownRequest, WorkOrder
 from intake.request import create_breakdown_request
-
+from workorders.dispatch import assign_technician
+from workorders.lifecycle import start_work
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -17,11 +19,8 @@ def raise_breakdown():
         return jsonify({"error": "Invalid JSON request"}), 400
 
     required_fields = [
-        "asset_id",
-        "reported_by",
-        "symptom",
-        "safety_impact",
-        "production_impact"
+        "asset_id", "reported_by", "symptom",
+        "safety_impact", "production_impact"
     ]
 
     if any(field not in data for field in required_fields):
@@ -98,6 +97,74 @@ def get_work_orders():
             })
 
         return jsonify(result), 200
+
+    finally:
+        db.close()
+
+
+@api.route("/work-orders/<wo_id>/assign", methods=["POST"])
+def assign_work_order(wo_id):
+    data = request.get_json(silent=True) or {}
+
+    current_shift = data.get("current_shift")
+
+    if current_shift not in ["A", "B", "C"]:
+        return jsonify({"error": "A valid current_shift is required"}), 400
+
+    db = SessionLocal()
+
+    try:
+        technician_id = assign_technician(
+            db,
+            wo_id,
+            current_shift
+        )
+
+        if technician_id is None:
+            return jsonify({
+                "error": "No qualified technician available"
+            }), 409
+
+        return jsonify({
+            "technician_id": technician_id
+        }), 200
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 404
+
+    finally:
+        db.close()
+
+
+@api.route("/work-orders/<wo_id>/start", methods=["POST"])
+def start_work_order(wo_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON request"}), 400
+
+    if "lock_out_confirmed" not in data or "lock_number" not in data:
+        return jsonify({"error": "Missing lock-out details"}), 400
+
+    db = SessionLocal()
+
+    try:
+        result = start_work(
+            db,
+            wo_id,
+            data["lock_out_confirmed"],
+            data["lock_number"]
+        )
+
+        return jsonify(result), 200
+
+    except ValueError as error:
+        message = str(error)
+
+        if message == "Work order not found":
+            return jsonify({"error": message}), 404
+
+        return jsonify({"error": message}), 422
 
     finally:
         db.close()
