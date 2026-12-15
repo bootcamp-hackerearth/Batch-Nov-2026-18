@@ -1,8 +1,10 @@
+
 import os
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
+from sqlalchemy.orm import sessionmaker
 
 from models import Base
 
@@ -18,6 +20,12 @@ database_url = URL.create(
 )
 
 engine = create_engine(database_url, echo=True)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
 
 
 if __name__ == "__main__":
