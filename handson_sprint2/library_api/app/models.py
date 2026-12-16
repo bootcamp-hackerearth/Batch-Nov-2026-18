@@ -5,10 +5,10 @@ from typing import Any
 from sqlalchemy import ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app import db
+from app import Base
 
 
-class Author(db.Model):  # type: ignore[name-defined]
+class Author(Base):
     __tablename__ = 'authors'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -21,7 +21,7 @@ class Author(db.Model):  # type: ignore[name-defined]
         return {'id': self.id, 'name': self.name, 'country': self.country}
 
 
-class Book(db.Model):  # type: ignore[name-defined]
+class Book(Base):
     __tablename__ = 'books'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -43,7 +43,7 @@ class Book(db.Model):  # type: ignore[name-defined]
         }
 
 
-class Member(db.Model):  # type: ignore[name-defined]
+class Member(Base):
     __tablename__ = 'members'
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
