@@ -5,7 +5,8 @@ from intake.request import create_breakdown
 from workorders.dispatch import assign_work_order
 from workorders.lockout import start_work_order
 from workorders.parts import issue_part
-from workorders.repair import complete_work_order
+from workorders.repair import close_work_order, complete_work_order
+from reports.mttr import get_mttr
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -72,3 +73,19 @@ def post_parts(wo_id):
 def post_complete(wo_id):
     body, status = complete_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
+
+
+@api_bp.route("/work-orders/<wo_id>/close", methods=["POST"])
+def post_close(wo_id):
+    body, status = close_work_order(wo_id, request.get_json(silent=True) or {})
+    return jsonify(body), status
+
+
+@api_bp.route("/reports/mttr", methods=["GET"])
+def get_mttr_report():
+    result = get_mttr(
+        asset_class=request.args.get("asset_class") or None,
+        date_from=request.args.get("from") or None,
+        date_to=request.args.get("to") or None,
+    )
+    return jsonify(result), 200
