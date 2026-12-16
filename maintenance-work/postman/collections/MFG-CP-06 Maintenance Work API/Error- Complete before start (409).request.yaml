@@ -1,0 +1,21 @@
+$kind: http-request
+name: "Error: Complete before start (409)"
+url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "action_taken": "premature complete"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Returns 409 when work order is not in_progress', function () {
+        pm.response.to.have.status(409);
+        pm.expect(pm.response.json().error).to.be.a('string');
+      });
+    language: text/javascript
+order: 6000

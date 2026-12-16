@@ -20,4 +20,4 @@ scripts:
         pm.expect(pm.response.json().status).to.eql('closed');
       });
     language: text/javascript
-order: 9000
+order: 14000

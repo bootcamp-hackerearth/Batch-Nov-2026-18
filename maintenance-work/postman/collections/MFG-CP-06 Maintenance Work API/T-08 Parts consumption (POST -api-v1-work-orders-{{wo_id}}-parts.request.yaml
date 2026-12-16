@@ -22,4 +22,4 @@ scripts:
         pm.expect(data.total_cost).to.be.a('number');
       });
     language: text/javascript
-order: 6000
+order: 9000

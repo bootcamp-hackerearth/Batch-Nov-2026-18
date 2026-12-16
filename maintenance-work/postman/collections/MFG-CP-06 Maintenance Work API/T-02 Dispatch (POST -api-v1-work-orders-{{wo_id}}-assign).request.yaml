@@ -16,4 +16,4 @@ scripts:
         pm.expect(data.technician_id).to.be.a('string').and.not.empty;
       });
     language: text/javascript
-order: 3000
+order: 4000

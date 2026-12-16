@@ -15,6 +15,7 @@ scripts:
     code: |-
       pm.test('T-03 returns 422 without lock-out', function () {
         pm.response.to.have.status(422);
+        pm.expect(pm.response.json().error).to.be.a('string');
       });
     language: text/javascript
-order: 4000
+order: 5000

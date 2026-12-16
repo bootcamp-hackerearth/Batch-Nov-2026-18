@@ -24,4 +24,4 @@ scripts:
         pm.collectionVariables.set('wo_id', data.wo_id);
       });
     language: text/javascript
-order: 1000
+order: 2000

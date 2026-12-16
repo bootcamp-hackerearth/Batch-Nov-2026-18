@@ -2,6 +2,9 @@ $kind: http-request
 name: List work orders (GET /api/v1/work-orders?status=new&priority=P1)
 url: "{{base_url}}/api/v1/work-orders?status=new&priority=P1"
 method: GET
+queryParams:
+  status: new
+  priority: P1
 scripts:
   - type: afterResponse
     code: |-
@@ -10,4 +13,4 @@ scripts:
         pm.expect(pm.response.json()).to.be.an('array');
       });
     language: text/javascript
-order: 2000
+order: 3000

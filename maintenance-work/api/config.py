@@ -13,6 +13,7 @@ class Config:
     P3_RESPONSE_HOURS = int(os.getenv("P3_RESPONSE_HOURS", "8"))
     P4_RESPONSE_WORKDAYS = int(os.getenv("P4_RESPONSE_WORKDAYS", "3"))
     REPEAT_WINDOW_DAYS = int(os.getenv("REPEAT_WINDOW_DAYS", "30"))
+    CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:3000")
 
 
 class DevelopmentConfig(Config):

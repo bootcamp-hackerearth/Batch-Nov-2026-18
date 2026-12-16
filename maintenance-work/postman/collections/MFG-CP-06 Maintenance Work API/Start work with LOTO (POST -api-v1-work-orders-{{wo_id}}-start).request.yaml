@@ -19,4 +19,4 @@ scripts:
         pm.expect(pm.response.json().status).to.eql('in_progress');
       });
     language: text/javascript
-order: 5000
+order: 7000

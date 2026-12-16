@@ -92,7 +92,7 @@ python -m pytest -v
 Runs all 8 automated acceptance tests against an isolated test DB (or set `TEST_DATABASE_URL` to run against MySQL).
 
 ### Postman Collection
-Import `postman/collections/maintenance_work.postman_collection.json` into Postman, ensure Flask + MySQL are running, and execute via the Collection Runner against `{{base_url}}`.
+Import `postman/maintenance_work.postman_collection.json` into Postman, ensure Flask + MySQL are running, and execute via the Collection Runner against `{{base_url}}`.
 
 ---
 

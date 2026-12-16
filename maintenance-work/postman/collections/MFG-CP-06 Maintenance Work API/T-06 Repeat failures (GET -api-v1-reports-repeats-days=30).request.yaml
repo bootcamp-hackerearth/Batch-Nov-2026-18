@@ -2,6 +2,8 @@ $kind: http-request
 name: T-06 Repeat failures (GET /api/v1/reports/repeats?days=30)
 url: "{{base_url}}/api/v1/reports/repeats?days=30"
 method: GET
+queryParams:
+  days: "30"
 scripts:
   - type: afterResponse
     code: |-
@@ -11,4 +13,4 @@ scripts:
         pm.expect(data).to.be.an('array');
       });
     language: text/javascript
-order: 11000
+order: 16000

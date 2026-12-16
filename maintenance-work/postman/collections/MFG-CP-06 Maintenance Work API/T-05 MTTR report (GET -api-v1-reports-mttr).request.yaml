@@ -2,6 +2,10 @@ $kind: http-request
 name: T-05 MTTR report (GET /api/v1/reports/mttr)
 url: "{{base_url}}/api/v1/reports/mttr?asset_class=&from=&to="
 method: GET
+queryParams:
+  asset_class: ""
+  from: ""
+  to: ""
 scripts:
   - type: afterResponse
     code: |-
@@ -12,4 +16,4 @@ scripts:
         pm.expect(data.count).to.be.a('number');
       });
     language: text/javascript
-order: 10000
+order: 15000

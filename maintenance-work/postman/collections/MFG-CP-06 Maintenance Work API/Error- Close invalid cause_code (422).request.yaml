@@ -1,0 +1,23 @@
+$kind: http-request
+name: "Error: Close invalid cause_code (422)"
+url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "cause_code": "INVALID_CODE",
+      "downtime_min": 60,
+      "root_cause_text": "Wear"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Returns 422 for cause_code not in asset list', function () {
+        pm.response.to.have.status(422);
+        pm.expect(pm.response.json().error).to.be.a('string');
+      });
+    language: text/javascript
+order: 12000

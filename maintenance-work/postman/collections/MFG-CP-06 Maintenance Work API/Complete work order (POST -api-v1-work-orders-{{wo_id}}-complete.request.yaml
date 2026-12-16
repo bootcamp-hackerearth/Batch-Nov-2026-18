@@ -18,4 +18,4 @@ scripts:
         pm.expect(pm.response.json().status).to.eql('completed');
       });
     language: text/javascript
-order: 7000
+order: 10000
