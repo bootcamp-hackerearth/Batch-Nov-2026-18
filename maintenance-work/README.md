@@ -12,19 +12,19 @@ maintenance-work/
 ├── requirements.txt           # Python dependencies
 ├── .env.example               # Environment variable template
 ├── api/
-│   ├── __init__.py            # Flask app factory + Flask-Migrate setup
-│   ├── config.py              # Loads .env settings
+│   ├── __init__.py            # Flask app factory, Flask-Migrate, CORS & JSON error handlers
+│   ├── config.py              # Environment config classes (Development, Testing, Production)
 │   ├── db.py                  # SQLAlchemy & Migrate instances
-│   ├── routes.py              # /api/v1 endpoints
-│   └── models/                # SQLAlchemy models (asset, breakdown_request, work_order, technician, repair_record, part_issue)
+│   ├── routes.py              # Blueprints: breakdowns, work_orders, reports (/api/v1)
+│   └── models/                # SQLAlchemy models & relationships (6 tables)
 ├── intake/                    # F-01 request intake, F-02 priority matrix
 ├── workorders/                # F-03 lifecycle, F-04 dispatch, F-05 LOTO, F-06 repair & parts
-├── reports/                   # F-07 MTTR & repeat failure reports
+├── reports/                   # F-07 MTTR, repeat failures & asset_status correlated subqueries
 ├── sla/                       # F-08 background SLA monitor
 ├── sql/                       # Standalone MySQL DDL scripts
 ├── migrations/                # Flask-Migrate / Alembic migrations
-├── tests/                     # Automated pytest acceptance tests (T-01 – T-08)
-└── postman/collections/       # Exported Postman v2.1 collection
+├── tests/                     # Automated pytest acceptance tests (T-01 – T-08 + subqueries)
+└── postman/                   # Exported Postman v2.1 collection (maintenance_work.postman_collection.json)
 ```
 
 ---
@@ -46,6 +46,7 @@ maintenance-work/
    P3_RESPONSE_HOURS=8
    P4_RESPONSE_WORKDAYS=3
    REPEAT_WINDOW_DAYS=30
+   CORS_ORIGIN=http://localhost:3000
    ```
 
 3. **Create MySQL database & run migrations**
@@ -89,7 +90,7 @@ Run `sla.monitor.check_sla_breaches()` on a schedule (e.g., cron every minute) i
 ```bash
 python -m pytest -v
 ```
-Runs all 8 automated acceptance tests against an isolated test DB (or set `TEST_DATABASE_URL` to run against MySQL).
+Runs all 9 pytest tests (`T-01`–`T-08` plus correlated subquery checks) against an isolated test DB (or set `TEST_DATABASE_URL` to run against MySQL).
 
 ### Postman Collection
 Import `postman/maintenance_work.postman_collection.json` into Postman, ensure Flask + MySQL are running, and execute via the Collection Runner against `{{base_url}}`.
