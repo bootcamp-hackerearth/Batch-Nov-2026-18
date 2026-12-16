@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from api.db import db
 from api.models import Asset, BreakdownRequest, RepairRecord, Technician, WorkOrder
+from reports.asset_status import get_latest_work_order_per_asset, get_overdue_assets
 from sla.monitor import check_sla_breaches
 from workorders.parts import SPARE_STOCK, get_work_order_parts_cost
 
@@ -279,3 +280,47 @@ def test_t08_parts_consumption(client):
     assert SPARE_STOCK["BRG-100"] == 8
     assert SPARE_STOCK["SEAL-200"] == 4
     assert get_work_order_parts_cost(wo_id) == Decimal("125.50")
+
+
+def test_asset_latest_and_overdue_subqueries(client):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.add(
+        Asset(
+            asset_id="A-09",
+            zone="Z1",
+            criticality="A",
+            energy_types=["mechanical"],
+            cause_codes=["BEARING"],
+        )
+    )
+    _add_closed_wo("A-09", "req-old", "wo-old", "BEARING", 20, now - timedelta(days=5))
+    db.session.add(
+        BreakdownRequest(
+            request_id="req-new",
+            asset_id="A-09",
+            reported_by="op1",
+            symptom="overdue",
+            safety_impact="major",
+            production_impact="none",
+            priority="P1",
+            created_at=now - timedelta(hours=2),
+        )
+    )
+    db.session.add(
+        WorkOrder(
+            wo_id="wo-new",
+            request_id="req-new",
+            asset_id="A-09",
+            status="new",
+            skill_required="mechanical",
+            due_by=now - timedelta(hours=1),
+        )
+    )
+    db.session.commit()
+
+    latest = get_latest_work_order_per_asset()
+    assert len(latest) == 1
+    assert latest[0]["wo_id"] == "wo-new"
+
+    overdue = get_overdue_assets(now=now)
+    assert [a["asset_id"] for a in overdue] == ["A-09"]
