@@ -7,6 +7,7 @@ from workorders.lockout import start_work_order
 from workorders.parts import issue_part
 from workorders.repair import close_work_order, complete_work_order
 from reports.mttr import get_mttr
+from reports.repeats import get_repeats
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -89,3 +90,9 @@ def get_mttr_report():
         date_to=request.args.get("to") or None,
     )
     return jsonify(result), 200
+
+
+@api_bp.route("/reports/repeats", methods=["GET"])
+def get_repeats_report():
+    days = request.args.get("days", type=int)
+    return jsonify(get_repeats(days=days)), 200
