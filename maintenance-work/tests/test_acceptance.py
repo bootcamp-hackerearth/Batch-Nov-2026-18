@@ -1,5 +1,6 @@
+from datetime import datetime, timedelta, timezone
 from api.db import db
-from api.models import Asset, Technician
+from api.models import Asset, BreakdownRequest, RepairRecord, Technician, WorkOrder
 
 
 def test_t01_priority_matrix(client):
@@ -125,3 +126,82 @@ def test_t04_close_without_record(client):
 
     res = client.post(f"/api/v1/work-orders/{wo_id}/close", json={})
     assert res.status_code == 422
+
+
+def _add_closed_wo(asset_id, req_id, wo_id, cause_code, downtime_min, closed_at):
+    db.session.add(
+        BreakdownRequest(
+            request_id=req_id,
+            asset_id=asset_id,
+            reported_by="op1",
+            symptom="fault",
+            safety_impact="none",
+            production_impact="none",
+            priority="P3",
+            created_at=closed_at,
+        )
+    )
+    db.session.add(
+        WorkOrder(
+            wo_id=wo_id,
+            request_id=req_id,
+            asset_id=asset_id,
+            status="closed",
+            skill_required="mechanical",
+            due_by=closed_at,
+            closed_at=closed_at,
+        )
+    )
+    db.session.add(
+        RepairRecord(
+            wo_id=wo_id,
+            cause_code=cause_code,
+            action_taken="repaired",
+            downtime_min=downtime_min,
+            closed_by="T-MECH",
+        )
+    )
+
+
+def test_t05_mttr(client):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.add(
+        Asset(
+            asset_id="A-05",
+            zone="Z1",
+            criticality="B",
+            energy_types=["mechanical"],
+            cause_codes=["BEARING"],
+        )
+    )
+    for i, mins in enumerate([30, 90, 60], start=1):
+        _add_closed_wo("A-05", f"req-{i}", f"wo-{i}", "BEARING", mins, now)
+    db.session.commit()
+
+    res = client.get("/api/v1/reports/mttr")
+    assert res.status_code == 200
+    assert res.get_json() == {"mttr_min": 60, "count": 3}
+
+
+def test_t06_repeat_failure(client):
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.session.add(
+        Asset(
+            asset_id="A-06",
+            zone="Z1",
+            criticality="B",
+            energy_types=["mechanical"],
+            cause_codes=["BEARING"],
+        )
+    )
+    _add_closed_wo("A-06", "req-r1", "wo-r1", "BEARING", 45, now - timedelta(days=20))
+    _add_closed_wo("A-06", "req-r2", "wo-r2", "BEARING", 30, now)
+    db.session.commit()
+
+    res = client.get("/api/v1/reports/repeats?days=30")
+    assert res.status_code == 200
+    repeats = res.get_json()
+    assert len(repeats) == 1
+    assert repeats[0]["asset_id"] == "A-06"
+    assert repeats[0]["cause_code"] == "BEARING"
+    assert set(repeats[0]["wo_ids"]) == {"wo-r1", "wo-r2"}
