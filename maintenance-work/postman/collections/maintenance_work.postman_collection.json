@@ -1,0 +1,67 @@
+{
+  "info": {
+    "name": "MFG-CP-06 Maintenance Work API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:5000" },
+    { "key": "wo_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "T-01 Priority matrix (POST /api/v1/breakdowns)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/breakdowns",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asset_id\": \"A-01\",\n  \"reported_by\": \"op1\",\n  \"symptom\": \"guard loose\",\n  \"safety_impact\": \"major\",\n  \"production_impact\": \"none\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('T-01 returns 201 and priority P1', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.priority).to.eql('P1');",
+              "  pm.collectionVariables.set('wo_id', data.wo_id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T-02 Dispatch (POST /api/v1/work-orders/{{wo_id}}/assign)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/assign",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('T-02 assigns skilled technician', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.technician_id).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
