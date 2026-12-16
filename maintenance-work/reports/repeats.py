@@ -1,8 +1,8 @@
-from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from flask import current_app
+from sqlalchemy import func
 from api.db import db
-from api.models import RepairRecord, WorkOrder
+from api.models import Asset, BreakdownRequest, RepairRecord, WorkOrder
 
 
 def get_repeats(days=None, now=None):
@@ -11,18 +11,21 @@ def get_repeats(days=None, now=None):
     cutoff = ref_time - timedelta(days=window)
 
     rows = (
-        db.session.query(WorkOrder.asset_id, RepairRecord.cause_code, WorkOrder.wo_id)
+        db.session.query(
+            Asset.asset_id,
+            RepairRecord.cause_code,
+            func.group_concat(WorkOrder.wo_id),
+        )
+        .join(WorkOrder, Asset.asset_id == WorkOrder.asset_id)
+        .join(BreakdownRequest, WorkOrder.request_id == BreakdownRequest.request_id)
         .join(RepairRecord, WorkOrder.wo_id == RepairRecord.wo_id)
         .filter(WorkOrder.status == "closed", WorkOrder.closed_at >= cutoff)
+        .group_by(Asset.asset_id, RepairRecord.cause_code)
+        .having(func.count(WorkOrder.wo_id) >= 2)
         .all()
     )
 
-    grouped = defaultdict(list)
-    for asset_id, cause_code, wo_id in rows:
-        grouped[(asset_id, cause_code)].append(wo_id)
-
     return [
-        {"asset_id": asset_id, "cause_code": cause_code, "wo_ids": wo_ids}
-        for (asset_id, cause_code), wo_ids in grouped.items()
-        if len(wo_ids) >= 2
+        {"asset_id": asset_id, "cause_code": cause_code, "wo_ids": wo_ids.split(",")}
+        for asset_id, cause_code, wo_ids in rows
     ]

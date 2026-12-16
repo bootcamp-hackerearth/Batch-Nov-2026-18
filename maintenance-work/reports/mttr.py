@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
+from sqlalchemy import String, cast, func, or_
 from api.db import db
-from api.models import Asset, RepairRecord, WorkOrder
+from api.models import Asset, BreakdownRequest, RepairRecord, WorkOrder
 
 
 def _parse_dt(value, end_of_day=False):
@@ -14,8 +15,12 @@ def _parse_dt(value, end_of_day=False):
 
 def get_mttr(asset_class=None, date_from=None, date_to=None):
     query = (
-        db.session.query(RepairRecord.downtime_min, Asset)
+        db.session.query(
+            func.sum(RepairRecord.downtime_min),
+            func.count(WorkOrder.wo_id),
+        )
         .join(WorkOrder, RepairRecord.wo_id == WorkOrder.wo_id)
+        .join(BreakdownRequest, WorkOrder.request_id == BreakdownRequest.request_id)
         .join(Asset, WorkOrder.asset_id == Asset.asset_id)
         .filter(WorkOrder.status == "closed")
     )
@@ -26,17 +31,15 @@ def get_mttr(asset_class=None, date_from=None, date_to=None):
         query = query.filter(WorkOrder.closed_at >= dt_from)
     if dt_to:
         query = query.filter(WorkOrder.closed_at <= dt_to)
-
-    rows = query.all()
     if asset_class:
-        rows = [
-            (dt_min, asset)
-            for dt_min, asset in rows
-            if asset.criticality == asset_class
-            or asset.zone == asset_class
-            or asset_class in (asset.energy_types or [])
-        ]
+        query = query.filter(
+            or_(
+                Asset.criticality == asset_class,
+                Asset.zone == asset_class,
+                cast(Asset.energy_types, String).like(f'%"{asset_class}"%'),
+            )
+        )
 
-    count = len(rows)
-    mttr_min = round(sum(dt_min for dt_min, _ in rows) / count, 2) if count else 0
+    total_min, count = query.one()
+    mttr_min = round(float(total_min) / count, 2) if count else 0
     return {"mttr_min": mttr_min, "count": count}
