@@ -62,6 +62,108 @@
           }
         }
       ]
+    },
+    {
+      "name": "T-03 Lock-out required (POST /api/v1/work-orders/{{wo_id}}/start)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": false\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('T-03 returns 422 without lock-out', function () {",
+              "  pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Start work with LOTO (POST /api/v1/work-orders/{{wo_id}}/start)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": true,\n  \"lock_number\": \"LOTO-01\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Starts work with LOTO', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('in_progress');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Complete work order (POST /api/v1/work-orders/{{wo_id}}/complete)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action_taken\": \"Replaced bearing\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Marks work order completed', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('completed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "T-04 Close without record (POST /api/v1/work-orders/{{wo_id}}/close)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('T-04 returns 422 without repair record', function () {",
+              "  pm.response.to.have.status(422);",
+              "});"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
