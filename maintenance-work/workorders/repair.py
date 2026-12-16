@@ -17,10 +17,14 @@ def complete_work_order(wo_id, data):
     if not isinstance(action_taken, str) or not action_taken.strip():
         return {"error": "action_taken is required"}, 422
 
-    _pending_actions[wo_id] = action_taken.strip()
-    wo.status = "completed"
-    wo.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    db.session.commit()
+    try:
+        wo.status = "completed"
+        wo.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.commit()
+        _pending_actions[wo_id] = action_taken.strip()
+    except Exception:
+        db.session.rollback()
+        raise
     return {"status": wo.status}, 200
 
 
@@ -51,17 +55,21 @@ def close_work_order(wo_id, data):
     ):
         return {"error": "root cause required for P1 and P2"}, 422
 
-    record = RepairRecord(
-        wo_id=wo_id,
-        cause_code=cause_code,
-        action_taken=action_taken.strip(),
-        downtime_min=downtime_min,
-        root_cause_text=root_cause_text.strip() if isinstance(root_cause_text, str) and root_cause_text.strip() else None,
-        closed_by=data.get("closed_by") or wo.technician_id or "system",
-    )
-    db.session.add(record)
-    wo.status = "closed"
-    wo.closed_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    _pending_actions.pop(wo_id, None)
-    db.session.commit()
+    try:
+        record = RepairRecord(
+            wo_id=wo_id,
+            cause_code=cause_code,
+            action_taken=action_taken.strip(),
+            downtime_min=downtime_min,
+            root_cause_text=root_cause_text.strip() if isinstance(root_cause_text, str) and root_cause_text.strip() else None,
+            closed_by=data.get("closed_by") or wo.technician_id or "system",
+        )
+        db.session.add(record)
+        wo.status = "closed"
+        wo.closed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.commit()
+        _pending_actions.pop(wo_id, None)
+    except Exception:
+        db.session.rollback()
+        raise
     return {"status": wo.status}, 200

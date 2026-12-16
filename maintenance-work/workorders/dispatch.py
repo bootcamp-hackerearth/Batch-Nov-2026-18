@@ -49,7 +49,11 @@ def assign_work_order(wo_id, data):
         )
         tech = candidates[0]
 
-    wo.technician_id = tech.tech_id
-    wo.status = "assigned"
-    db.session.commit()
+    try:
+        wo.technician_id = tech.tech_id
+        wo.status = "assigned"
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
     return {"technician_id": tech.tech_id}, 200

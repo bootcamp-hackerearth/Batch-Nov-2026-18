@@ -24,9 +24,13 @@ def start_work_order(wo_id, data):
     if asset and requires_lockout(asset) and (not lock_out_confirmed or not lock_number):
         return {"error": "lock-out required for energy assets"}, 422
 
-    wo.lock_out_confirmed = lock_out_confirmed
-    wo.lock_number = lock_number
-    wo.status = "in_progress"
-    wo.started_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    db.session.commit()
+    try:
+        wo.lock_out_confirmed = lock_out_confirmed
+        wo.lock_number = lock_number
+        wo.status = "in_progress"
+        wo.started_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
     return {"status": wo.status}, 200

@@ -35,7 +35,13 @@ def issue_part(wo_id, data):
             return {"error": "insufficient spare stock"}, 422
         SPARE_STOCK[part_no] -= qty
 
-    issue = PartIssue(wo_id=wo_id, part_no=part_no, qty=qty, unit_cost=cost)
-    db.session.add(issue)
-    db.session.commit()
+    try:
+        issue = PartIssue(wo_id=wo_id, part_no=part_no, qty=qty, unit_cost=cost)
+        db.session.add(issue)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if part_no in SPARE_STOCK:
+            SPARE_STOCK[part_no] += qty
+        raise
     return {"part_issue_id": issue.id, "total_cost": float(get_work_order_parts_cost(wo_id))}, 201

@@ -29,28 +29,32 @@ def create_breakdown(data):
     priority = calculate_priority(safety_impact, production_impact, asset.criticality)
     due_by = calculate_due_by(created_at, priority)
 
-    req = BreakdownRequest(
-        asset_id=asset_id,
-        reported_by=reported_by,
-        symptom=symptom,
-        safety_impact=safety_impact,
-        production_impact=production_impact,
-        priority=priority,
-        created_at=created_at,
-    )
-    db.session.add(req)
-    db.session.flush()
+    try:
+        req = BreakdownRequest(
+            asset_id=asset_id,
+            reported_by=reported_by,
+            symptom=symptom,
+            safety_impact=safety_impact,
+            production_impact=production_impact,
+            priority=priority,
+            created_at=created_at,
+        )
+        db.session.add(req)
+        db.session.flush()
 
-    default_skill = asset.energy_types[0] if asset.energy_types else "mechanical"
-    wo = WorkOrder(
-        request_id=req.request_id,
-        asset_id=asset_id,
-        status="new",
-        skill_required=data.get("skill_required") or default_skill,
-        due_by=due_by,
-    )
-    db.session.add(wo)
-    db.session.commit()
+        default_skill = asset.energy_types[0] if asset.energy_types else "mechanical"
+        wo = WorkOrder(
+            request_id=req.request_id,
+            asset_id=asset_id,
+            status="new",
+            skill_required=data.get("skill_required") or default_skill,
+            due_by=due_by,
+        )
+        db.session.add(wo)
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
 
     return {
         "request_id": req.request_id,
