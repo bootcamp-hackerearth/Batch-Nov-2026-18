@@ -13,6 +13,7 @@ User-story guided labs from `MFG-CP-06_UserStory.xlsx` alongside `day16/`–`day
 | **S2-T20** | `W5D2` | [library_db/joins.sql](library_db/joins.sql) | `INNER JOIN`, `LEFT JOIN ... IS NULL`, self-join, 4-table report |
 | **S2-T23** | `W5D3` | [library_db/subqueries.sql](library_db/subqueries.sql) | Scalar subquery, `EXISTS`, correlated latest loan, two `WITH` CTE reports |
 | **S2-T26** | `W5D4` | [library_api/](library_api) | Flask + SQLAlchemy `Author`, `Book`, `Member` ORM models, 1-to-many & CRUD |
+| **S2-T29** | `W5D5` | [library_api/migrations/](library_api/migrations) | `Flask-Migrate` (init/migrate/upgrade + `isbn` column), `.env.example`, README & Postman |
 
 ## Run & Verify
 

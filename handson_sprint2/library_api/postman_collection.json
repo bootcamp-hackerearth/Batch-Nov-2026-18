@@ -1,0 +1,18 @@
+{
+  "info": {
+    "name": "Library API (S2-T26 / S2-T29)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://127.0.0.1:5000"}
+  ],
+  "item": [
+    {"name": "1. Create Author", "request": {"method": "POST", "url": "{{base_url}}/api/authors", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"name\": \"Martin Fowler\", \"country\": \"UK\"}"}}},
+    {"name": "2. Create Book", "request": {"method": "POST", "url": "{{base_url}}/api/books", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\": \"Refactoring\", \"published_year\": 2018, \"author_id\": 1, \"isbn\": \"978-0134757599\"}"}}},
+    {"name": "3. List Author Books", "request": {"method": "GET", "url": "{{base_url}}/api/authors/1/books"}},
+    {"name": "4. List All Books", "request": {"method": "GET", "url": "{{base_url}}/api/books"}},
+    {"name": "5. Update Book", "request": {"method": "PUT", "url": "{{base_url}}/api/books/1", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\": \"Refactoring (2nd Ed)\"}"}}},
+    {"name": "6. Create Member", "request": {"method": "POST", "url": "{{base_url}}/api/members", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"full_name\": \"Anna Mathews\", \"email\": \"anna@example.com\"}"}}},
+    {"name": "7. Delete Book", "request": {"method": "DELETE", "url": "{{base_url}}/api/books/1"}}
+  ]
+}

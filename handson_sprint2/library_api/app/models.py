@@ -27,6 +27,7 @@ class Book(db.Model):  # type: ignore[name-defined]
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     published_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    isbn: Mapped[str | None] = mapped_column(String(32), nullable=True)
     author_id: Mapped[int] = mapped_column(ForeignKey('authors.id'), nullable=False)
 
     author: Mapped['Author'] = relationship(back_populates='books')
@@ -36,6 +37,7 @@ class Book(db.Model):  # type: ignore[name-defined]
             'id': self.id,
             'title': self.title,
             'published_year': self.published_year,
+            'isbn': self.isbn,
             'author_id': self.author_id,
             'author_name': self.author.name if self.author else None,
         }

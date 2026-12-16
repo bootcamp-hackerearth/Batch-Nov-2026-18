@@ -23,8 +23,8 @@ def test_author_book_member_orm_crud(client):
     assert a.status_code == 201
     aid = a.get_json()['id']
 
-    b = client.post('/api/books', json={'title': 'Refactoring', 'published_year': 2018, 'author_id': aid})
-    assert b.status_code == 201 and b.get_json()['author_name'] == 'Martin Fowler'
+    b = client.post('/api/books', json={'title': 'Refactoring', 'published_year': 2018, 'author_id': aid, 'isbn': '978-0134757599'})
+    assert b.status_code == 201 and b.get_json()['author_name'] == 'Martin Fowler' and b.get_json()['isbn'] == '978-0134757599'
     bid = b.get_json()['id']
 
     assert client.get(f'/api/authors/{aid}/books').get_json()[0]['title'] == 'Refactoring'

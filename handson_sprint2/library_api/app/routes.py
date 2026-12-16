@@ -59,7 +59,8 @@ def create_book() -> ResponseReturnValue:
     author = db.session.get(Author, int(body['author_id']))
     if author is None:
         return jsonify({'error': 'Author not found'}), 404
-    book = Book(title=str(body['title']).strip(), published_year=int(body['published_year']), author=author)
+    isbn = str(body['isbn']).strip() if body.get('isbn') is not None else None
+    book = Book(title=str(body['title']).strip(), published_year=int(body['published_year']), isbn=isbn, author=author)
     db.session.add(book)
     db.session.commit()
     return jsonify(book.to_dict()), 201
