@@ -51,6 +51,11 @@ def test_breakdown_validation_and_locked_priority():
     with pytest.raises(ValidationError):
         create_breakdown_request(asset, 'op1', 'Noise', 'bad_impact', 'none')
 
+    open_wo = WorkOrder('WO-2', 'REQ-2', 'AST-1', status='assigned', priority='P1')
+    with pytest.raises(InvalidTransitionError):
+        update_priority(open_wo, 'P4', role='technician')
+    assert update_priority(open_wo, 'P2', role='supervisor').priority == 'P2'
+
     closed_wo = WorkOrder('WO-1', 'REQ-1', 'AST-1', status='closed', priority='P2')
     with pytest.raises(InvalidTransitionError):
         update_priority(closed_wo, 'P1')

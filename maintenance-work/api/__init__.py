@@ -1,4 +1,4 @@
-﻿"""Flask application factory for MFG-CP-06 Sprint 2 (S2-T12 to S2-T21)."""
+﻿"""Flask application factory for MFG-CP-06 Sprint 2 (S2-T12 to S2-T24)."""
 
 from pathlib import Path
 import sys

@@ -51,10 +51,12 @@ def calculate_due_by(created_at, priority):
     raise ValidationError(f'invalid priority: {priority}', rule_id='R-02')
 
 
-def update_priority(work_order, new_priority):
-    """Update work order priority and SLA due_by unless closed (R-01, R-02)."""
+def update_priority(work_order, new_priority, role='supervisor'):
+    """Update priority and SLA due_by only for supervisors on open orders (R-01, R-02)."""
     if work_order.status == 'closed':
         raise InvalidTransitionError('cannot change priority after work order is closed', rule_id='R-01')
+    if role.strip().lower() != 'supervisor':
+        raise InvalidTransitionError('only a supervisor can change work order priority', rule_id='R-01')
     if new_priority not in VALID_PRIORITIES:
         raise ValidationError(f'invalid priority: {new_priority}', rule_id='R-01')
     work_order.priority = new_priority

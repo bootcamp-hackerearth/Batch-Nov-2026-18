@@ -1,10 +1,6 @@
-"""Interactive Menu CLI for MFG-CP-06 (Breakdown & Corrective Work Order Management).
+"""Interactive CLI menu for MFG-CP-06 (run: python main.py)."""
 
-Run from inside maintenance-work/:
-    python main.py
-"""
-
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 import sys
@@ -14,337 +10,276 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from errors import MaintenanceError
-from intake.priority import update_priority
-from intake.request import create_breakdown_request
+from intake.priority import VALID_PRIORITIES, update_priority
+from intake.request import (
+    MAX_SYMPTOM_LENGTH,
+    VALID_CRITICALITIES,
+    VALID_PRODUCTION_IMPACTS,
+    VALID_SAFETY_IMPACTS,
+    VALID_SKILLS,
+    create_breakdown_request,
+)
 from models import Asset, RepairRecord, SparePart
 from reports.mttr import calculate_mttr, save_report_json
 from reports.repeats import find_repeat_failures
 from scripts.seed import seed_assets, seed_technicians
 from sla.monitor import check_p1_sla
 from workorders.dispatch import assign_technician
-from workorders.lockout import requires_lockout, start_work
+from workorders.lockout import ENERGY_ISOLATION_TYPES, requires_lockout, start_work
 from workorders.parts import issue_part, receive_parts, request_parts
 from workorders.repair import close_work_order, complete_work_order
 
 
 def safe_action(func):
-    """Decorator that catches domain/input errors so the menu never crashes."""
-
     @wraps(func)
     def wrapper(*args, **kwargs):
         try:
             return func(*args, **kwargs)
-        except MaintenanceError as e:
-            print(f'  [BLOCKED] {e}')
-        except ValueError as e:
-            print(f'  [INPUT ERROR] {e}')
+        except (MaintenanceError, ValueError) as exc:
+            print(f'  [ERROR] {exc}')
         return None
-
     return wrapper
 
 
-def prompt_text(label, default=None):
-    """Read trimmed text input with an optional default value."""
+def prompt(label, default=None):
     suffix = f' [{default}]' if default is not None else ''
-    value = input(f'  {label}{suffix}: ').strip()
-    if not value and default is not None:
-        return default
-    return value
+    val = input(f'  {label}{suffix}: ').strip()
+    return default if not val and default is not None else val
 
 
-def prompt_int(label):
-    """Read a whole integer cleanly (raises ValueError with clear message if invalid)."""
-    raw = input(f'  {label}: ').strip()
-    return int(raw)
+def prompt_text(label, default=None, max_len=None):
+    while True:
+        val = prompt(label, default)
+        if not val:
+            print(f'  [ERROR] {label} cannot be empty')
+        elif max_len and len(val) > max_len:
+            print(f'  [ERROR] {label} exceeds {max_len} characters')
+        else:
+            return val
 
 
-def create_initial_parts():
-    """Create initial warehouse spare parts stock."""
-    return {
-        'BRG-204': SparePart('BRG-204', stock_qty=10, unit_cost=45.00),
-        'BLT-110': SparePart('BLT-110', stock_qty=8, unit_cost=28.50),
-        'SNS-009': SparePart('SNS-009', stock_qty=12, unit_cost=19.25),
-        'FLT-301': SparePart('FLT-301', stock_qty=6, unit_cost=35.00),
-    }
+def prompt_choice(label, valid, default=None, upper=False):
+    while True:
+        val = prompt(label, default)
+        val = val.upper() if upper else val.lower()
+        if val in valid:
+            return val
+        print(f'  [ERROR] invalid {label.split("(")[0].strip()}: {val!r} (choose: {", ".join(sorted(valid))})')
 
 
-def pick_work_order(state, allowed_statuses=None):
-    """Select an existing work order by ID or index."""
-    wos = list(state['work_orders'].values())
-    if allowed_statuses is not None:
-        wos = [w for w in wos if w.status in allowed_statuses]
+def prompt_int(label, min_val=0):
+    while True:
+        raw = prompt(label)
+        try:
+            num = int(raw)
+        except ValueError:
+            print('  [ERROR] please enter a whole integer')
+            continue
+        if num < min_val:
+            print(f'  [ERROR] value must be {min_val} or more')
+            continue
+        return num
+
+
+def prompt_energies():
+    while True:
+        raw = prompt('Energy types (electrical/mechanical/hydraulic/none)', 'mechanical')
+        items = [e.strip().lower() for e in raw.split(',') if e.strip()]
+        if items == ['none'] or not items:
+            return []
+        if bad := [e for e in items if e not in ENERGY_ISOLATION_TYPES]:
+            print(f'  [ERROR] invalid energy type(s): {", ".join(bad)}')
+            continue
+        return items
+
+
+def prompt_causes():
+    while True:
+        causes = [c.strip().upper() for c in prompt('Cause codes', 'OVERHEAT,BEARING_WEAR').split(',') if c.strip()]
+        if causes:
+            return causes
+        print('  [ERROR] enter at least one cause code')
+
+
+def pick_wo(state, allowed=None):
+    wos = [w for w in state['work_orders'].values() if allowed is None or w.status in allowed]
     if not wos:
-        print('  No matching work orders available.')
+        print('  No matching work orders.')
         return None
-
-    print('\n  Available Work Orders:')
-    for idx, wo in enumerate(wos, 1):
-        print(f'    {idx}. {wo.wo_id[:8]} | asset={wo.asset_id} | status={wo.status} | prio={wo.priority} | tech={wo.technician_id}')
-
-    choice = prompt_text('Select number or Work Order ID prefix')
-    if choice.isdigit():
-        pos = int(choice) - 1
-        if 0 <= pos < len(wos):
-            return wos[pos]
-    for wo in wos:
-        if wo.wo_id.startswith(choice):
-            return wo
-    print('  Work order not found.')
-    return None
+    for i, wo in enumerate(wos, 1):
+        print(f'  {i}. {wo.wo_id[:8]} | {wo.asset_id} | {wo.status} | {wo.priority} | tech={wo.technician_id}')
+    sel = prompt('Select number or ID prefix')
+    if sel.isdigit() and 1 <= int(sel) <= len(wos):
+        return wos[int(sel) - 1]
+    return next((w for w in wos if w.wo_id.startswith(sel)), None)
 
 
 @safe_action
 def action_log_breakdown(state):
-    """1. Log a breakdown request (F-01, F-02)."""
-    assets = state['assets']
-    sample_ids = ', '.join(sorted(assets.keys())[:6])
-    print(f'\n  Sample Asset IDs: {sample_ids} ... (or enter a new ID)')
-    asset_id = prompt_text('Asset ID', default='AST-001').upper()
-
-    if asset_id in assets:
-        asset = assets[asset_id]
-        print(f'  Using registered {asset} | causes={asset.cause_codes}')
-    else:
-        zone = prompt_text('Zone (Zone-A/Zone-B/Zone-C)', default='Zone-A')
-        crit = prompt_text('Criticality (A/B/C)', default='B').upper()
-        energy_raw = prompt_text('Energy types comma-separated (electrical,mechanical,hydraulic)', default='mechanical')
-        energies = [e.strip().lower() for e in energy_raw.split(',') if e.strip()]
-        causes_raw = prompt_text('Allowed cause codes comma-separated', default='OVERHEAT,BEARING_WEAR')
-        causes = [c.strip().upper() for c in causes_raw.split(',') if c.strip()]
-        asset = Asset(asset_id, zone, crit, energies, causes)
-        assets[asset_id] = asset
-
-    reporter = prompt_text('Reported by')
-    symptom = prompt_text('Symptom (<= 500 chars)')
-    safety = prompt_text('Safety impact (none/minor/major)', default='none').lower()
-    production = prompt_text('Production impact (none/partial/line_down)', default='none').lower()
-    skill = prompt_text('Skill required (electrical/mechanical/hydraulic/instrumentation)', default='mechanical').lower()
-
+    asset_id = prompt_text('Asset ID', 'AST-001').upper()
+    asset = state['assets'].get(asset_id) or Asset(
+        asset_id,
+        prompt_text('Zone', 'Zone-A'),
+        prompt_choice('Criticality (A/B/C)', VALID_CRITICALITIES, 'B', upper=True),
+        prompt_energies(),
+        prompt_causes(),
+    )
     req, wo = create_breakdown_request(
         asset=asset,
-        reported_by=reporter,
-        symptom=symptom,
-        safety_impact=safety,
-        production_impact=production,
-        skill_required=skill,
+        reported_by=prompt_text('Reported by'),
+        symptom=prompt_text('Symptom (<=500 chars)', max_len=MAX_SYMPTOM_LENGTH),
+        safety_impact=prompt_choice('Safety impact (none/minor/major)', VALID_SAFETY_IMPACTS, 'none'),
+        production_impact=prompt_choice('Production impact (none/partial/line_down)', VALID_PRODUCTION_IMPACTS, 'none'),
+        skill_required=prompt_choice('Skill (electrical/mechanical/hydraulic/instrumentation)', VALID_SKILLS, 'mechanical'),
         created_at=datetime.now(timezone.utc),
     )
-    state['requests'][req.request_id] = req
+    state['assets'][asset_id] = asset
     state['work_orders'][wo.wo_id] = wo
-
-    print(f'  [OK] Logged {req} -> {wo}')
-    print(f'       Due by: {wo.due_by.strftime("%Y-%m-%d %H:%M UTC")} | Supervisor notified: {wo.supervisor_notified}')
+    print(f'  [OK] {req.priority} | WO={wo.wo_id[:8]} | due={wo.due_by:%Y-%m-%d %H:%M UTC}')
 
 
 @safe_action
 def action_dispatch(state):
-    """2. Assign an eligible technician (F-04, R-03)."""
-    wo = pick_work_order(state, allowed_statuses={'new'})
-    if wo is None:
+    if not (wo := pick_wo(state, {'new'})):
         return
-    shift = prompt_text('Current shift (A/B/C)', default='A').upper()
-    if shift not in {'A', 'B', 'C'}:
-        raise ValueError('shift must be A, B, or C')
-
-    asset = state['assets'][wo.asset_id]
-    tech = assign_technician(wo, asset, state['technicians'], state['open_work_orders'], shift)
-    print(f'  [OK] Assigned {tech} | status={wo.status} | open_jobs={state["open_work_orders"][tech.tech_id]}')
+    shift = prompt_choice('Shift (A/B/C)', {'A', 'B', 'C'}, 'A', upper=True)
+    tech = assign_technician(wo, state['assets'][wo.asset_id], state['technicians'], state['open_work_orders'], shift)
+    print(f'  [OK] Assigned {tech.tech_id} | status={wo.status}')
 
 
 @safe_action
 def action_start_work(state):
-    """3. Confirm LOTO and start work (F-05, R-04)."""
-    wo = pick_work_order(state, allowed_statuses={'assigned'})
-    if wo is None:
+    if not (wo := pick_wo(state, {'assigned'})):
         return
     asset = state['assets'][wo.asset_id]
     if requires_lockout(asset):
-        print(f'  Asset requires LOTO isolation: {asset.energy_types}')
-        confirmed_text = prompt_text('Lock-out confirmed? (yes/no)', default='yes').lower()
-        confirmed = confirmed_text in {'y', 'yes', 'true'}
-        lock_no = prompt_text('Lock number')
+        ans = prompt_choice('Lock-out confirmed? (yes/no)', {'y', 'yes', 'n', 'no'}, 'yes')
+        if ans in {'n', 'no'}:
+            start_work(wo, asset, lock_out_confirmed=False, lock_number=None)
+            return
+        confirmed, lock_no = True, prompt_text('Lock number')
     else:
-        confirmed = False
-        lock_no = None
-
+        confirmed, lock_no = False, None
     start_work(wo, asset, lock_out_confirmed=confirmed, lock_number=lock_no, now=datetime.now(timezone.utc))
-    print(f'  [OK] Work started: status={wo.status}, lock_number={wo.lock_number}')
+    print(f'  [OK] Started | status={wo.status} | lock={wo.lock_number}')
 
 
 @safe_action
 def action_parts(state):
-    """4. Pause for parts, issue spare parts, or resume work (F-03, F-06)."""
-    wo = pick_work_order(state, allowed_statuses={'in_progress', 'waiting_parts'})
-    if wo is None:
+    if not (wo := pick_wo(state, {'in_progress', 'waiting_parts'})):
         return
-
-    print('  1. Pause work order (waiting_parts)')
-    print('  2. Issue spare part from stock')
-    print('  3. Resume work order (in_progress)')
-    sub = prompt_text('Choose action (1/2/3)', default='2')
-
+    sub = prompt_choice('1=Pause waiting_parts | 2=Issue part | 3=Resume', {'1', '2', '3'}, '2')
     if sub == '1':
-        request_parts(wo)
-        print(f'  [OK] Status updated to {wo.status}')
-    elif sub == '2':
-        print('  Warehouse Stock:')
-        for pno, sp in state['parts'].items():
-            print(f'    {pno}: qty={sp.stock_qty}, unit_cost=${sp.unit_cost:.2f}')
-        part_no = prompt_text('Part number', default='BRG-204').upper()
-        if part_no not in state['parts']:
-            raise ValueError(f'unknown spare part: {part_no}')
-        qty = prompt_int('Quantity to issue')
-        issue_id = len(state['part_issues']) + 1
-        issue = issue_part(issue_id, wo, state['parts'][part_no], qty)
-        state['part_issues'].append(issue)
-        print(f'  [OK] Issued {issue.part_no} x{issue.qty} | remaining={state["parts"][part_no].stock_qty} | wo.parts_cost=${wo.parts_cost:.2f}')
+        print(f'  [OK] Status={request_parts(wo).status}')
     elif sub == '3':
-        receive_parts(wo)
-        print(f'  [OK] Status resumed to {wo.status}')
-    else:
-        print('  Unknown parts option.')
+        print(f'  [OK] Status={receive_parts(wo).status}')
+    elif sub == '2':
+        for pno, sp in state['parts'].items():
+            print(f'    {pno}: stock={sp.stock_qty}, cost={sp.unit_cost:.2f}')
+        part_no = prompt_choice('Part number', set(state['parts']), 'BRG-204', upper=True)
+        qty = prompt_int('Quantity', min_val=1)
+        issue = issue_part(len(state['part_issues']) + 1, wo, state['parts'][part_no], qty)
+        state['part_issues'].append(issue)
+        print(f'  [OK] Issued {issue.part_no} x{issue.qty} | parts_cost={wo.parts_cost:.2f}')
 
 
 @safe_action
 def action_complete_and_close(state):
-    """5. Complete and close a work order with repair record (F-06, R-05, R-06)."""
-    wo = pick_work_order(state, allowed_statuses={'in_progress', 'completed'})
-    if wo is None:
+    if not (wo := pick_wo(state, {'in_progress', 'completed'})):
         return
     asset = state['assets'][wo.asset_id]
-
     if wo.status == 'in_progress':
-        action = prompt_text('Action taken')
-        complete_work_order(wo, action, now=datetime.now(timezone.utc))
-        print(f'  [OK] Marked completed. Now enter Repair Record to close:')
-
-    print(f'  Valid cause codes for {asset.asset_id}: {asset.cause_codes}')
-    cause_code = prompt_text('Cause code').upper()
-    downtime_min = prompt_int('Downtime in whole minutes (>= 0)')
-    root_cause = prompt_text(f'Root cause text (required for P1/P2; current={wo.priority})')
-    closed_by = prompt_text('Closed by (Tech ID)', default=wo.technician_id or 'TECH-01')
-
-    record = RepairRecord(
-        wo_id=wo.wo_id,
-        cause_code=cause_code,
-        action_taken=wo.action_taken or 'Repair completed',
-        downtime_min=downtime_min,
-        closed_by=closed_by,
-        root_cause_text=root_cause or None,
+        complete_work_order(wo, prompt_text('Action taken'), now=datetime.now(timezone.utc))
+    print(f'  Valid causes: {asset.cause_codes}')
+    cause = prompt_choice('Cause code', set(asset.cause_codes), upper=True)
+    downtime = prompt_int('Downtime (min >= 0)', min_val=0)
+    closed_by = prompt_text('Closed by', wo.technician_id or 'TECH-01')
+    root_cause = (
+        prompt_text(f'Root cause (required for {wo.priority})')
+        if wo.priority in {'P1', 'P2'}
+        else prompt('Root cause (optional)') or None
     )
-    close_work_order(wo, asset, record, now=datetime.now(timezone.utc))
-    state['repair_records'].append(record)
+    rec = RepairRecord(wo.wo_id, cause, wo.action_taken or 'Repair completed', downtime, closed_by, root_cause)
+    close_work_order(wo, asset, rec, now=datetime.now(timezone.utc))
+    state['repair_records'].append(rec)
     if wo.technician_id and state['open_work_orders'].get(wo.technician_id, 0) > 0:
         state['open_work_orders'][wo.technician_id] -= 1
-    print(f'  [OK] Closed {wo.wo_id[:8]} | {record}')
+    print(f'  [OK] Closed {wo.wo_id[:8]}')
 
 
 @safe_action
 def action_update_priority(state):
-    """6. Update work order priority (blocked once closed per R-01)."""
-    wo = pick_work_order(state)
-    if wo is None:
+    if not (wo := pick_wo(state)):
         return
-    new_prio = prompt_text('New priority (P1/P2/P3/P4)').upper()
-    update_priority(wo, new_prio)
-    print(f'  [OK] Priority updated to {wo.priority} | new due_by={wo.due_by}')
+    if wo.status == 'closed':
+        update_priority(wo, wo.priority)
+    role = prompt_choice('Your role (technician/supervisor)', {'technician', 'supervisor'})
+    if role != 'supervisor':
+        update_priority(wo, wo.priority, role=role)
+    new_prio = prompt_choice('New priority (P1-P4)', VALID_PRIORITIES, upper=True)
+    update_priority(wo, new_prio, role=role)
+    print(f'  [OK] Priority={wo.priority} | due={wo.due_by}')
 
 
 @safe_action
 def action_reports_and_sla(state):
-    """7. View MTTR, 30-day repeat failures, P1 SLA alerts & optional JSON export (F-07, F-08)."""
-    wos = list(state['work_orders'].values())
-    recs = state['repair_records']
-    assets = list(state['assets'].values())
-
-    print('\n  --- SLA & RELIABILITY REPORTS ---')
-    p1_alerts = check_p1_sla(wos, now=datetime.now(timezone.utc))
-    print(f'  P1 SLA Alerts : {len(p1_alerts)} -> {p1_alerts}')
-
-    mttr_all = calculate_mttr(wos, recs, assets=assets)
-    print(f'  Overall MTTR  : {mttr_all}')
-
-    repeats = find_repeat_failures(wos, recs)
-    print(f'  30-Day Repeats: {repeats}')
-
-    save_opt = prompt_text('Export MTTR report to JSON? (yes/no)', default='no').lower()
-    if save_opt in {'y', 'yes'}:
-        out_path = save_report_json(mttr_all, ROOT / 'mttr_report.json')
-        print(f'  [OK] Saved report to {out_path}')
+    wos, recs, assets = list(state['work_orders'].values()), state['repair_records'], list(state['assets'].values())
+    mttr = calculate_mttr(wos, recs, assets=assets)
+    print(f'  P1 SLA Alerts : {check_p1_sla(wos, now=datetime.now(timezone.utc))}')
+    print(f'  MTTR          : {mttr}')
+    print(f'  30-Day Repeats: {find_repeat_failures(wos, recs)}')
+    if prompt('Export MTTR JSON? (yes/no)', 'no').lower() in {'y', 'yes'}:
+        print(f'  [OK] Saved to {save_report_json(mttr, ROOT / "mttr_report.json")}')
 
 
 @safe_action
-def action_view_summary(state):
-    """8. View seeded assets, technicians, work orders, and spare parts."""
-    print(f'\n  Seeded Assets      : {len(state["assets"])} (Zones: Zone-A, Zone-B, Zone-C)')
-    print(f'  Seeded Technicians : {len(state["technicians"])} (Shifts: A, B, C)')
-    print(f'  Work Orders        : {len(state["work_orders"])}')
+def action_summary(state):
+    print(f'  Assets={len(state["assets"])}, Techs={len(state["technicians"])}, WOs={len(state["work_orders"])}')
     for wo in state['work_orders'].values():
-        print(f'    - {wo.wo_id[:8]} | {wo.asset_id} | {wo.priority} | {wo.status} | tech={wo.technician_id} | parts=${wo.parts_cost:.2f}')
-    print('  Spare Parts Stock:')
-    for sp in state['parts'].values():
-        print(f'    - {sp}')
-
-
-def build_state():
-    """Initialize application state with TDD Section 20 seed data."""
-    assets = {a.asset_id: a for a in seed_assets()}
-    technicians = seed_technicians()
-    return {
-        'assets': assets,
-        'technicians': technicians,
-        'requests': {},
-        'work_orders': {},
-        'open_work_orders': {},
-        'repair_records': [],
-        'parts': create_initial_parts(),
-        'part_issues': [],
-    }
+        print(f'    {wo.wo_id[:8]} | {wo.asset_id} | {wo.priority} | {wo.status} | tech={wo.technician_id}')
 
 
 def main():
-    """Run the interactive maintenance work order management menu."""
-    state = build_state()
-    actions = {
-        '1': action_log_breakdown,
-        '2': action_dispatch,
-        '3': action_start_work,
-        '4': action_parts,
-        '5': action_complete_and_close,
-        '6': action_update_priority,
-        '7': action_reports_and_sla,
-        '8': action_view_summary,
+    state = {
+        'assets': {a.asset_id: a for a in seed_assets()},
+        'technicians': seed_technicians(),
+        'work_orders': {},
+        'open_work_orders': {},
+        'repair_records': [],
+        'part_issues': [],
+        'parts': {
+            'BRG-204': SparePart('BRG-204', 10, 45.00),
+            'BLT-110': SparePart('BLT-110', 8, 28.50),
+            'SNS-009': SparePart('SNS-009', 12, 19.25),
+            'FLT-301': SparePart('FLT-301', 6, 35.00),
+        },
     }
-
-    print('\n======================================================')
-    print('  MFG-CP-06 · BREAKDOWN & CORRECTIVE WORK MANAGEMENT')
-    print('======================================================')
-    print(f'  Loaded {len(state["assets"])} assets, {len(state["technicians"])} technicians, {len(state["parts"])} spare parts.')
-
+    actions = {
+        '1': action_log_breakdown, '2': action_dispatch, '3': action_start_work, '4': action_parts,
+        '5': action_complete_and_close, '6': action_update_priority, '7': action_reports_and_sla, '8': action_summary,
+    }
+    menu = (
+        '\n--- MENU ---\n'
+        '  1. Log Breakdown\n'
+        '  2. Assign Technician\n'
+        '  3. Start (LOTO)\n'
+        '  4. Parts\n'
+        '  5. Complete / Close\n'
+        '  6. Priority\n'
+        '  7. Reports / SLA\n'
+        '  8. Summary\n'
+        '  0. Exit'
+    )
     while True:
-        print('\n--- MENU ---')
-        print('  1. Log Breakdown Request (F-01, F-02)')
-        print('  2. Assign Technician (F-04, R-03)')
-        print('  3. Start Work with LOTO Check (F-05, R-04)')
-        print('  4. Manage / Issue Spare Parts (F-03, F-06)')
-        print('  5. Complete & Close Work Order (F-06, R-05, R-06)')
-        print('  6. Update Priority (R-01 Lock Check)')
-        print('  7. SLA Monitor, MTTR & Repeat Report (F-07, F-08)')
-        print('  8. View Summary & Inventory')
-        print('  0. Exit')
-
+        print(menu)
         choice = input('Choose option: ').strip()
         if choice == '0':
-            print('Exiting MFG-CP-06.')
             return 0
-        handler = actions.get(choice)
-        if handler is None:
-            print('  Invalid choice. Please enter 0-8.')
-            continue
-        handler(state)
+        if handler := actions.get(choice):
+            handler(state)
+        else:
+            print('  Invalid choice (0-8).')
 
 
 if __name__ == '__main__':
     sys.exit(main())
-
-# End of main.py: Runs interactive CLI menu loop when executed as __main__.

@@ -16,7 +16,7 @@ def get_engine(database_url: str | None = None) -> Engine:
     if url == 'sqlite:///:memory:':
         engine = create_engine(url, connect_args={'check_same_thread': False}, poolclass=StaticPool, future=True)
     else:
-        engine = create_engine(url, future=True)
+        engine = create_engine(url, pool_pre_ping=True, pool_recycle=280, future=True)
     if url.startswith('sqlite'):
         @event.listens_for(engine, 'connect')
         def _enable_sqlite_fk(dbapi_conn, _record) -> None:

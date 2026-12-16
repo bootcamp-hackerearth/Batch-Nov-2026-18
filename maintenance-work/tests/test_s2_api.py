@@ -132,3 +132,53 @@ def test_s2_t21_close_guards_and_mttr_report(client):
     today = datetime.now(timezone.utc).date().isoformat()
     assert client.get(f'/api/v1/reports/mttr?from={today}&to={today}').get_json() == {'mttr_min': 60.0, 'count': 3}
     assert client.get('/api/v1/reports/mttr?from=bad-date').status_code == 400
+
+
+def test_s2_t24_repeats_and_t01_t02_via_api(client):
+    from datetime import datetime, timedelta, timezone
+    from db_models import TechnicianModel, WorkOrderModel
+
+    # T-01: Priority matrix via POST /api/v1/breakdowns
+    for asset_id, safety, prod, expected in [
+        ('AST-1', 'major', 'none', 'P1'),
+        ('AST-1', 'minor', 'partial', 'P2'),
+        ('AST-2', 'none', 'none', 'P3'),
+    ]:
+        res = client.post('/api/v1/breakdowns', json={
+            'asset_id': asset_id, 'reported_by': 'op1', 'symptom': 'Matrix check',
+            'safety_impact': safety, 'production_impact': prod,
+        })
+        assert res.status_code == 201 and res.get_json()['priority'] == expected
+
+    # T-02: Dispatch picks qualified Zone-A Shift-A technician over Zone-B Shift-B
+    Session = client.application.extensions['session_factory']
+    with Session() as db:
+        db.add(TechnicianModel(tech_id='TECH-2', skills=['electrical'], zone='Zone-B', shift='B'))
+        db.commit()
+    wo_disp = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Panel hum',
+        'safety_impact': 'none', 'production_impact': 'partial', 'skill_required': 'electrical',
+    }).get_json()['wo_id']
+    assigned = client.post(f'/api/v1/work-orders/{wo_disp}/assign', json={'current_shift': 'A'})
+    assert assigned.status_code == 200 and assigned.get_json()['technician_id'] == 'TECH-1'
+
+    # S2-T24: GET /api/v1/reports/repeats?days=30 flags 20-day repeat and excludes 40-day pair
+    base = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    same_cause_wos = [_run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial') for _ in range(2)]
+    old_cause_wos = [_run_wo_to_completed(client, asset_id='AST-2', safety='none', prod='none', skill='mechanical') for _ in range(2)]
+    for wid in same_cause_wos:
+        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Loose lug'}).status_code == 200
+    for wid in old_cause_wos:
+        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'WEAR', 'downtime_min': 20}).status_code == 200
+
+    with Session() as db:
+        db.get(WorkOrderModel, same_cause_wos[0]).closed_at = base
+        db.get(WorkOrderModel, same_cause_wos[1]).closed_at = base + timedelta(days=20)
+        db.get(WorkOrderModel, old_cause_wos[0]).closed_at = base
+        db.get(WorkOrderModel, old_cause_wos[1]).closed_at = base + timedelta(days=40)
+        db.commit()
+
+    repeats = client.get('/api/v1/reports/repeats?days=30')
+    assert repeats.status_code == 200
+    assert repeats.get_json() == [{'asset_id': 'AST-1', 'cause_code': 'SHORT', 'wo_ids': same_cause_wos}]
+    assert client.get('/api/v1/reports/repeats?days=0').status_code == 400

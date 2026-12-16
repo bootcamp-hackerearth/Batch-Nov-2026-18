@@ -1,4 +1,4 @@
-"""S2-T12: Breakdown intake route (POST /api/v1/breakdowns)."""
+"""Breakdown intake route (POST /api/v1/breakdowns)."""
 
 from typing import Any
 
@@ -19,12 +19,10 @@ def create_breakdown() -> ResponseReturnValue:
         return jsonify({'error': 'request body must be valid JSON'}), 400
 
     required = ('asset_id', 'reported_by', 'symptom', 'safety_impact', 'production_impact')
-    missing = [f for f in required if f not in data]
-    if missing:
+    if missing := [f for f in required if f not in data]:
         return jsonify({'error': f"missing required fields: {', '.join(missing)}"}), 400
 
-    session_factory = current_app.extensions['session_factory']
-    with session_factory() as db:
+    with current_app.extensions['session_factory']() as db:
         asset = db.get(AssetModel, data['asset_id'])
         if asset is None:
             return jsonify({'error': f"asset {data['asset_id']!r} not found"}), 404
@@ -42,31 +40,19 @@ def create_breakdown() -> ResponseReturnValue:
             return jsonify({'error': str(exc)}), 422
 
         db_req = BreakdownRequestModel(
-            request_id=req_obj.request_id,
-            asset_id=req_obj.asset_id,
-            reported_by=req_obj.reported_by,
-            symptom=req_obj.symptom,
-            safety_impact=req_obj.safety_impact,
-            production_impact=req_obj.production_impact,
-            priority=req_obj.priority,
-            created_at=req_obj.created_at,
+            request_id=req_obj.request_id, asset_id=req_obj.asset_id, reported_by=req_obj.reported_by,
+            symptom=req_obj.symptom, safety_impact=req_obj.safety_impact,
+            production_impact=req_obj.production_impact, priority=req_obj.priority, created_at=req_obj.created_at,
         )
         db_wo = WorkOrderModel(
-            wo_id=wo_obj.wo_id,
-            request_id=wo_obj.request_id,
-            asset_id=wo_obj.asset_id,
-            status=wo_obj.status,
-            priority=wo_obj.priority,
-            skill_required=wo_obj.skill_required,
-            due_by=wo_obj.due_by,
+            wo_id=wo_obj.wo_id, request_id=wo_obj.request_id, asset_id=wo_obj.asset_id,
+            status=wo_obj.status, priority=wo_obj.priority, skill_required=wo_obj.skill_required, due_by=wo_obj.due_by,
         )
         db.add_all([db_req, db_wo])
         db.commit()
-
         return jsonify({
             'request_id': db_req.request_id,
             'wo_id': db_wo.wo_id,
             'priority': db_req.priority,
             'due_by': db_wo.due_by.isoformat(),
         }), 201
-
