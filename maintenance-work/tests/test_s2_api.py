@@ -1,7 +1,9 @@
-"""Tests for S2-T12, S2-T15, S2-T18 Flask API endpoints."""
+﻿"""Tests for S2-T12, S2-T15, S2-T18 Flask API endpoints."""
 
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -10,21 +12,61 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api import create_app
-from db_models import AssetModel, TechnicianModel
+from db_models import AssetModel, BreakdownRequestModel, PartIssueModel, TechnicianModel, WorkOrderModel
+from models import WorkOrder
+from sla.monitor import check_p1_sla
 
 
 @pytest.fixture
-def client():
-    app = create_app('sqlite:///:memory:')
-    Session = app.extensions['session_factory']
+def app():
+    flask_app = create_app('sqlite:///:memory:')
+    Session = flask_app.extensions['session_factory']
     with Session() as db:
         db.add_all([
-            AssetModel(asset_id='AST-1', zone='Zone-A', criticality='B', energy_types=['electrical'], cause_codes=['SHORT']),
-            AssetModel(asset_id='AST-2', zone='Zone-B', criticality='C', energy_types=[], cause_codes=['WEAR']),
+            AssetModel(
+                asset_id='AST-1', zone='Zone-A', criticality='B', asset_class='pump',
+                energy_types=['electrical'], cause_codes=['SHORT', 'OVERHEAT'],
+            ),
+            AssetModel(
+                asset_id='AST-2', zone='Zone-B', criticality='C', asset_class='conveyor',
+                energy_types=[], cause_codes=['WEAR', 'ALIGN'],
+            ),
             TechnicianModel(tech_id='TECH-1', skills=['mechanical', 'electrical'], zone='Zone-A', shift='A'),
         ])
         db.commit()
+    return flask_app
+
+
+@pytest.fixture
+def client(app):
     return app.test_client()
+
+
+def _run_wo_to_completed(
+    client,
+    asset_id: str = 'AST-1',
+    safety: str = 'minor',
+    prod: str = 'partial',
+    skill: str = 'electrical',
+    action: str = 'Replaced faulty component',
+) -> str:
+    created = client.post('/api/v1/breakdowns', json={
+        'asset_id': asset_id,
+        'reported_by': 'op1',
+        'symptom': 'Machine fault',
+        'safety_impact': safety,
+        'production_impact': prod,
+        'skill_required': skill,
+    })
+    assert created.status_code == 201
+    wo_id = created.get_json()['wo_id']
+    assert client.post(f'/api/v1/work-orders/{wo_id}/assign', json={'tech_id': 'TECH-1'}).status_code == 200
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/start',
+        json={'lock_out_confirmed': True, 'lock_number': 'LOTO-1'},
+    ).status_code == 200
+    assert client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': action}).status_code == 200
+    return wo_id
 
 
 def test_s2_t12_breakdown_and_work_order_list(client):
@@ -98,87 +140,154 @@ def test_s2_t18_parts_and_complete(client):
     assert comp.status_code == 200 and comp.get_json() == {'status': 'completed'}
 
 
-
-def _run_wo_to_completed(client, asset_id: str = 'AST-1', safety: str = 'minor', prod: str = 'partial', skill: str = 'electrical') -> str:
-    created = client.post('/api/v1/breakdowns', json={
-        'asset_id': asset_id, 'reported_by': 'op1', 'symptom': 'Machine fault',
-        'safety_impact': safety, 'production_impact': prod, 'skill_required': skill,
-    })
-    assert created.status_code == 201
-    wo_id = created.get_json()['wo_id']
-    assert client.post(f'/api/v1/work-orders/{wo_id}/assign', json={'tech_id': 'TECH-1'}).status_code == 200
-    assert client.post(f'/api/v1/work-orders/{wo_id}/start', json={'lock_out_confirmed': True, 'lock_number': 'LOTO-1'}).status_code == 200
-    assert client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': 'Replaced component'}).status_code == 200
-    return wo_id
-
-
-def test_s2_t21_close_guards_and_mttr_report(client):
-    from datetime import datetime, timezone
-
-    assert client.post('/api/v1/work-orders/unknown-id/close', json={'cause_code': 'SHORT', 'downtime_min': 10}).status_code == 404
-    wo_id = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
-    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT'}).status_code == 400
-    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'BAD', 'downtime_min': 30, 'root_cause_text': 'Arc'}).status_code == 422
-    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30}).status_code == 422
-    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Loose lug'}).status_code == 200
-    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Again'}).status_code == 409
-
-    for mins in (90, 60):
-        wid = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
-        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'SHORT', 'downtime_min': mins, 'root_cause_text': 'Wear'}).status_code == 200
-
-    res = client.get('/api/v1/reports/mttr')
-    assert res.status_code == 200 and res.get_json() == {'mttr_min': 60.0, 'count': 3}
-    today = datetime.now(timezone.utc).date().isoformat()
-    assert client.get(f'/api/v1/reports/mttr?from={today}&to={today}').get_json() == {'mttr_min': 60.0, 'count': 3}
-    assert client.get('/api/v1/reports/mttr?from=bad-date').status_code == 400
-
-
-def test_s2_t24_repeats_and_t01_t02_via_api(client):
-    from datetime import datetime, timedelta, timezone
-    from db_models import TechnicianModel, WorkOrderModel
-
-    # T-01: Priority matrix via POST /api/v1/breakdowns
-    for asset_id, safety, prod, expected in [
+def test_t01_priority_matrix_via_api(client):
+    cases = [
         ('AST-1', 'major', 'none', 'P1'),
         ('AST-1', 'minor', 'partial', 'P2'),
         ('AST-2', 'none', 'none', 'P3'),
-    ]:
+    ]
+    for asset_id, safety, prod, expected in cases:
         res = client.post('/api/v1/breakdowns', json={
-            'asset_id': asset_id, 'reported_by': 'op1', 'symptom': 'Matrix check',
+            'asset_id': asset_id, 'reported_by': 'op1', 'symptom': 'Check matrix',
             'safety_impact': safety, 'production_impact': prod,
         })
-        assert res.status_code == 201 and res.get_json()['priority'] == expected
+        assert res.status_code == 201
+        assert res.get_json()['priority'] == expected
 
-    # T-02: Dispatch picks qualified Zone-A Shift-A technician over Zone-B Shift-B
-    Session = client.application.extensions['session_factory']
+
+def test_t02_dispatch_via_api(app, client):
+    Session = app.extensions['session_factory']
     with Session() as db:
         db.add(TechnicianModel(tech_id='TECH-2', skills=['electrical'], zone='Zone-B', shift='B'))
         db.commit()
-    wo_disp = client.post('/api/v1/breakdowns', json={
-        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Panel hum',
+
+    wo = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Panel alarm',
         'safety_impact': 'none', 'production_impact': 'partial', 'skill_required': 'electrical',
-    }).get_json()['wo_id']
-    assigned = client.post(f'/api/v1/work-orders/{wo_disp}/assign', json={'current_shift': 'A'})
+    }).get_json()
+
+    assigned = client.post(f"/api/v1/work-orders/{wo['wo_id']}/assign", json={'current_shift': 'A'})
     assert assigned.status_code == 200 and assigned.get_json()['technician_id'] == 'TECH-1'
 
-    # S2-T24: GET /api/v1/reports/repeats?days=30 flags 20-day repeat and excludes 40-day pair
-    base = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
-    same_cause_wos = [_run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial') for _ in range(2)]
-    old_cause_wos = [_run_wo_to_completed(client, asset_id='AST-2', safety='none', prod='none', skill='mechanical') for _ in range(2)]
-    for wid in same_cause_wos:
-        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Loose lug'}).status_code == 200
-    for wid in old_cause_wos:
-        assert client.post(f'/api/v1/work-orders/{wid}/close', json={'cause_code': 'WEAR', 'downtime_min': 20}).status_code == 200
 
+def test_t03_loto_and_t08_parts_via_api(app, client):
+    wo_id = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Fuse blown',
+        'safety_impact': 'minor', 'production_impact': 'partial', 'skill_required': 'electrical',
+    }).get_json()['wo_id']
+    client.post(f'/api/v1/work-orders/{wo_id}/assign', json={'tech_id': 'TECH-1'})
+
+    assert client.post(f'/api/v1/work-orders/{wo_id}/start', json={'lock_out_confirmed': False}).status_code == 422
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/start',
+        json={'lock_out_confirmed': True, 'lock_number': 'LOTO-77'},
+    ).status_code == 200
+
+    res = client.post(
+        f'/api/v1/work-orders/{wo_id}/parts',
+        json={'part_no': 'FUSE-10A', 'qty': 3, 'unit_cost': 12.5},
+    )
+    assert res.status_code == 201
+    Session = app.extensions['session_factory']
     with Session() as db:
-        db.get(WorkOrderModel, same_cause_wos[0]).closed_at = base
-        db.get(WorkOrderModel, same_cause_wos[1]).closed_at = base + timedelta(days=20)
-        db.get(WorkOrderModel, old_cause_wos[0]).closed_at = base
-        db.get(WorkOrderModel, old_cause_wos[1]).closed_at = base + timedelta(days=40)
+        part = db.get(PartIssueModel, res.get_json()['part_issue_id'])
+        assert part is not None and part.part_no == 'FUSE-10A' and part.qty == 3
+
+
+def test_t04_close_guards_and_status_errors(client):
+    wo_id = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
+
+    # Missing cause_code / invalid downtime_min / bad cause_code / missing P2 root_cause
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT'}).status_code == 400
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': True}).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'BAD', 'downtime_min': 30, 'root_cause_text': 'Arc'}).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={'cause_code': 'SHORT', 'downtime_min': 30}).status_code == 422
+
+    ok = client.post(
+        f'/api/v1/work-orders/{wo_id}/close',
+        json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Loose terminal'},
+    )
+    assert ok.status_code == 200 and ok.get_json() == {'status': 'closed'}
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/close',
+        json={'cause_code': 'SHORT', 'downtime_min': 30, 'root_cause_text': 'Again'},
+    ).status_code == 409
+    assert client.post('/api/v1/work-orders/unknown-id/close', json={'cause_code': 'SHORT', 'downtime_min': 10}).status_code == 404
+
+
+def test_t05_mttr_report_and_filtering(app, client):
+    for mins in (30, 90, 60):
+        wo_id = _run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial')
+        assert client.post(
+            f'/api/v1/work-orders/{wo_id}/close',
+            json={'cause_code': 'SHORT', 'downtime_min': mins, 'root_cause_text': 'Bearing overheat'},
+        ).status_code == 200
+
+    other_wo = _run_wo_to_completed(client, asset_id='AST-2', safety='none', prod='none', skill='mechanical')
+    assert client.post(
+        f'/api/v1/work-orders/{other_wo}/close',
+        json={'cause_code': 'WEAR', 'downtime_min': 120},
+    ).status_code == 200
+
+    pump_mttr = client.get('/api/v1/reports/mttr?asset_class=pump')
+    assert pump_mttr.status_code == 200 and pump_mttr.get_json() == {'mttr_min': 60.0, 'count': 3}
+
+    today = datetime.now(timezone.utc).date().isoformat()
+    filtered = client.get(f'/api/v1/reports/mttr?asset_class=pump&from={today}&to={today}')
+    assert filtered.status_code == 200 and filtered.get_json() == {'mttr_min': 60.0, 'count': 3}
+    assert client.get('/api/v1/reports/mttr?from=not-a-date').status_code == 400
+
+
+def test_t06_repeat_failures_and_t07_sla_notification(app, client, monkeypatch):
+    base = datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+    pump_wos = [_run_wo_to_completed(client, asset_id='AST-1', safety='minor', prod='partial') for _ in range(2)]
+    conv_wos = [_run_wo_to_completed(client, asset_id='AST-2', safety='none', prod='none', skill='mechanical') for _ in range(2)]
+
+    for wo_id in pump_wos:
+        assert client.post(
+            f'/api/v1/work-orders/{wo_id}/close',
+            json={'cause_code': 'SHORT', 'downtime_min': 45, 'root_cause_text': 'Fault'},
+        ).status_code == 200
+    for wo_id in conv_wos:
+        assert client.post(
+            f'/api/v1/work-orders/{wo_id}/close',
+            json={'cause_code': 'WEAR', 'downtime_min': 20},
+        ).status_code == 200
+
+    Session = app.extensions['session_factory']
+    with Session() as db:
+        db.get(WorkOrderModel, pump_wos[0]).closed_at = base
+        db.get(WorkOrderModel, pump_wos[1]).closed_at = base + timedelta(days=20)
+        db.get(WorkOrderModel, conv_wos[0]).closed_at = base
+        db.get(WorkOrderModel, conv_wos[1]).closed_at = base + timedelta(days=40)
         db.commit()
 
     repeats = client.get('/api/v1/reports/repeats?days=30')
     assert repeats.status_code == 200
-    assert repeats.get_json() == [{'asset_id': 'AST-1', 'cause_code': 'SHORT', 'wo_ids': same_cause_wos}]
+    assert repeats.get_json() == [{'asset_id': 'AST-1', 'cause_code': 'SHORT', 'wo_ids': pump_wos}]
     assert client.get('/api/v1/reports/repeats?days=0').status_code == 400
+
+    # T-07: Open P1 work order unstarted after 35 minutes triggers supervisor SLA webhook alert
+    p1 = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Smoke from panel',
+        'safety_impact': 'major', 'production_impact': 'none',
+    }).get_json()
+    with Session() as db:
+        db_wo = db.get(WorkOrderModel, p1['wo_id'])
+        db_req = db.get(BreakdownRequestModel, db_wo.request_id)
+        domain_wo = WorkOrder(
+            wo_id=db_wo.wo_id,
+            request_id=db_wo.request_id,
+            asset_id=db_wo.asset_id,
+            priority=db_wo.priority,
+            skill_required=db_wo.skill_required,
+            due_by=db_wo.due_by,
+            created_at=db_req.created_at,
+        )
+
+    mock_post = MagicMock()
+    monkeypatch.setattr('sla.monitor.requests.post', mock_post)
+    alerts = check_p1_sla([domain_wo], now=domain_wo.created_at + timedelta(minutes=35), notify_remote=True)
+    assert len(alerts) == 1 and alerts[0]['level'] == 'initial' and domain_wo.supervisor_notified is True
+    assert mock_post.called
+

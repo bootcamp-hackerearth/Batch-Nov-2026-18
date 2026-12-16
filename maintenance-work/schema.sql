@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS breakdown_request (
     production_impact VARCHAR(16) NOT NULL CHECK (production_impact IN ('none', 'partial', 'line_down')),
     priority VARCHAR(4) NOT NULL CHECK (priority IN ('P1', 'P2', 'P3', 'P4')),
     created_at DATETIME(6) NOT NULL,
-    CONSTRAINT fk_breakdown_asset FOREIGN KEY (asset_id) REFERENCES asset(asset_id) ON DELETE RESTRICT
+    CONSTRAINT fk_breakdown_asset FOREIGN KEY (asset_id) REFERENCES asset(asset_id) ON DELETE RESTRICT,
+    INDEX idx_breakdown_asset_id (asset_id)
 );
 
 CREATE TABLE IF NOT EXISTS technician (
@@ -50,7 +51,10 @@ CREATE TABLE IF NOT EXISTS work_order (
     action_taken TEXT NULL,
     CONSTRAINT fk_wo_request FOREIGN KEY (request_id) REFERENCES breakdown_request(request_id) ON DELETE RESTRICT,
     CONSTRAINT fk_wo_asset FOREIGN KEY (asset_id) REFERENCES asset(asset_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_wo_technician FOREIGN KEY (technician_id) REFERENCES technician(tech_id) ON DELETE SET NULL
+    CONSTRAINT fk_wo_technician FOREIGN KEY (technician_id) REFERENCES technician(tech_id) ON DELETE SET NULL,
+    INDEX idx_wo_status_priority (status, priority),
+    INDEX idx_wo_asset_id (asset_id),
+    INDEX idx_wo_technician_id (technician_id)
 );
 
 CREATE TABLE IF NOT EXISTS repair_record (
@@ -69,11 +73,6 @@ CREATE TABLE IF NOT EXISTS part_issue (
     part_no VARCHAR(64) NOT NULL,
     qty INT NOT NULL CHECK (qty >= 1),
     unit_cost DECIMAL(12,2) NOT NULL CHECK (unit_cost >= 0),
-    CONSTRAINT fk_part_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT
+    CONSTRAINT fk_part_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT,
+    INDEX idx_part_issue_wo_id (wo_id)
 );
-
-CREATE INDEX idx_breakdown_asset_id ON breakdown_request(asset_id);
-CREATE INDEX idx_wo_status_priority ON work_order(status, priority);
-CREATE INDEX idx_wo_asset_id ON work_order(asset_id);
-CREATE INDEX idx_wo_technician_id ON work_order(technician_id);
-CREATE INDEX idx_part_issue_wo_id ON part_issue(wo_id);
