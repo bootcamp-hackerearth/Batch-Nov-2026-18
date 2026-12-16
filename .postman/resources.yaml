@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: ec1f89ac-2a21-4496-815e-b73b9307ebf6
+
+cloudResources:
+  collections:
+    ../postman/collections/MFG-CP-06 Sprint 2 API: 35ac128c-b335-49a5-a55f-dfb5bd7778a7
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/

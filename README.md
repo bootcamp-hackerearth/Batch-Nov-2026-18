@@ -1,430 +1,206 @@
-# MFG-CP-06 - Breakdown & Corrective Work Order Management System
+# MFG-CP-06 – Breakdown & Corrective Work Order Management
 
-## 1. Project Details
+## 1. Project Overview
 
-- **Domain:** Manufacturing - Maintenance & Asset Management
-- **Process Area:** Plant Reliability & Asset Care
-- **Capstone Project ID:** MFG-CP-06
-- **Programme:** G.A. Menon Academy - Engineering Programme
+MFG-CP-06 is a manufacturing maintenance management application for recording equipment breakdowns and managing corrective work orders. The Sprint 2 implementation provides a Flask REST API backed by a MySQL database.
 
-## 2. Problem Statement
+The application supports breakdown registration, priority calculation, technician assignment, work-order tracking, lock-out/tag-out (LOTO) validation, spare-part issuing, repair closure, SLA monitoring, MTTR reporting and repeat-failure reporting.
 
-Breakdown requests are reported to the maintenance desk through phone calls and recorded on paper. Because of this, response times vary and repair history is incomplete. Repeat breakdowns on the same machine are difficult to identify.
-
-Slow repairs increase machine downtime, and missing repair history makes it difficult to identify recurring reliability problems.
-
-## 3. Project Objectives
-
-- Log every breakdown request electronically with priority and response targets.
-- Record repair history against each asset for reliability analysis.
-- Improve breakdown management through technician dispatch and work order tracking.
-- Identify recurring failures and calculate Mean Time to Repair (MTTR).
-
-## 4. Project Scope
-
-- Breakdown request logging
-- Breakdown prioritisation
-- Technician dispatch
-- Work order lifecycle management
-- Lock-out Tag-out (LOTO) validation
-- Repair recording and asset history
-- Spare parts issue and stock management
-- SLA monitoring
-- MTTR calculation and filtering
-- Repeat failure reporting
-
-## 5. Technologies and Concepts
+## 2. Sprint 2 Technology Stack
 
 - Python 3
-- Object-Oriented Programming (OOP): encapsulation, abstraction, inheritance and polymorphism
-- Python dataclasses
-- Decorators, closures and generators
-- Functions and modules
-- Exception handling and validation
-- Type hints
-- JSON file handling
-- Environment configuration
-- Pytest
-- Mocking and coverage
-- Git and GitHub
-- Command-Line Interface (CLI)
+- Flask REST API
+- Flask-SQLAlchemy and SQLAlchemy
+- MySQL with PyMySQL
+- Flask-Migrate / Alembic
+- python-dotenv for environment configuration
+- Postman for API testing
+- Pytest and pytest-cov for tests and coverage
+- MyPy for static type checking
 
-## 6. Project Structure
-
-The project source code is maintained inside the `maintenance-work` directory.
+## 3. Project Structure
 
 ```text
 MFG-CP-06/
-|
-|-- README.md
-|-- .gitignore
-|-- .gitattributes
-|-- .env.example
-|
-|-- docs/
-|   |-- user_stories.md
-|
-|-- maintenance-work/
-    |-- cli.py
-    |-- config.py
-    |-- storage.py
-    |
-    |-- intake/
-    |   |-- __init__.py
-    |   |-- request.py
-    |   |-- priority.py
-    |
-    |-- workorders/
-    |   |-- __init__.py
-    |   |-- lifecycle.py
-    |   |-- dispatch.py
-    |   |-- lockout.py
-    |   |-- repair.py
-    |   |-- parts.py
-    |
-    |-- reports/
-    |   |-- __init__.py
-    |   |-- mttr.py
-    |   |-- repeats.py
-    |
-    |-- sla/
-    |   |-- __init__.py
-    |   |-- monitor.py
-    |
-    |-- scripts/
-    |   |-- __init__.py
-    |   |-- seed.py
-    |   |-- seed_demo.py
-    |
-    |-- tests/
-        |-- test_cli.py
-        |-- test_maintenance.py
-        |-- test_storage.py
-        |-- test_config.py
-        |-- test_python_concepts.py
+├── README.md
+├── .env.example
+├── .gitignore
+├── docs/
+│   ├── API_README.md
+│   └── user_stories.md
+├── maintenance-work/
+│   ├── api/
+│   │   ├── app.py
+│   │   ├── database.py
+│   │   ├── models.py
+│   │   ├── routes.py
+│   │   ├── run.py
+│   │   ├── seed_all.py
+│   │   ├── seed_assets.py
+│   │   ├── seed_spare_stock.py
+│   │   └── seed_technicians.py
+│   ├── intake/
+│   ├── workorders/
+│   ├── sla/
+│   ├── reports/
+│   ├── migrations/
+│   ├── tests/
+│   ├── config.py
+│   └── requirements.txt
+└── postman/
+    └── collections/
+        └── MFG-CP-06-Sprint2.postman_collection.json
 ```
 
-## 6.1 Python Concepts Demonstrated in the Existing Modules
+## 4. Main Features
 
-The following concepts are implemented inside the existing TDD modules. They do not add new maintenance features or change the business rules:
+- Register breakdown requests and calculate priority and response deadlines.
+- Assign qualified technicians based on skills, shift, zone and workload.
+- Manage work-order status and lifecycle.
+- Enforce LOTO confirmation for assets that require it.
+- Issue spare parts while checking stock availability and recording costs.
+- Record repair details and validate closure requirements.
+- Monitor applicable SLA response targets.
+- Generate MTTR and repeat-failure reports.
 
-- **Decorator:** `require_status` in `workorders/lifecycle.py` applies the existing work-order state checks before lifecycle methods run.
-- **Closure:** `create_workload_sort_key` in `workorders/dispatch.py` remembers the open-work-order counts and applies the existing workload/technician-ID ordering.
-- **Generator:** `iter_closed_work_orders` in `reports/__init__.py` yields closed work orders one at a time for the existing reports.
-- **Abstraction and inheritance:** `MaintenanceReport` defines the report interface; `MTTRReport` and `RepeatFailureReport` implement it in the existing report modules.
-- **Polymorphism:** `run_report` calls the shared `generate()` method on either report type.
-- **Encapsulation:** report classes keep their input data in underscore-prefixed attributes; `WorkOrder` methods continue to control valid lifecycle state changes.
-
-The Sprint 1 application remains a pure-Python CLI. An HTTP `requests` integration is not added because it is not part of the Sprint 1 CLI requirements or the TDD algorithms for this build.
-
-## 7. Main Features
-
-### 7.1 Breakdown Request Management
-
-- Create and view breakdown requests.
-- Validate request details.
-- Calculate priority based on safety impact, production impact and asset criticality.
-- Calculate response deadlines.
-
-### 7.2 Priority Matrix
-
-The priority is calculated using the following rules:
+## 5. Priority and Response Targets
 
 | Condition | Priority |
 |---|---|
-| Safety impact is major OR production impact is line_down | P1 |
-| Safety impact is minor OR production impact is partial | P2 |
-| No safety impact and no production impact, with criticality A | P2 |
-| No safety impact and no production impact, with other criticalities | P3 |
-| All other combinations | P4 |
+| Major safety impact or production line down | P1 |
+| Minor safety impact or partial production impact | P2 |
+| No safety/production impact and asset criticality A | P2 |
+| No safety/production impact and other criticality | P3 |
+| Remaining applicable cases | P4 |
 
-Response targets:
-
-| Priority | Response Target |
+| Priority | Response target |
 |---|---|
 | P1 | 30 minutes |
 | P2 | 2 hours |
 | P3 | 8 hours |
 | P4 | 3 working days |
 
-These values are configurable through environment settings.
+## 6. Setup and Installation
 
-### 7.3 Technician Dispatch
+### Prerequisites
 
-- Match technicians based on required skills.
-- Consider technician shift and availability.
-- Prefer technicians in the same zone.
-- Select the technician with fewer open work orders.
-- Use the lowest technician ID when open work order counts are equal.
-- Support on-call technicians for P1 breakdowns.
+- Python 3.13 or a compatible Python 3 version
+- MySQL Server
+- Postman (for API testing)
 
-**Dispatch design decision:**
+### Step 1: Open the project directory
 
-If qualified, on-shift technicians are available in the same zone, the system selects from that group.
-
-If no same-zone technician is available, the system considers other qualified and available technicians. This fallback helps avoid leaving a work order unassigned when a suitable technician is available elsewhere.
-
-For P1 breakdowns, an on-call technician can be considered when no normal shift candidates are available.
-
-### 7.4 Work Order Management
-
-Work order states:
-
-- new
-- assigned
-- in_progress
-- waiting_parts
-- completed
-- closed
-
-The application supports:
-
-- Assign technicians.
-- Start work orders.
-- Request parts.
-- Resume work orders.
-- Complete work orders.
-- Close work orders with valid repair records.
-
-### 7.5 Lock-out Tag-out (LOTO)
-
-- Require lock-out confirmation for assets with electrical, mechanical or hydraulic energy types.
-- Validate the lock number before starting work.
-- Prevent work from starting without the required lock-out confirmation.
-
-### 7.6 Repair Recording
-
-- Record cause code, action taken and downtime.
-- Validate cause codes against the asset's cause code list.
-- Require root cause details for P1 and P2 breakdowns.
-- Keep repair records immutable after creation.
-
-### 7.7 Spare Parts Management
-
-- Maintain spare stock quantities.
-- Add new spare parts and increase existing stock.
-- Issue parts against eligible work orders.
-- Validate available stock before issuing parts.
-- Reduce stock after a successful issue.
-- Calculate individual part cost and total parts cost for a work order.
-- Save spare stock and part issue records in JSON storage.
-
-### 7.8 Reports and Monitoring
-
-**MTTR Report**
-
-MTTR is calculated using:
-
-MTTR = Total Downtime Minutes / Number of Closed Work Orders
-
-The report includes only closed work orders with repair records.
-
-The report supports:
-- All assets.
-- Asset class filtering.
-- From-date filtering.
-- To-date filtering.
-- Combined asset class and date filtering.
-
-For this Sprint 1 implementation, **asset class is represented by asset criticality (A, B or C)**.
-
-Date filters include both the selected start date and end date.
-
-**Repeat Failure Report**
-
-A repeat failure is identified when:
-- The asset is the same.
-- The cause code is the same.
-- Two closed work orders have associated request creation dates within the configured 30-day window.
-
-**SLA Monitoring**
-
-- Monitor P1 and P2 response targets.
-- Generate supervisor notification messages when the applicable response target is missed.
-
-## 8. Setup and Installation
-
-Open a terminal inside the project source directory:
+Run these commands from the extracted `MFG-CP-06` directory:
 
 ```powershell
 cd maintenance-work
 ```
 
-Install the required packages:
+### Step 2: Install dependencies
 
 ```powershell
-python -m pip install pytest pytest-cov mypy requests
+python -m pip install -r requirements.txt
 ```
 
-## 9. Running the Application
+### Step 3: Configure environment variables
 
-Run the CLI application:
+Copy the `.env.example` file from the project root (`MFG-CP-06`) to a new file named `.env` in that same root directory. Set your local MySQL username and password in `.env` and keep the file private.
+
+Example configuration keys are provided in `.env.example`. Do not commit or share `.env`.
+
+### Step 4: Create the MySQL database
+
+Start MySQL Server and create the database if it does not already exist. The default database name is `maintenance_db`:
+
+```sql
+CREATE DATABASE maintenance_db;
+```
+
+If you use another database name, update `DB_NAME` in the root `.env` file.
+
+### Step 5: Apply database migrations
+
+Run from the `maintenance-work` directory:
 
 ```powershell
-python cli.py
+python -m flask --app api.app db upgrade
 ```
 
-The application provides these menu options:
+### Step 6: Insert sample data
 
-1. Create Breakdown Request
-2. View Breakdown Requests
-3. View Work Orders
-4. Register Technician
-5. Assign Technician
-6. Confirm Lock-out
-7. Start Work Order
-8. Request Parts
-9. Resume Work Order
-10. Complete Work Order
-11. Close Work Order
-12. View MTTR Report
-13. View Repeat Failure Report
-14. Check SLA
-15. Add Spare Stock
-16. View Spare Stock
-0. Exit
+```powershell
+python -m api.seed_all
+```
 
-## 10. Data Storage
+The seed scripts add sample assets, technicians and spare-stock records. They skip records that already exist.
 
-Application data is stored in:
+## 7. Run the API
+
+From `maintenance-work`, run:
+
+```powershell
+python -m api.run
+```
+
+The local API is available at:
 
 ```text
-maintenance_data.json
+http://127.0.0.1:5000/api/v1
 ```
 
-The file is created automatically when data is saved.
+Keep the terminal open while using the API. Stop the server with `Ctrl+C`.
 
-The application stores:
+## 8. API Endpoints
 
-- Assets
-- Breakdown requests
-- Work orders
-- Technicians
-- Parts issues
-- Repair records
-- Spare stock
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/v1/breakdowns` | Create a breakdown request |
+| GET | `/api/v1/work-orders` | List and filter work orders |
+| POST | `/api/v1/work-orders/{wo_id}/assign` | Assign a technician |
+| POST | `/api/v1/work-orders/{wo_id}/start` | Start a work order |
+| POST | `/api/v1/work-orders/{wo_id}/parts` | Issue spare parts |
+| POST | `/api/v1/work-orders/{wo_id}/complete` | Complete maintenance work |
+| POST | `/api/v1/work-orders/{wo_id}/close` | Close a work order |
+| GET | `/api/v1/reports/mttr` | Generate an MTTR report |
+| GET | `/api/v1/reports/repeats` | Generate a repeat-failure report |
 
-This Sprint 1 CLI implementation uses JSON file persistence.
+See [`docs/API_README.md`](docs/API_README.md) for API details and the setup guide.
 
-The `load_data()` function continues to return the existing six data collections. Spare stock is loaded separately to maintain compatibility with older JSON files.
+## 9. Postman Testing
 
-## 11. Environment Configuration
+Import this collection into Postman:
 
-Configuration values are maintained in `config.py`.
-
-The project supports environment variables and an optional `.env` file in the project root.
-
-Default settings:
-
-| Setting | Default |
-|---|---|
-| DATABASE_URL | postgresql://localhost/maintenance |
-| P1_RESPONSE_MIN | 30 |
-| P2_RESPONSE_HOURS | 2 |
-| P3_RESPONSE_HOURS | 8 |
-| P4_RESPONSE_WORKDAYS | 3 |
-| REPEAT_WINDOW_DAYS | 30 |
-
-The `.env.example` file contains the configuration keys and example values.
-
-Create a `.env` file from `.env.example` when custom settings are required.
-
-The `.env` file is excluded from Git using `.gitignore`.
-
-Actual environment variables take precedence over values loaded from `.env`.
-
-## 12. Demo Seed Data
-
-The project includes a seed script to generate demonstration data.
-
-Run from the `maintenance-work` directory:
-
-```powershell
-python -m scripts.seed
+```text
+postman/collections/MFG-CP-06-Sprint2.postman_collection.json
 ```
 
-The seed script generates:
+Start the Flask API before sending requests. The collection contains requests for the Sprint 2 API operations.
 
-- 40 assets
-- 12 technicians
-- 3 zones
-- 300 historical demo breakdowns
+## 10. Run Automated Checks
 
-### 12.1 Clean Demo Data
-
-To create a separate clean dataset for demonstrating the CLI:
-
-Run from the `maintenance-work` directory:
-
-```powershell
-$env:MAINTENANCE_DATA_FILE = "demo_data.json"
-python -m scripts.seed_demo
-```
-
-The script creates:
-- 40 assets
-- 12 technicians
-- 12 spare parts
-- 0 breakdown requests
-- 0 work orders
-
-The demo dataset is stored separately in `demo_data.json`, leaving the main `maintenance_data.json` unchanged.
-
-Run the application using:
-
-```powershell
-python cli.py
-```
-
-## 13. Testing
-
-Run all unit tests:
+Run from `maintenance-work`:
 
 ```powershell
 python -m pytest -v
-```
-
-Run tests with coverage:
-
-```powershell
-python -m pytest -v --cov=. --cov-report=term-missing
-```
-
-Run type checking:
-
-```powershell
 python -m mypy .
 ```
 
-Check Python syntax:
+## 11. Database Migrations
+
+Check the current migration revision:
 
 ```powershell
-python -m compileall -q .
+python -m flask --app api.app db current
 ```
 
-The project tests cover breakdown requests, priority calculation, work order lifecycle, technician dispatch, lock-out validation, repair records, spare parts, MTTR, repeat failures, SLA monitoring, configuration and JSON storage.
+Apply any pending migrations:
 
-Latest verified test result: **89 tests passed**.
+```powershell
+python -m flask --app api.app db upgrade
+```
 
-Latest verified type-checking result: **Success: no issues found in 24 source files**.
+## 12. Configuration and Security
 
-## 14. Important Design Decisions
+The root `.env.example` provides sample environment-variable names and default response-target settings. Create a private `.env` for local credentials. The `.env` file is excluded from the project archive and should remain excluded from Git.
 
-- JSON file storage is used for the Sprint 1 CLI implementation.
-- Spare stock is stored separately while maintaining the existing six-value `load_data()` return structure.
-- Asset criticality (A, B or C) represents asset class for MTTR filtering.
-- Same-zone eligible technicians are preferred. Other-zone technicians are considered when no same-zone candidate is available.
-- Repeat failure is based on the same asset and cause code within the configured 30-day window.
-- Repair records are immutable after creation.
-- Demonstration data is generated using a deterministic random seed.
-
-## 15. Known Limitations
-
-- External email and SMS integration is not configured.
-- SLA monitoring generates supervisor notification messages within the application.
-
-## 16. Sprint 1 Status
-
-Sprint 1 implementation is complete, including the CLI, breakdown management, priority calculation, work order lifecycle, technician dispatch, LOTO validation, repair records, spare parts management, MTTR reporting, repeat failure reporting, SLA monitoring, configuration, JSON persistence and automated tests.
-
-The project is ready for External Review #1.
+Never place database passwords, secret keys or other credentials in source files, README files, screenshots or shared archives.

@@ -7,10 +7,11 @@ from sqlalchemy import select, func
 from api.database import SessionLocal
 from api.models import (
     Asset, BreakdownRequest, WorkOrder,
-    Technician, PartIssue, RepairRecord
+    Technician, PartIssue, RepairRecord, SpareStock
 )
 from intake.priority import calculate_priority, calculate_due_by
 from workorders.dispatch import dispatch_technician
+from sla.monitor import check_sla
 
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -22,7 +23,7 @@ def create_breakdown():
 
     required = [
         "asset_id", "reported_by", "symptom",
-        "safety_impact", "production_impact", "skill_required"
+        "safety_impact", "production_impact"
     ]
 
     if any(not data.get(field) for field in required):
@@ -70,7 +71,7 @@ def create_breakdown():
             request_id=breakdown.request_id,
             asset_id=asset.asset_id,
             status="new",
-            skill_required=data["skill_required"],
+            skill_required=data.get("skill_required", "mechanical"),
             technician_id=None,
             lock_out_confirmed=False,
             lock_number=None,
@@ -243,6 +244,21 @@ def issue_part(wo_id):
 
         if not wo:
             return jsonify({"error": "Work order not found"}), 404
+        
+        if wo.status not in ["in_progress", "waiting_parts"]:
+            return jsonify({"error": "Work order must be in progress or waiting for parts"}), 409
+
+        stock = session.execute(
+            select(SpareStock)
+            .where(SpareStock.part_no == data["part_no"])
+            .with_for_update()
+        ).scalar_one_or_none()
+
+        if not stock:
+            return jsonify({"error": "Part not found in stock"}), 422
+
+        if stock.quantity < data["qty"]:
+            return jsonify({"error": "Insufficient spare stock"}), 422
 
         part = PartIssue(
             wo_id=wo_id,
@@ -251,7 +267,12 @@ def issue_part(wo_id):
             unit_cost=data["unit_cost"]
         )
 
+        stock.quantity -= data["qty"]
         session.add(part)
+
+        if wo.status == "in_progress":
+            wo.status = "waiting_parts"
+
         session.commit()
 
         return jsonify({"part_issue_id": part.id}), 201
@@ -270,8 +291,11 @@ def complete_work_order(wo_id):
         if not wo:
             return jsonify({"error": "Work order not found"}), 404
 
-        if wo.status != "in_progress":
-            return jsonify({"error": "Work order must be in progress"}), 409
+        if wo.status not in ["in_progress", "waiting_parts"]:
+            return jsonify({"error": "Work order must be in progress or waiting for parts"}), 409
+
+        if wo.status == "waiting_parts":
+            wo.status = "in_progress"
 
         wo.action_taken = data["action_taken"]
         wo.status = "completed"
@@ -332,16 +356,14 @@ def close_work_order(wo_id):
             return jsonify({"error": "Root cause is required"}), 422
 
         repair = RepairRecord(
-            wo_id=wo.wo_id,
+            wo_id=wo_id,
             cause_code=cause_code,
             action_taken=wo.action_taken,
             downtime_min=data["downtime_min"],
             root_cause_text=root_cause,
-            closed_by=wo.technician_id
+            closed_by=wo.technician_id,
         )
-
         session.add(repair)
-
         wo.status = "closed"
         wo.closed_at = datetime.now()
 
@@ -371,7 +393,7 @@ def mttr_report():
             query = query.join(
                 Asset,
                 WorkOrder.asset_id == Asset.asset_id
-            ).filter(Asset.criticality == asset_class)
+            ).filter(Asset.asset_class == asset_class)
 
         if from_date:
             query = query.filter(
@@ -428,3 +450,30 @@ def repeat_failure_report():
             for (asset_id, cause_code), wo_ids in repeats.items()
             if len(wo_ids) > 1
         ]), 200
+    
+
+@api.route("/sla/notifications", methods=["GET"])
+def sla_notifications():
+    current_time = datetime.now()
+    notifications = []
+
+    with SessionLocal() as session:
+        results = session.execute(
+            select(WorkOrder, BreakdownRequest)
+            .join(
+                BreakdownRequest,
+                WorkOrder.request_id == BreakdownRequest.request_id
+            )
+            .where(
+                WorkOrder.started_at.is_(None),
+                WorkOrder.status.in_(["new", "assigned"])
+            )
+        ).all()
+
+        for wo, breakdown in results:
+            message = check_sla(wo, breakdown, current_time)
+
+            if message:
+                notifications.append(message)
+
+    return jsonify(notifications), 200

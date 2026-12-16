@@ -1,0 +1,8 @@
+$kind: collection
+name: MFG-CP-06 Sprint 2 API
+description: Sprint 2 API requests for Breakdown & Corrective Work Order Management. Set the collection variables before running requests. Start the Flask API at http://127.0.0.1:5000.
+variables:
+  baseUrl: http://127.0.0.1:5000/api/v1
+  woId: REPLACE_WITH_WORK_ORDER_UUID
+  techId: TECH001
+  assetId: ASSET001

@@ -22,6 +22,7 @@ def test_same_zone_preference():
         technicians, "electrical", "A", "ZONE-1", "P2", {}
     )
 
+    assert result is not None
     assert result.tech_id == "TECH002"
 
 
@@ -36,6 +37,7 @@ def test_lowest_workload_and_id():
         {"TECH001": 1, "TECH002": 1}
     )
 
+    assert result is not None
     assert result.tech_id == "TECH001"
 
 
@@ -48,6 +50,7 @@ def test_p1_on_call_fallback():
         technicians, "electrical", "A", "ZONE-1", "P1", {}
     )
 
+    assert result is not None
     assert result.tech_id == "TECH003"
 
 

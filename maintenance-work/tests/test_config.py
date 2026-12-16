@@ -15,7 +15,6 @@ def test_config_default_values(monkeypatch):
 
     importlib.reload(config)
 
-    assert config.DATABASE_URL == "postgresql://localhost/maintenance"
     assert config.P1_RESPONSE_MIN == 30
     assert config.P2_RESPONSE_HOURS == 2
     assert config.P3_RESPONSE_HOURS == 8

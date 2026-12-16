@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/work-orders/{{woId}}/parts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "part_no": "MOTOR-BEARING",
+      "qty": 1,
+      "unit_cost": 500
+    }
+order: 5000

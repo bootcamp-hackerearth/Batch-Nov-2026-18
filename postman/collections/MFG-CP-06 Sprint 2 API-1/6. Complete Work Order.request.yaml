@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/work-orders/{{woId}}/complete"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "action_taken": "Bearing replaced and motor tested"
+    }
+order: 6000

@@ -144,7 +144,6 @@ def test_complete_work_order_lifecycle():
     order = make_work_order()
 
     order.assign("T01")
-    order.confirmed = True
     order.lock_out_confirmed = True
     order.lock_number = "LOCK-101"
     order.start(["mechanical"])
@@ -332,9 +331,9 @@ def test_repeat_failure_within_30_days():
 
     p1_request = SimpleNamespace(priority="P1")
 
-    assert "P1 work order WO-P1" in check_sla(
-        p1_order, p1_request, now
-    )
+    notification = check_sla(p1_order, p1_request, now)
+    assert notification is not None
+    assert "P1 work order WO-P1" in notification
 
     p1_order.started_at = now
 

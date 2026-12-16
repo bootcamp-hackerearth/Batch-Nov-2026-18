@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/work-orders/{{woId}}/assign"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "tech_id": "{{techId}}"
+    }
+order: 3000

@@ -6,3 +6,5 @@ __pycache__/
 maintenance_data.json
 demo_data.json
 .env
+venv/
+.venv/

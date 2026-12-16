@@ -1,0 +1,184 @@
+{
+  "info": {
+    "_postman_id": "8d3c7b2e-7a61-4f6d-9d83-2a6f9b2d6c01",
+    "name": "MFG-CP-06 Sprint 2 API",
+    "description": "Sprint 2 API requests for Breakdown & Corrective Work Order Management. Set the collection variables before running requests. Start the Flask API at http://127.0.0.1:5000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000/api/v1"
+    },
+    {
+      "key": "woId",
+      "value": "REPLACE_WITH_WORK_ORDER_UUID"
+    },
+    {
+      "key": "techId",
+      "value": "TECH001"
+    },
+    {
+      "key": "assetId",
+      "value": "ASSET001"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Create Breakdown",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asset_id\": \"{{assetId}}\",\n  \"reported_by\": \"POSTMAN-USER\",\n  \"symptom\": \"Abnormal vibration from motor\",\n  \"safety_impact\": \"major\",\n  \"production_impact\": \"none\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/breakdowns"
+      }
+    },
+    {
+      "name": "2. List / Filter Work Orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/work-orders?status=new&priority=P1"
+      }
+    },
+    {
+      "name": "3. Assign Technician",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tech_id\": \"{{techId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/work-orders/{{woId}}/assign"
+      }
+    },
+    {
+      "name": "4. Start Work Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": true,\n  \"lock_number\": \"LOTO-001\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/work-orders/{{woId}}/start"
+      }
+    },
+    {
+      "name": "5. Issue Parts",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"part_no\": \"MOTOR-BEARING\",\n  \"qty\": 1,\n  \"unit_cost\": 500\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/work-orders/{{woId}}/parts"
+      }
+    },
+    {
+      "name": "6. Complete Work Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action_taken\": \"Bearing replaced and motor tested\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/work-orders/{{woId}}/complete"
+      }
+    },
+    {
+      "name": "7. Close Work Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"motor_failure\",\n  \"downtime_min\": 60,\n  \"root_cause_text\": \"Bearing wear caused excessive vibration\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/work-orders/{{woId}}/close"
+      }
+    },
+    {
+      "name": "8. MTTR Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/reports/mttr?asset_class=&from=&to="
+      }
+    },
+    {
+      "name": "9. Repeat Failure Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/reports/repeats?days=30"
+      }
+    }
+  ]
+}

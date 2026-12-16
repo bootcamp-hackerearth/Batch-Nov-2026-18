@@ -1,4 +1,4 @@
-def check_sla(work_order, request, current_time):
+def check_sla(work_order, request, current_time) -> str | None:
 
     # Only P1 and P2 require supervisor notification.
     if request.priority not in ["P1", "P2"]:

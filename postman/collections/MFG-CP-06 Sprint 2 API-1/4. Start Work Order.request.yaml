@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/work-orders/{{woId}}/start"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "lock_out_confirmed": true,
+      "lock_number": "LOTO-001"
+    }
+order: 4000

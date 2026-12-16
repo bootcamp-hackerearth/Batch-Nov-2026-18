@@ -1,25 +1,34 @@
-from storage import load_data
+import random
+
 from api.database import SessionLocal
 from api.models import Technician
 
+
 def seed_technicians():
-    data = load_data()
-    technicians = data[3]
+    random.seed(42)
+
+    skills = ["electrical", "mechanical", "hydraulic", "instrumentation"]
+    zones = ["ZONE-1", "ZONE-2", "ZONE-3"]
 
     with SessionLocal() as session:
-        for item in technicians:
-            if not session.get(Technician, item.tech_id):
-                session.add(Technician(
-                    tech_id=item.tech_id,
-                    skills=item.skills,
-                    zone=item.zone,
-                    shift=item.shift,
-                    on_call=item.on_call
-                ))
+        for number in range(1, 13):
+            tech_id = f"TECH{number:03d}"
+
+            if session.get(Technician, tech_id):
+                continue
+
+            session.add(Technician(
+                tech_id=tech_id,
+                skills=random.sample(skills, 2),
+                zone=zones[(number - 1) % 3],
+                shift=random.choice(["A", "B", "C"]),
+                on_call=random.choice([True, False])
+            ))
 
         session.commit()
 
-    print(f"Loaded {len(technicians)} technicians into MySQL.")
+    print("12 technicians seeded successfully.")
+
 
 if __name__ == "__main__":
     seed_technicians()

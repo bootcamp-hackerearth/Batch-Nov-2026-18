@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/reports/repeats?days=30"
+method: GET
+order: 9000

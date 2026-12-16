@@ -81,11 +81,11 @@ class RepeatFailureReport(MaintenanceReport):
         }
 
         def latest_failure_date(failure):
-            dates = [
-                request_by_wo[wo_id].created_at
-                for wo_id in failure["wo_ids"]
-                if request_by_wo.get(wo_id) is not None
-            ]
+            dates = []
+            for wo_id in failure["wo_ids"]:
+                request = request_by_wo.get(wo_id)
+                if request is not None:
+                    dates.append(request.created_at)
             return max(dates) if dates else datetime.min
 
         repeat_failures.sort(key=latest_failure_date)

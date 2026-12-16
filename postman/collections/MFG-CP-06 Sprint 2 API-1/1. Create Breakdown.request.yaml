@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "asset_id": "{{assetId}}",
+      "reported_by": "POSTMAN-USER",
+      "symptom": "Abnormal vibration from motor",
+      "safety_impact": "major",
+      "production_impact": "none"
+    }
+order: 1000

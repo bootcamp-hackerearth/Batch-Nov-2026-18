@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/reports/mttr?asset_class=&from=&to="
+method: GET
+order: 8000

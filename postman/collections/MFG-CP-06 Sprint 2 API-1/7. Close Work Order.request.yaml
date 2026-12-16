@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/work-orders/{{woId}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "cause_code": "motor_failure",
+      "downtime_min": 60,
+      "root_cause_text": "Bearing wear caused excessive vibration"
+    }
+order: 7000
