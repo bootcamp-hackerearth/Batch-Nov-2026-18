@@ -10,6 +10,7 @@ from workorders.lifecycle import start_work
 from workorders.parts import issue_part
 from workorders.repair import complete_work, close_work
 from reports.mttr import get_mttr
+from reports.repeats import get_repeat_failures
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -310,6 +311,24 @@ def mttr_report():
 
     except ValueError:
         return jsonify({"error": "Dates must use YYYY-MM-DD format"}), 400
+
+    finally:
+        db.close()
+
+
+
+@api.route("/reports/repeats", methods=["GET"])
+def repeats_report():
+    days = request.args.get("days", default=30, type=int)
+
+    if days < 1:
+        return jsonify({"error": "Days must be at least 1"}), 400
+
+    db = SessionLocal()
+
+    try:
+        result = get_repeat_failures(db, days=days)
+        return jsonify(result), 200
 
     finally:
         db.close()
