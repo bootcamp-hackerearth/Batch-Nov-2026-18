@@ -1,8 +1,9 @@
+
 import uuid
 
 from sqlalchemy import (
     Column, String, DateTime, ForeignKey,
-    CheckConstraint, Boolean
+    CheckConstraint, Boolean, Text
 )
 
 from .base import Base
@@ -35,6 +36,8 @@ class WorkOrder(Base):
 
     lock_out_confirmed = Column(Boolean, nullable=False, default=False)
     lock_number = Column(String(50), nullable=True)
+
+    action_taken = Column(Text, nullable=True)
 
     due_by = Column(DateTime(timezone=True), nullable=False)
     started_at = Column(DateTime(timezone=True), nullable=True)

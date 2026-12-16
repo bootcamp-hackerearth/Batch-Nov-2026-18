@@ -8,7 +8,8 @@ from intake.request import create_breakdown_request
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import start_work
 from workorders.parts import issue_part
-from workorders.repair import complete_work
+from workorders.repair import complete_work, close_work
+from reports.mttr import get_mttr
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -236,4 +237,79 @@ def complete_work_order(wo_id):
         return jsonify({"error": str(error)}), 409
 
     finally:
-        db.close()       
+        db.close()
+
+
+@api.route("/work-orders/<wo_id>/close", methods=["POST"])
+def close_work_order(wo_id):
+    data = request.get_json(silent=True) or {}
+
+    cause_code = data.get("cause_code")
+    downtime_min = data.get("downtime_min")
+    root_cause_text = data.get("root_cause_text")
+
+    if not cause_code:
+        return jsonify({"error": "Cause code is required"}), 400
+
+    if (
+        not isinstance(downtime_min, int)
+        or isinstance(downtime_min, bool)
+        or downtime_min < 0
+    ):
+        return jsonify({"error": "Valid downtime_min is required"}), 400
+
+    db = SessionLocal()
+
+    try:
+        result = close_work(
+            db,
+            wo_id,
+            cause_code,
+            downtime_min,
+            root_cause_text
+        )
+        return jsonify(result), 200
+
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
+
+    except ValueError as error:
+        message = str(error)
+
+        if message in (
+            "Invalid cause code",
+            "Root cause is required for P1 and P2"
+        ):
+            return jsonify({"error": message}), 422
+
+        return jsonify({"error": message}), 409
+
+    finally:
+        db.close()
+
+@api.route("/reports/mttr", methods=["GET"])
+def mttr_report():
+    asset_class = request.args.get("asset_class")
+    from_date = request.args.get("from")
+    to_date = request.args.get("to")
+
+    if asset_class and asset_class not in ("A", "B", "C"):
+        return jsonify({"error": "Invalid asset_class"}), 422
+
+    db = SessionLocal()
+
+    try:
+        result = get_mttr(
+            db,
+            asset_class=asset_class,
+            from_date=from_date,
+            to_date=to_date
+        )
+
+        return jsonify(result), 200
+
+    except ValueError:
+        return jsonify({"error": "Dates must use YYYY-MM-DD format"}), 400
+
+    finally:
+        db.close()
