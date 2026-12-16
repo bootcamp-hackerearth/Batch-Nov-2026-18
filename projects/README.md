@@ -6,19 +6,20 @@ Branch-scoped Kanban tracker for **Anna Mathews (POD 18)** — Sprint 2 Backlog 
 
 | Todo | In Progress | Completed |
 | :--- | :--- | :--- |
-| **`S2-T27` (W5D4):** Automate acceptance tests `T-03` to `T-08` in pytest | **`S2-T24` (W5D3 — Next):** `GET /api/v1/reports/repeats?days=30` & automated `T-01`, `T-02` | **`S2-T03` (W4D1):** MySQL tables & SQLAlchemy models — `asset`, `breakdown_request` (`f8b181b`) |
-| **`S2-T30` (W5D5):** `Flask-Migrate` migrations, `.env` DB/secret config, Postman collection, API `README` | | **`S2-T06` (W4D2):** MySQL tables & SQLAlchemy models — `work_order`, `technician` (`dd63712`) |
+| **`S2-T30` (W5D5):** `Flask-Migrate` migrations, `.env` DB/secret config, Postman collection, API `README` | **`S2-T27` (W5D4 — Next):** Automate acceptance tests `T-03` to `T-08` in pytest | **`S2-T03` (W4D1):** MySQL tables & SQLAlchemy models — `asset`, `breakdown_request` (`f8b181b`) |
+| | | **`S2-T06` (W4D2):** MySQL tables & SQLAlchemy models — `work_order`, `technician` (`dd63712`) |
 | | | **`S2-T09` (W4D3):** MySQL tables & SQLAlchemy models — `repair_record`, `part_issue` (`186b28d`) |
 | | | **`S2-T12` (W4D4):** `POST /api/v1/breakdowns` (`201`, `422`) & `GET /api/v1/work-orders` (`698b8cb`) |
 | | | **`S2-T15` (W4D5):** `POST /api/v1/work-orders/<wo_id>/assign` (`409`) & `/start` LOTO (`422`) (`0534c9d`) |
 | | | **`S2-T18` (W5D1):** `POST /api/v1/work-orders/<wo_id>/parts` (`422`) & `/complete` (`409`) (`8dc5020`) |
-| | | **`S2-T21` (W5D2 — Tue):** `POST /api/v1/work-orders/<wo_id>/close` (`422` checks) & `GET /api/v1/reports/mttr` |
+| | | **`S2-T21` (W5D2):** `POST /api/v1/work-orders/<wo_id>/close` (`422` checks) & `GET /api/v1/reports/mttr` (`b64f4f0`) |
+| | | **`S2-T24` (W5D3 — Today):** `GET /api/v1/reports/repeats?days=30` & automated `T-01`, `T-02` |
 
 ---
 
 ## Task Checklist
 
-### Completed (`7 / 10`)
+### Completed (`8 / 10`)
 - [x] **S2-T03 (W4D1):** `asset` & `breakdown_request` MySQL DDL + SQLAlchemy models ([schema.sql](../maintenance-work/schema.sql), [db_models.py](../maintenance-work/db_models.py))
 - [x] **S2-T06 (W4D2):** `work_order` & `technician` MySQL DDL + SQLAlchemy models
 - [x] **S2-T09 (W4D3):** `repair_record` & `part_issue` MySQL DDL + SQLAlchemy models
@@ -26,10 +27,10 @@ Branch-scoped Kanban tracker for **Anna Mathews (POD 18)** — Sprint 2 Backlog 
 - [x] **S2-T15 (W4D5):** `POST /api/v1/work-orders/<wo_id>/assign` & `/start` ([work_orders.py](../maintenance-work/api/routes/work_orders.py))
 - [x] **S2-T18 (W5D1):** `POST /api/v1/work-orders/<wo_id>/parts` & `/complete`
 - [x] **S2-T21 (W5D2):** `POST /api/v1/work-orders/<wo_id>/close` & `GET /api/v1/reports/mttr` ([reports.py](../maintenance-work/api/routes/reports.py))
+- [x] **S2-T24 (W5D3):** `GET /api/v1/reports/repeats?days=30` & automated `T-01`, `T-02` API tests ([test_s2_api.py](../maintenance-work/tests/test_s2_api.py))
 
 ### In Progress (`1 / 10`)
-- [ ] **S2-T24 (W5D3):** `GET /api/v1/reports/repeats?days=30` & acceptance tests `T-01`, `T-02`
-
-### Todo (`2 / 10`)
 - [ ] **S2-T27 (W5D4):** Acceptance tests `T-03` to `T-08`
+
+### Todo (`1 / 10`)
 - [ ] **S2-T30 (W5D5):** `Flask-Migrate` migrations, `.env` config, Postman collection, API `README`
