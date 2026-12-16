@@ -1,6 +1,6 @@
 from flask import Flask
 from api.config import Config
-from api.db import db
+from api.db import db, migrate
 
 
 def create_app(test_config=None):
@@ -14,5 +14,6 @@ def create_app(test_config=None):
     from api import models
     from api.routes import api_bp
 
+    migrate.init_app(app, db)
     app.register_blueprint(api_bp)
     return app
