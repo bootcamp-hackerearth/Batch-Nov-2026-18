@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from api.db import db
 from api.models import Asset, BreakdownRequest, RepairRecord, Technician, WorkOrder
+from sla.monitor import check_sla_breaches
+from workorders.parts import SPARE_STOCK, get_work_order_parts_cost
 
 
 def test_t01_priority_matrix(client):
@@ -205,3 +208,74 @@ def test_t06_repeat_failure(client):
     assert repeats[0]["asset_id"] == "A-06"
     assert repeats[0]["cause_code"] == "BEARING"
     assert set(repeats[0]["wo_ids"]) == {"wo-r1", "wo-r2"}
+
+
+def test_t07_sla_notification(client):
+    db.session.add(
+        Asset(
+            asset_id="A-07",
+            zone="Z1",
+            criticality="B",
+            energy_types=["mechanical"],
+            cause_codes=["BEARING"],
+        )
+    )
+    db.session.commit()
+
+    wo_id = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-07",
+            "reported_by": "op1",
+            "symptom": "emergency stop",
+            "safety_impact": "major",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+
+    sent = []
+    future = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=31)
+    check_sla_breaches(now=future, notify=lambda wid, level: sent.append((wid, level)))
+    assert (wo_id, "P1_breach") in sent
+
+
+def test_t08_parts_consumption(client):
+    SPARE_STOCK.clear()
+    SPARE_STOCK["BRG-100"] = 10
+    SPARE_STOCK["SEAL-200"] = 5
+
+    db.session.add(
+        Asset(
+            asset_id="A-08",
+            zone="Z1",
+            criticality="B",
+            energy_types=["mechanical"],
+            cause_codes=["BEARING"],
+        )
+    )
+    db.session.commit()
+
+    wo_id = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-08",
+            "reported_by": "op1",
+            "symptom": "oil leak",
+            "safety_impact": "minor",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+
+    r1 = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "BRG-100", "qty": 2, "unit_cost": 50.00},
+    )
+    r2 = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "SEAL-200", "qty": 1, "unit_cost": 25.50},
+    )
+    assert r1.status_code == 201
+    assert r2.status_code == 201
+    assert SPARE_STOCK["BRG-100"] == 8
+    assert SPARE_STOCK["SEAL-200"] == 4
+    assert get_work_order_parts_cost(wo_id) == Decimal("125.50")

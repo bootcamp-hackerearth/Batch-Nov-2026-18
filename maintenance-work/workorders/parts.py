@@ -2,6 +2,13 @@ from decimal import Decimal, InvalidOperation
 from api.db import db
 from api.models import PartIssue, WorkOrder
 
+SPARE_STOCK = {}
+
+
+def get_work_order_parts_cost(wo_id):
+    issues = PartIssue.query.filter_by(wo_id=wo_id).all()
+    return sum((Decimal(i.qty) * Decimal(i.unit_cost) for i in issues), Decimal("0.00"))
+
 
 def issue_part(wo_id, data):
     wo = db.session.get(WorkOrder, wo_id)
@@ -23,7 +30,12 @@ def issue_part(wo_id, data):
     if cost < 0:
         return {"error": "unit_cost must be 0 or more"}, 422
 
+    if part_no in SPARE_STOCK:
+        if SPARE_STOCK[part_no] < qty:
+            return {"error": "insufficient spare stock"}, 422
+        SPARE_STOCK[part_no] -= qty
+
     issue = PartIssue(wo_id=wo_id, part_no=part_no, qty=qty, unit_cost=cost)
     db.session.add(issue)
     db.session.commit()
-    return {"part_issue_id": issue.id}, 201
+    return {"part_issue_id": issue.id, "total_cost": float(get_work_order_parts_cost(wo_id))}, 201
