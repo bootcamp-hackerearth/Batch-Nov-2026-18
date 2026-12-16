@@ -12,6 +12,7 @@ User-story guided labs from `MFG-CP-06_UserStory.xlsx` alongside `day16/`–`day
 | **S2-T17** | `W5D1` | [library_db/aggregates.sql](library_db/aggregates.sql) | 10 queries: counts, `GROUP BY`, `HAVING`, `CASE` loan statuses |
 | **S2-T20** | `W5D2` | [library_db/joins.sql](library_db/joins.sql) | `INNER JOIN`, `LEFT JOIN ... IS NULL`, self-join, 4-table report |
 | **S2-T23** | `W5D3` | [library_db/subqueries.sql](library_db/subqueries.sql) | Scalar subquery, `EXISTS`, correlated latest loan, two `WITH` CTE reports |
+| **S2-T26** | `W5D4` | [library_api/](library_api) | Flask + SQLAlchemy `Author`, `Book`, `Member` ORM models, 1-to-many & CRUD |
 
 ## Run & Verify
 
