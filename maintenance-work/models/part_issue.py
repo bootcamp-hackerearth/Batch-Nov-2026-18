@@ -1,24 +1,23 @@
 from sqlalchemy import (
     Column,
     BigInteger,
+    Integer,
     String,
     Text,
-    Integer,
     Numeric,
     ForeignKey
 )
-
+from sqlalchemy.dialects.mysql import BIGINT
 from .base import Base
 
 class PartIssue(Base):
     __tablename__ = "part_issue"
 
     id = Column(
-        BigInteger,
-        primary_key=True,
-        autoincrement=True
-    )
-
+    BigInteger().with_variant(Integer, "sqlite"),
+    primary_key=True,
+    autoincrement=True
+)
     wo_id = Column(
         String(36),
         ForeignKey("work_order.wo_id"),

@@ -250,14 +250,14 @@ def close_work_order(wo_id):
     root_cause_text = data.get("root_cause_text")
 
     if not cause_code:
-        return jsonify({"error": "Cause code is required"}), 400
+        return jsonify({"error": "Cause code is required"}), 422
 
     if (
         not isinstance(downtime_min, int)
         or isinstance(downtime_min, bool)
         or downtime_min < 0
     ):
-        return jsonify({"error": "Valid downtime_min is required"}), 400
+        return jsonify({"error": "Valid downtime_min is required"}), 422
 
     db = SessionLocal()
 
