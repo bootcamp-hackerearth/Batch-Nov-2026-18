@@ -75,4 +75,37 @@ def generate_breakdowns(assets, count=300, seed=42):
             'created_at': created_at,
         }
 
-# End of scripts/seed.py: Exports seed_assets(), seed_technicians(), and generate_breakdowns() generator.
+# End of scripts/seed.py: Exports seed_assets(), seed_technicians(), seed_database(), and generate_breakdowns().
+
+
+def seed_database(session_factory) -> tuple[int, int]:
+    """Idempotently load the 40 assets and 12 technicians into the configured database."""
+    from db_models import AssetModel, TechnicianModel
+
+    assets = seed_assets()
+    techs = seed_technicians()
+    with session_factory() as db:
+        for a in assets:
+            db.merge(
+                AssetModel(
+                    asset_id=a.asset_id,
+                    zone=a.zone,
+                    criticality=a.criticality,
+                    asset_class=a.asset_class,
+                    energy_types=a.energy_types,
+                    cause_codes=a.cause_codes,
+                )
+            )
+        for t in techs:
+            db.merge(
+                TechnicianModel(
+                    tech_id=t.tech_id,
+                    skills=t.skills,
+                    zone=t.zone,
+                    shift=t.shift,
+                    on_call=t.on_call,
+                    absent=t.absent,
+                )
+            )
+        db.commit()
+    return len(assets), len(techs)

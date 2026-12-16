@@ -1,4 +1,4 @@
-﻿"""Tests for S2-T12, S2-T15, S2-T18 Flask API endpoints."""
+"""Tests for S2-T12, S2-T15, S2-T18 Flask API endpoints."""
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -290,4 +290,21 @@ def test_t06_repeat_failures_and_t07_sla_notification(app, client, monkeypatch):
     alerts = check_p1_sla([domain_wo], now=domain_wo.created_at + timedelta(minutes=35), notify_remote=True)
     assert len(alerts) == 1 and alerts[0]['level'] == 'initial' and domain_wo.supervisor_notified is True
     assert mock_post.called
+
+
+def test_seed_database_loads_40_assets_and_12_techs(app):
+    from scripts.seed import seed_database
+
+    assets_n, techs_n = seed_database(app.extensions['session_factory'])
+    assert assets_n == 40 and techs_n == 12
+    Session = app.extensions['session_factory']
+    with Session() as db:
+        assert db.get(AssetModel, 'AST-001') is not None
+        assert db.get(TechnicianModel, 'TECH-01') is not None
+
+
+def test_cors_header_on_api_routes(client):
+    res = client.get('/api/v1/work-orders', headers={'Origin': 'http://localhost:5001'})
+    assert res.status_code == 200
+    assert res.headers.get('Access-Control-Allow-Origin') == 'http://localhost:5001'
 

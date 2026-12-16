@@ -1,4 +1,4 @@
-﻿# config.py: Loads environment configuration (DB_PATH, SLA hours, repeat window, API URL).
+# config.py: Loads environment configuration (DB_PATH, SLA hours, repeat window, API URL).
 # Exports module-level constants used across the application.
 import os
 
@@ -8,6 +8,7 @@ load_dotenv()
 
 # Database connection URL (set mysql+pymysql://... in .env for MySQL 8.4)
 DATABASE_URL = os.environ.get('DATABASE_URL', 'sqlite:///maintenance.db')
+SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-only-insecure-key')
 
 # SLA response targets (TDD Section 19 / Business Rule R-02)
 P1_RESPONSE_MIN = 30
@@ -20,5 +21,8 @@ REPEAT_WINDOW_DAYS = 30
 
 # Optional webhook endpoint for P1 supervisor SLA alerts
 SLA_ALERT_URL = os.environ.get('SLA_ALERT_URL', 'https://jsonplaceholder.typicode.com/posts')
+
+# Allowed CORS origin(s) for browser client requests
+CORS_ORIGINS = [o.strip() for o in os.environ.get('CORS_ORIGINS', 'http://localhost:5001').split(',') if o.strip()]
 
 # End of config.py: Exports SLA_HOURS, REPEAT_WINDOW_DAYS, REPEAT_THRESHOLD, API_BASE_URL, DB_PATH.

@@ -1,0 +1,349 @@
+{
+  "info": {
+    "name": "MFG-CP-06 Maintenance Work Order API (Sprint 2)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "asset_id",
+      "value": "AST-001"
+    },
+    {
+      "key": "tech_id",
+      "value": "TECH-01"
+    },
+    {
+      "key": "wo_id",
+      "value": "replace-with-wo-id"
+    }
+  ],
+  "item": [
+    {
+      "name": "2. Create Breakdown Request",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/breakdowns",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asset_id\": \"{{asset_id}}\",\n  \"reported_by\": \"op1\",\n  \"symptom\": \"Main motor tripping under load\",\n  \"safety_impact\": \"minor\",\n  \"production_impact\": \"partial\",\n  \"skill_required\": \"electrical\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Created 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "if (data.wo_id) { pm.collectionVariables.set('wo_id', data.wo_id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. List Work Orders",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/work-orders?status=new&priority=P2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Assign Technician",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/assign",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tech_id\": \"{{tech_id}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Assigned 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Start Work Order - Missing LOTO (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('LOTO blocked with 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Start Work Order (LOTO Confirmed)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": true,\n  \"lock_number\": \"LOTO-42\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Started 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Issue Spare Part",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/parts",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"part_no\": \"FUSE-10A\",\n  \"qty\": 2,\n  \"unit_cost\": 12.5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Part issued 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Complete Work Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"action_taken\": \"Replaced faulty contactor and tested run\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Completed 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Close Work Order - Bad Cause Code (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"INVALID_CODE\",\n  \"downtime_min\": 45,\n  \"root_cause_text\": \"Test guard\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid cause_code blocked 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Close Work Order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"BEARING_WEAR\",\n  \"downtime_min\": 45,\n  \"root_cause_text\": \"Worn drive bearing caused overload trip\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Closed 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. MTTR Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/reports/mttr?asset_class=press&from=2026-12-01&to=2026-12-31"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('MTTR 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Repeat Failures Report",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/api/v1/reports/repeats?days=30"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Repeats 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

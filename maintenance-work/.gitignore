@@ -6,3 +6,4 @@ __pycache__/
 .coverage
 .env
 *.json
+!postman_collection.json
