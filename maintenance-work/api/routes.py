@@ -7,6 +7,8 @@ from models import BreakdownRequest, WorkOrder
 from intake.request import create_breakdown_request
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import start_work
+from workorders.parts import issue_part
+from workorders.repair import complete_work
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
 
@@ -168,3 +170,70 @@ def start_work_order(wo_id):
 
     finally:
         db.close()
+
+
+
+@api.route("/work-orders/<wo_id>/parts", methods=["POST"])
+def record_part_issue(wo_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON request"}), 400
+
+    required_fields = ["part_no", "qty", "unit_cost"]
+
+    if any(field not in data for field in required_fields):
+        return jsonify({"error": "Missing required fields"}), 400
+
+    if not isinstance(data["qty"], int) or isinstance(data["qty"], bool):
+        return jsonify({"error": "Quantity must be an integer"}), 422
+
+    if data["qty"] < 1:
+        return jsonify({"error": "Quantity must be at least 1"}), 422
+
+    db = SessionLocal()
+
+    try:
+        result = issue_part(
+            db,
+            wo_id,
+            data["part_no"],
+            data["qty"],
+            data["unit_cost"]
+        )
+
+        return jsonify(result), 201
+
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
+
+    finally:
+        db.close()
+
+
+@api.route("/work-orders/<wo_id>/complete", methods=["POST"])
+def complete_work_order(wo_id):
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or "action_taken" not in data:
+        return jsonify({"error": "action_taken is required"}), 400
+
+    db = SessionLocal()
+
+    try:
+        result = complete_work(
+            db,
+            wo_id,
+            data["action_taken"]
+        )
+
+        return jsonify(result), 200
+
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 409
+
+    finally:
+        db.close()       
