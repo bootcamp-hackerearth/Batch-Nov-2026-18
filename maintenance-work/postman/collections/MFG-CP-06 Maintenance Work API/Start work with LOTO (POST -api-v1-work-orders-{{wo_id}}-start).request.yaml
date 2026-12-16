@@ -1,0 +1,22 @@
+$kind: http-request
+name: Start work with LOTO (POST /api/v1/work-orders/{{wo_id}}/start)
+url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/start"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "lock_out_confirmed": true,
+      "lock_number": "LOTO-01"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Starts work with LOTO', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().status).to.eql('in_progress');
+      });
+    language: text/javascript
+order: 5000

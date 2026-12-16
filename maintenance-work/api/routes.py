@@ -9,7 +9,9 @@ from workorders.repair import close_work_order, complete_work_order
 from reports.mttr import get_mttr
 from reports.repeats import get_repeats
 
-api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
+breakdowns_bp = Blueprint("breakdowns", __name__, url_prefix="/api/v1/breakdowns")
+work_orders_bp = Blueprint("work_orders", __name__, url_prefix="/api/v1/work-orders")
+reports_bp = Blueprint("reports", __name__, url_prefix="/api/v1/reports")
 
 
 def _serialize_work_order(wo, priority):
@@ -30,13 +32,13 @@ def _serialize_work_order(wo, priority):
     }
 
 
-@api_bp.route("/breakdowns", methods=["POST"])
+@breakdowns_bp.route("", methods=["POST"])
 def post_breakdown():
     body, status = create_breakdown(request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/work-orders", methods=["GET"])
+@work_orders_bp.route("", methods=["GET"])
 def list_work_orders():
     status = request.args.get("status")
     priority = request.args.get("priority")
@@ -52,37 +54,37 @@ def list_work_orders():
     return jsonify([_serialize_work_order(wo, prio) for wo, prio in query.all()]), 200
 
 
-@api_bp.route("/work-orders/<wo_id>/assign", methods=["POST"])
+@work_orders_bp.route("/<wo_id>/assign", methods=["POST"])
 def post_assign(wo_id):
     body, status = assign_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/work-orders/<wo_id>/start", methods=["POST"])
+@work_orders_bp.route("/<wo_id>/start", methods=["POST"])
 def post_start(wo_id):
     body, status = start_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/work-orders/<wo_id>/parts", methods=["POST"])
+@work_orders_bp.route("/<wo_id>/parts", methods=["POST"])
 def post_parts(wo_id):
     body, status = issue_part(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/work-orders/<wo_id>/complete", methods=["POST"])
+@work_orders_bp.route("/<wo_id>/complete", methods=["POST"])
 def post_complete(wo_id):
     body, status = complete_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/work-orders/<wo_id>/close", methods=["POST"])
+@work_orders_bp.route("/<wo_id>/close", methods=["POST"])
 def post_close(wo_id):
     body, status = close_work_order(wo_id, request.get_json(silent=True) or {})
     return jsonify(body), status
 
 
-@api_bp.route("/reports/mttr", methods=["GET"])
+@reports_bp.route("/mttr", methods=["GET"])
 def get_mttr_report():
     result = get_mttr(
         asset_class=request.args.get("asset_class") or None,
@@ -92,7 +94,7 @@ def get_mttr_report():
     return jsonify(result), 200
 
 
-@api_bp.route("/reports/repeats", methods=["GET"])
+@reports_bp.route("/repeats", methods=["GET"])
 def get_repeats_report():
     days = request.args.get("days", type=int)
     return jsonify(get_repeats(days=days)), 200

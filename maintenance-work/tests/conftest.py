@@ -1,4 +1,3 @@
-import os
 import pytest
 from api import create_app
 from api.db import db
@@ -6,12 +5,7 @@ from api.db import db
 
 @pytest.fixture
 def app():
-    app = create_app(
-        {
-            "SQLALCHEMY_DATABASE_URI": os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:"),
-            "TESTING": True,
-        }
-    )
+    app = create_app("testing")
     with app.app_context():
         db.create_all()
         yield app

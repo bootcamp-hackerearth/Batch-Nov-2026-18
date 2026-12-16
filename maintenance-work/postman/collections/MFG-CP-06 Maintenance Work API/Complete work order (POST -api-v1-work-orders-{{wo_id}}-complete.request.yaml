@@ -1,0 +1,21 @@
+$kind: http-request
+name: Complete work order (POST /api/v1/work-orders/{{wo_id}}/complete)
+url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "action_taken": "Replaced bearing"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Marks work order completed', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().status).to.eql('completed');
+      });
+    language: text/javascript
+order: 7000

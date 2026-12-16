@@ -1,0 +1,15 @@
+$kind: http-request
+name: T-05 MTTR report (GET /api/v1/reports/mttr)
+url: "{{base_url}}/api/v1/reports/mttr?asset_class=&from=&to="
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('T-05 returns MTTR and count', function () {
+        pm.response.to.have.status(200);
+        const data = pm.response.json();
+        pm.expect(data.mttr_min).to.be.a('number');
+        pm.expect(data.count).to.be.a('number');
+      });
+    language: text/javascript
+order: 10000

@@ -1,0 +1,27 @@
+$kind: http-request
+name: T-01 Priority matrix (POST /api/v1/breakdowns)
+url: "{{base_url}}/api/v1/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "asset_id": "A-01",
+      "reported_by": "op1",
+      "symptom": "guard loose",
+      "safety_impact": "major",
+      "production_impact": "none"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('T-01 returns 201 and priority P1', function () {
+        pm.response.to.have.status(201);
+        const data = pm.response.json();
+        pm.expect(data.priority).to.eql('P1');
+        pm.collectionVariables.set('wo_id', data.wo_id);
+      });
+    language: text/javascript
+order: 1000
