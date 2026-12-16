@@ -11,6 +11,7 @@ User-story guided labs from `MFG-CP-06_UserStory.xlsx` alongside `day16/`–`day
 | **S2-T14** | `W4D5` | [library_db/queries.sql](library_db/queries.sql) | Seed data, 10 `SELECT` queries, loan transaction + `ROLLBACK` check |
 | **S2-T17** | `W5D1` | [library_db/aggregates.sql](library_db/aggregates.sql) | 10 queries: counts, `GROUP BY`, `HAVING`, `CASE` loan statuses |
 | **S2-T20** | `W5D2` | [library_db/joins.sql](library_db/joins.sql) | `INNER JOIN`, `LEFT JOIN ... IS NULL`, self-join, 4-table report |
+| **S2-T23** | `W5D3` | [library_db/subqueries.sql](library_db/subqueries.sql) | Scalar subquery, `EXISTS`, correlated latest loan, two `WITH` CTE reports |
 
 ## Run & Verify
 
@@ -24,4 +25,6 @@ Get-Content handson_sprint2/library_db/schema.sql | mysql -u root -p
 Get-Content handson_sprint2/library_db/queries.sql | mysql -u root -p -t
 Get-Content handson_sprint2/library_db/aggregates.sql | mysql -u root -p -t
 Get-Content handson_sprint2/library_db/joins.sql | mysql -u root -p -t
+Get-Content handson_sprint2/library_db/subqueries.sql | mysql -u root -p -t
 ```
+
