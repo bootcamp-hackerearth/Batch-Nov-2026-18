@@ -12,3 +12,6 @@ class Asset(db.Model):
     criticality = db.Column(db.String(1), nullable=False)
     energy_types = db.Column(db.JSON, nullable=False)
     cause_codes = db.Column(db.JSON, nullable=False)
+
+    breakdown_requests = db.relationship("BreakdownRequest", back_populates="asset")
+    work_orders = db.relationship("WorkOrder", back_populates="asset")

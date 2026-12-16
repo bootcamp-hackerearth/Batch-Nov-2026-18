@@ -20,3 +20,6 @@ class BreakdownRequest(db.Model):
     production_impact = db.Column(db.String(16), nullable=False)
     priority = db.Column(db.String(2), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+
+    asset = db.relationship("Asset", back_populates="breakdown_requests")
+    work_order = db.relationship("WorkOrder", back_populates="request", uselist=False)

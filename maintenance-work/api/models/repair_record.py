@@ -14,3 +14,5 @@ class RepairRecord(db.Model):
     downtime_min = db.Column(db.Integer, nullable=False)
     root_cause_text = db.Column(db.Text)
     closed_by = db.Column(db.String(128), nullable=False)
+
+    work_order = db.relationship("WorkOrder", back_populates="repair_record")

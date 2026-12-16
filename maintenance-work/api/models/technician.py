@@ -12,3 +12,5 @@ class Technician(db.Model):
     zone = db.Column(db.String(64), nullable=False)
     shift = db.Column(db.String(1), nullable=False)
     on_call = db.Column(db.Boolean, nullable=False, default=False)
+
+    work_orders = db.relationship("WorkOrder", back_populates="technician")

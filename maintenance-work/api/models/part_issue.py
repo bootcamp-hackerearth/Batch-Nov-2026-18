@@ -13,3 +13,5 @@ class PartIssue(db.Model):
     part_no = db.Column(db.String(64), nullable=False)
     qty = db.Column(db.Integer, nullable=False)
     unit_cost = db.Column(db.Numeric(12, 2), nullable=False)
+
+    work_order = db.relationship("WorkOrder", back_populates="part_issues")

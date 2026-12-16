@@ -24,3 +24,9 @@ class WorkOrder(db.Model):
     started_at = db.Column(db.DateTime)
     completed_at = db.Column(db.DateTime)
     closed_at = db.Column(db.DateTime)
+
+    request = db.relationship("BreakdownRequest", back_populates="work_order")
+    asset = db.relationship("Asset", back_populates="work_orders")
+    technician = db.relationship("Technician", back_populates="work_orders")
+    repair_record = db.relationship("RepairRecord", back_populates="work_order", uselist=False)
+    part_issues = db.relationship("PartIssue", back_populates="work_order")
