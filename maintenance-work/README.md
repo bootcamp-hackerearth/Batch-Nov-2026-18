@@ -23,6 +23,7 @@ maintenance-work/
 ├── sla/                       # F-08 background SLA monitor
 ├── sql/                       # Standalone MySQL DDL scripts
 ├── migrations/                # Flask-Migrate / Alembic migrations
+├── scripts/seed.py            # Seed data (40 assets, 12 technicians, 300 breakdowns, seed 42)
 ├── tests/                     # Automated pytest acceptance tests (T-01 – T-08 + subqueries)
 └── postman/                   # Exported Postman v2.1 collection (maintenance_work.postman_collection.json)
 ```
@@ -55,6 +56,7 @@ maintenance-work/
    ```
    ```bash
    python -m flask --app app db upgrade
+   python scripts/seed.py
    ```
 
 4. **Start the API server**
