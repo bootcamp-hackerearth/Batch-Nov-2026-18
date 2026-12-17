@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS technician (
     on_call BOOLEAN NOT NULL DEFAULT FALSE,
     CHECK (shift IN ('A', 'B', 'C'))
 );
+
+SELECT * FROM technician;

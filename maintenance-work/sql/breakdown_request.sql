@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS breakdown_request (
     CHECK (production_impact IN ('none', 'partial', 'line_down')),
     CHECK (priority IN ('P1', 'P2', 'P3', 'P4'))
 );
+
+SELECT * FROM breakdown_request;

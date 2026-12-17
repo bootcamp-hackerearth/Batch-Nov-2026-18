@@ -8,3 +8,5 @@ CREATE TABLE IF NOT EXISTS part_issue (
     FOREIGN KEY (wo_id) REFERENCES work_order(wo_id),
     CHECK (qty >= 1)
 );
+
+SELECT * FROM part_issue;

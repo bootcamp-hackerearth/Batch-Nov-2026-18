@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS asset (
     cause_codes JSON NOT NULL,
     CHECK (criticality IN ('A', 'B', 'C'))
 );
+
+SELECT * FROM asset;

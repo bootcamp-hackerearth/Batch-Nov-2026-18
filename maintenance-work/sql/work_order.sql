@@ -17,3 +17,5 @@ CREATE TABLE IF NOT EXISTS work_order (
     FOREIGN KEY (technician_id) REFERENCES technician(tech_id),
     CHECK (status IN ('new', 'assigned', 'in_progress', 'waiting_parts', 'completed', 'closed'))
 );
+
+SELECT * FROM work_order;

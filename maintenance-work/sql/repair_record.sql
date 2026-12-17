@@ -9,3 +9,5 @@ CREATE TABLE IF NOT EXISTS repair_record (
     FOREIGN KEY (wo_id) REFERENCES work_order(wo_id),
     CHECK (downtime_min >= 0)
 );
+
+SELECT * FROM repair_record;
