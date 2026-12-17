@@ -1,12 +1,6 @@
 $kind: http-request
-name: T-04 Close without record (POST /api/v1/work-orders/{{wo_id}}/close)
 description: |-
-  Negative test verifying `R-05`: a completed work order cannot be closed without a repair record.
-
-  **Path Parameter:**
-  - `wo_id` (UUID, required)
-
-  **Body:** `{}` (empty — missing required repair record fields).
+  Failure case (`T-04` / `R-05`): cannot close a completed work order without a repair record.
 
   **Expected:** `422` repair record required.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/close"
@@ -19,9 +13,9 @@ body:
 scripts:
   - type: afterResponse
     code: |-
-      pm.test('T-04 returns 422 without repair record', function () {
+      pm.test('T-04: returns 422 without repair record', function () {
         pm.response.to.have.status(422);
         pm.expect(pm.response.json().error).to.be.a('string');
       });
     language: text/javascript
-order: 11000
+order: 12000

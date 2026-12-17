@@ -1,7 +1,6 @@
 $kind: http-request
-name: T-01 Priority matrix (POST /api/v1/breakdowns)
 description: |-
-  Raises a breakdown request and creates a `new` work order with auto-calculated `priority` and `due_by`.
+  Raises a breakdown request and creates a `new` work order with auto-calculated `priority` and `due_by` (`T-01`).
 
   **Parameters (JSON Body):**
   | Field | Type | Required | Allowed Values / Convention |
@@ -11,9 +10,9 @@ description: |-
   | `symptom` | string | Required | Fault description, max 500 chars |
   | `safety_impact` | string | Required | `none`, `minor`, `major` |
   | `production_impact` | string | Required | `none`, `partial`, `line_down` |
-  | `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` (defaults to asset's first energy type) |
+  | `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` |
 
-  **Responses:** `201 {request_id, wo_id, priority, due_by}` | `422` invalid impact, symptom > 500 chars, or unknown asset.
+  **Responses:** `201 {request_id, wo_id, priority, due_by}` | `422` invalid impact or symptom > 500 chars.
 url: "{{base_url}}/api/v1/breakdowns"
 method: POST
 headers:
@@ -31,11 +30,11 @@ body:
 scripts:
   - type: afterResponse
     code: |-
-      pm.test('T-01 returns 201 and priority P1', function () {
+      pm.test('T-01: returns 201 and priority P1', function () {
         pm.response.to.have.status(201);
         const data = pm.response.json();
         pm.expect(data.priority).to.eql('P1');
         pm.collectionVariables.set('wo_id', data.wo_id);
       });
     language: text/javascript
-order: 2000
+order: 3000

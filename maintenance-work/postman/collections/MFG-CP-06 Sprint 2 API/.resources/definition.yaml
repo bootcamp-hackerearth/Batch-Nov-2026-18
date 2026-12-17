@@ -4,7 +4,7 @@ description: |-
 
   ### Collection Variables
   - `base_url`: API base URL (default `http://127.0.0.1:5000`)
-  - `wo_id`: Work order UUID (auto-saved by T-01)
+  - `wo_id`: Work order UUID (auto-saved by `1. Create Breakdown`)
 
   ### Naming Conventions & Strict Allowed Values
   - `criticality`: `A`, `B`, `C`
@@ -15,8 +15,8 @@ description: |-
   - `production_impact`: `none`, `partial`, `line_down`
   - `priority` (auto-calculated): `P1` (30m), `P2` (2h), `P3` (8h), `P4` (3 workdays)
   - `status`: `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed`
-  - `cause_code`: must exist in the asset's `cause_codes` list (e.g. `BEARING`, `BELT`)
-  - `asset_id` / `tech_id` / `zone` / `part_no` / `lock_number`: free-form strings (e.g. `A-01`, `T-MECH`, `Z1`, `BRG-100`, `LOTO-01`)
+  - `cause_code`: must exist in the asset's `cause_codes` list (e.g. `BEARING`, `BELT`, `SEAL`)
+  - `asset_id` / `tech_id` / `zone` / `part_no` / `lock_number`: free-form strings (e.g. `A-01`, `T-01`, `Z1`, `BRG-100`, `LOTO-01`)
 variables:
   base_url: http://127.0.0.1:5000
   wo_id: ""

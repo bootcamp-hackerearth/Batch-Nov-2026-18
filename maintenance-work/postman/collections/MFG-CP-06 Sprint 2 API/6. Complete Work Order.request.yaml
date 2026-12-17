@@ -1,17 +1,15 @@
 $kind: http-request
-name: Complete work order (POST /api/v1/work-orders/{{wo_id}}/complete)
 description: |-
   Marks an `in_progress` work order as finished (`in_progress` -> `completed`).
 
-  **Path Parameter:**
-  - `wo_id` (UUID, required)
+  **Path Parameter:** `wo_id` (UUID, required)
 
   **Parameters (JSON Body):**
   | Field | Type | Required | Convention / Notes |
   | :--- | :--- | :--- | :--- |
-  | `action_taken` | string | Required | Non-empty description of repair performed (carried forward to repair record on close) |
+  | `action_taken` | string | Required | Non-empty description of repair performed |
 
-  **Responses:** `200 {status: "completed"}` | `409` not `in_progress` | `422` missing `action_taken`.
+  **Responses:** `200 {status: "completed"}` | `409` not `in_progress`.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete"
 method: POST
 headers:
@@ -30,4 +28,4 @@ scripts:
         pm.expect(pm.response.json().status).to.eql('completed');
       });
     language: text/javascript
-order: 10000
+order: 11000

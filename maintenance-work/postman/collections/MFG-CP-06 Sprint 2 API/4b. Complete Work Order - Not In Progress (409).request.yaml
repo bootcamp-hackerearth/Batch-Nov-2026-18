@@ -1,15 +1,6 @@
 $kind: http-request
-name: "Error: Complete before start (409)"
 description: |-
-  Negative test verifying state machine (`F-03`): cannot complete a work order unless status is `in_progress`.
-
-  **Path Parameter:**
-  - `wo_id` (UUID, required)
-
-  **Parameters (JSON Body):**
-  | Field | Type | Required | Convention / Notes |
-  | :--- | :--- | :--- | :--- |
-  | `action_taken` | string | Required | Description of repair performed |
+  Failure case (`F-03`): cannot complete a work order while status is still `assigned`.
 
   **Expected:** `409` work order is not `in_progress`.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete"
@@ -30,4 +21,4 @@ scripts:
         pm.expect(pm.response.json().error).to.be.a('string');
       });
     language: text/javascript
-order: 6000
+order: 7000

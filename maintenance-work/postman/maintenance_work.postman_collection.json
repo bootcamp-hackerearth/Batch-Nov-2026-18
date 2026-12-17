@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "MFG-CP-06 Maintenance Work API",
-    "description": "Breakdown & Corrective Work Order Management REST API (`/api/v1`).\n\n### Collection Variables\n- `base_url`: API base URL (default `http://127.0.0.1:5000`)\n- `wo_id`: Work order UUID (auto-saved by T-01)\n\n### Naming Conventions & Strict Allowed Values\n- `criticality`: `A`, `B`, `C`\n- `energy_types`: JSON array of `electrical`, `mechanical`, `hydraulic` (empty `[]` for non-energized)\n- `skills` / `skill_required`: `electrical`, `mechanical`, `hydraulic`, `instrumentation`\n- `shift`: `A`, `B`, `C`\n- `safety_impact`: `none`, `minor`, `major`\n- `production_impact`: `none`, `partial`, `line_down`\n- `priority` (auto-calculated): `P1` (30m), `P2` (2h), `P3` (8h), `P4` (3 workdays)\n- `status`: `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed`\n- `cause_code`: must exist in the asset's `cause_codes` list (e.g. `BEARING`, `BELT`)\n- `asset_id` / `tech_id` / `zone` / `part_no` / `lock_number`: free-form strings (e.g. `A-01`, `T-MECH`, `Z1`, `BRG-100`, `LOTO-01`)",
+    "name": "MFG-CP-06 Sprint 2 API",
+    "description": "Breakdown & Corrective Work Order Management REST API (`/api/v1`).\n\n### Collection Variables\n- `base_url`: API base URL (default `http://127.0.0.1:5000`)\n- `wo_id`: Work order UUID (auto-saved by `1. Create Breakdown`)\n\n### Naming Conventions & Strict Allowed Values\n- `criticality`: `A`, `B`, `C`\n- `energy_types`: JSON array of `electrical`, `mechanical`, `hydraulic` (empty `[]` for non-energized)\n- `skills` / `skill_required`: `electrical`, `mechanical`, `hydraulic`, `instrumentation`\n- `shift`: `A`, `B`, `C`\n- `safety_impact`: `none`, `minor`, `major`\n- `production_impact`: `none`, `partial`, `line_down`\n- `priority` (auto-calculated): `P1` (30m), `P2` (2h), `P3` (8h), `P4` (3 workdays)\n- `status`: `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed`\n- `cause_code`: must exist in the asset's `cause_codes` list (e.g. `BEARING`, `BELT`, `SEAL`)\n- `asset_id` / `tech_id` / `zone` / `part_no` / `lock_number`: free-form strings (e.g. `A-01`, `T-01`, `Z1`, `BRG-100`, `LOTO-01`)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,10 +10,10 @@
   ],
   "item": [
     {
-      "name": "Error: Breakdown invalid impact (422)",
+      "name": "1a. Create Breakdown - Invalid Impact (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test for `POST /api/v1/breakdowns`.\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Allowed Values / Convention |\n| :--- | :--- | :--- | :--- |\n| `asset_id` | string | Required | Existing asset ID (e.g. `A-01`) |\n| `reported_by` | string | Required | Reporter ID/name (e.g. `op1`) |\n| `symptom` | string | Required | Non-empty text, max 500 chars |\n| `safety_impact` | string | Required | `none`, `minor`, `major` *(invalid here -> 422)* |\n| `production_impact` | string | Required | `none`, `partial`, `line_down` |\n| `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` |\n\n**Expected:** `422` JSON error.",
+        "description": "Failure case: `safety_impact` must be `none`, `minor`, or `major`.\n\n**Expected:** `422` JSON error.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/breakdowns",
         "body": {
@@ -27,7 +27,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Returns 422 JSON error for invalid impact', function () {",
+              "pm.test('Returns 422 for invalid impact value', function () {",
               "  pm.response.to.have.status(422);",
               "  pm.expect(pm.response.json().error).to.be.a('string');",
               "});"
@@ -37,10 +37,46 @@
       ]
     },
     {
-      "name": "T-01 Priority matrix (POST /api/v1/breakdowns)",
+      "name": "1b. Create Breakdown - Symptom Over 500 Chars (422)",
       "request": {
         "method": "POST",
-        "description": "Raises a breakdown request and creates a `new` work order with auto-calculated `priority` and `due_by`.\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Allowed Values / Convention |\n| :--- | :--- | :--- | :--- |\n| `asset_id` | string | Required | Existing asset ID (e.g. `A-01`, criticality `B`) |\n| `reported_by` | string | Required | Operator ID or name (e.g. `op1`) |\n| `symptom` | string | Required | Fault description, max 500 chars |\n| `safety_impact` | string | Required | `none`, `minor`, `major` |\n| `production_impact` | string | Required | `none`, `partial`, `line_down` |\n| `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` (defaults to asset's first energy type) |\n\n**Responses:** `201 {request_id, wo_id, priority, due_by}` | `422` invalid impact, symptom > 500 chars, or unknown asset.",
+        "description": "Failure case (`F-01`): `symptom` must be 500 characters or fewer.\n\n**Expected:** `422` JSON error.",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/breakdowns",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asset_id\": \"A-01\",\n  \"reported_by\": \"op1\",\n  \"symptom\": \"{{long_symptom}}\",\n  \"safety_impact\": \"none\",\n  \"production_impact\": \"none\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('long_symptom', 'x'.repeat(501));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 422 when symptom exceeds 500 chars', function () {",
+              "  pm.response.to.have.status(422);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Create Breakdown",
+      "request": {
+        "method": "POST",
+        "description": "Raises a breakdown request and creates a `new` work order with auto-calculated `priority` and `due_by` (`T-01`).\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Allowed Values / Convention |\n| :--- | :--- | :--- | :--- |\n| `asset_id` | string | Required | Existing asset ID (e.g. `A-01`, criticality `B`) |\n| `reported_by` | string | Required | Operator ID or name (e.g. `op1`) |\n| `symptom` | string | Required | Fault description, max 500 chars |\n| `safety_impact` | string | Required | `none`, `minor`, `major` |\n| `production_impact` | string | Required | `none`, `partial`, `line_down` |\n| `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` |\n\n**Responses:** `201 {request_id, wo_id, priority, due_by}` | `422` invalid impact or symptom > 500 chars.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/breakdowns",
         "body": {
@@ -54,7 +90,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-01 returns 201 and priority P1', function () {",
+              "pm.test('T-01: returns 201 and priority P1', function () {",
               "  pm.response.to.have.status(201);",
               "  const data = pm.response.json();",
               "  pm.expect(data.priority).to.eql('P1');",
@@ -66,10 +102,10 @@
       ]
     },
     {
-      "name": "List work orders (GET /api/v1/work-orders?status=new&priority=P1)",
+      "name": "2. List / Filter Work Orders",
       "request": {
         "method": "GET",
-        "description": "Lists work orders with optional status and priority filters.\n\n**Query Parameters:**\n| Param | Type | Required | Allowed Values |\n| :--- | :--- | :--- | :--- |\n| `status` | string | Optional | `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed` |\n| `priority` | string | Optional | `P1`, `P2`, `P3`, `P4` |\n\n**Response:** `200 [ work_order ]`",
+        "description": "Lists work orders with optional `status` and `priority` filters.\n\n**Query Parameters:**\n| Param | Type | Required | Allowed Values |\n| :--- | :--- | :--- | :--- |\n| `status` | string | Optional | `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed` |\n| `priority` | string | Optional | `P1`, `P2`, `P3`, `P4` |\n\n**Response:** `200 [ work_order ]`",
         "url": "{{base_url}}/api/v1/work-orders?status=new&priority=P1"
       },
       "event": [
@@ -88,10 +124,10 @@
       ]
     },
     {
-      "name": "T-02 Dispatch (POST /api/v1/work-orders/{{wo_id}}/assign)",
+      "name": "3. Assign Technician",
       "request": {
         "method": "POST",
-        "description": "Assigns a technician to a `new` work order (moves status `new` -> `assigned`).\n\n**Path Parameter:**\n- `wo_id` (UUID, required): Work order ID.\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `tech_id` | string | Optional | Explicit technician ID (e.g. `T-MECH`). Omit (`{}`) for auto-dispatch by skill, same zone, fewest open work orders, and lowest `tech_id`. |\n| `shift` | string | Optional | `A`, `B`, `C`. Filters auto-dispatch to a shift (`P1` falls back to `on_call` technicians). |\n\n**Responses:** `200 {technician_id}` | `409` no qualified technician available or invalid status.",
+        "description": "Assigns a technician to a `new` work order (`new` -> `assigned`, `T-02`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `tech_id` | string | Optional | Explicit technician ID. Send `{}` for auto-dispatch (`R-03`). |\n| `shift` | string | Optional | `A`, `B`, `C`. Filters auto-dispatch to a shift (`P1` falls back to `on_call`). |\n\n**Responses:** `200 {technician_id}` | `409` no qualified technician available.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/assign",
         "body": {
@@ -105,10 +141,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-02 assigns skilled technician', function () {",
+              "pm.test('T-02: assigns skilled technician', function () {",
               "  pm.response.to.have.status(200);",
-              "  const data = pm.response.json();",
-              "  pm.expect(data.technician_id).to.be.a('string').and.not.empty;",
+              "  pm.expect(pm.response.json().technician_id).to.be.a('string').and.not.empty;",
               "});"
             ]
           }
@@ -116,10 +151,10 @@
       ]
     },
     {
-      "name": "T-03 Lock-out required (POST /api/v1/work-orders/{{wo_id}}/start)",
+      "name": "4a. Start Work Order - Missing LOTO [T-03] (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying LOTO enforcement (`R-04`) for energized assets (`electrical`, `mechanical`, `hydraulic`).\n\n**Path Parameter:**\n- `wo_id` (UUID, required): Work order ID in `assigned` status.\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `lock_out_confirmed` | boolean | Required for energy assets | Must be `true` for electrical/mechanical/hydraulic assets |\n| `lock_number` | string | Required for energy assets | Physical lock ID (e.g. `LOTO-01`) |\n\n**Expected:** `422` lock-out required for energy assets.",
+        "description": "Failure case (`T-03` / `R-04`): starting a `mechanical` asset without `lock_out_confirmed: true` and `lock_number` is blocked.\n\n**Expected:** `422` lock-out required for energy assets.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
         "body": {
@@ -133,7 +168,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-03 returns 422 without lock-out', function () {",
+              "pm.test('T-03: returns 422 without lock-out confirmation', function () {",
               "  pm.response.to.have.status(422);",
               "  pm.expect(pm.response.json().error).to.be.a('string');",
               "});"
@@ -143,10 +178,10 @@
       ]
     },
     {
-      "name": "Error: Complete before start (409)",
+      "name": "4b. Complete Work Order - Not In Progress (409)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying state machine (`F-03`): cannot complete a work order unless status is `in_progress`.\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `action_taken` | string | Required | Description of repair performed |\n\n**Expected:** `409` work order is not `in_progress`.",
+        "description": "Failure case (`F-03`): cannot complete a work order while status is still `assigned`.\n\n**Expected:** `409` work order is not `in_progress`.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete",
         "body": {
@@ -170,10 +205,10 @@
       ]
     },
     {
-      "name": "Start work with LOTO (POST /api/v1/work-orders/{{wo_id}}/start)",
+      "name": "4. Start Work Order",
       "request": {
         "method": "POST",
-        "description": "Starts work on an `assigned` work order (`assigned` -> `in_progress`).\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `lock_out_confirmed` | boolean | Required for energy assets (Optional for non-energized) | `true` for electrical/mechanical/hydraulic assets |\n| `lock_number` | string | Required for energy assets (Optional for non-energized) | Lock tag identifier (e.g. `LOTO-01`) |\n\n**Responses:** `200 {status: \"in_progress\"}` | `422` missing LOTO | `409` invalid status.",
+        "description": "Starts work on an `assigned` work order (`assigned` -> `in_progress`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `lock_out_confirmed` | boolean | Required for energy assets (Optional for non-energized) | `true` for `electrical`, `mechanical`, or `hydraulic` assets (`R-04`) |\n| `lock_number` | string | Required for energy assets (Optional for non-energized) | Lock tag ID (e.g. `LOTO-01`) |\n\n**Responses:** `200 {status: \"in_progress\"}` | `422` missing LOTO.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/start",
         "body": {
@@ -187,7 +222,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Starts work with LOTO', function () {",
+              "pm.test('Starts work order with LOTO', function () {",
               "  pm.response.to.have.status(200);",
               "  pm.expect(pm.response.json().status).to.eql('in_progress');",
               "});"
@@ -197,10 +232,10 @@
       ]
     },
     {
-      "name": "Error: Parts qty below 1 (422)",
+      "name": "5a. Issue Parts - Qty Below 1 (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying `qty >= 1` validation on part issuance.\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `part_no` | string | Required | Spare part code (e.g. `BRG-100`) |\n| `qty` | integer | Required | Must be `>= 1` *(0 here -> 422)* |\n| `unit_cost` | number | Required | Decimal `>= 0` (e.g. `50.00`) |\n\n**Expected:** `422` qty must be at least 1.",
+        "description": "Failure case: `qty` must be an integer `>= 1`.\n\n**Expected:** `422` qty must be at least 1.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/parts",
         "body": {
@@ -224,10 +259,10 @@
       ]
     },
     {
-      "name": "T-08 Parts consumption (POST /api/v1/work-orders/{{wo_id}}/parts)",
+      "name": "5. Issue Parts",
       "request": {
         "method": "POST",
-        "description": "Records spare parts issued on a work order, decrements spare stock (if tracked), and returns total parts cost charged.\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `part_no` | string | Required | Spare part code (e.g. `BRG-100`) |\n| `qty` | integer | Required | Whole number `>= 1` |\n| `unit_cost` | number | Required | Non-negative decimal up to 2 decimal places (e.g. `50.00`) |\n\n**Responses:** `201 {part_issue_id, total_cost}` | `422` qty < 1 or invalid unit_cost.",
+        "description": "Records spare parts issued on a work order (`T-08`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `part_no` | string | Required | Spare part code (e.g. `BRG-100`) |\n| `qty` | integer | Required | Whole number `>= 1` |\n| `unit_cost` | number | Required | Non-negative decimal up to 2 decimal places (e.g. `50.00`) |\n\n**Responses:** `201 {part_issue_id, total_cost}` | `422` qty below 1.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/parts",
         "body": {
@@ -241,7 +276,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-08 records part issued and total cost', function () {",
+              "pm.test('T-08: records part issued and total cost', function () {",
               "  pm.response.to.have.status(201);",
               "  const data = pm.response.json();",
               "  pm.expect(data.part_issue_id).to.be.a('number');",
@@ -253,10 +288,10 @@
       ]
     },
     {
-      "name": "Complete work order (POST /api/v1/work-orders/{{wo_id}}/complete)",
+      "name": "6. Complete Work Order",
       "request": {
         "method": "POST",
-        "description": "Marks an `in_progress` work order as finished (`in_progress` -> `completed`).\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `action_taken` | string | Required | Non-empty description of repair performed (carried forward to repair record on close) |\n\n**Responses:** `200 {status: \"completed\"}` | `409` not `in_progress` | `422` missing `action_taken`.",
+        "description": "Marks an `in_progress` work order as finished (`in_progress` -> `completed`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `action_taken` | string | Required | Non-empty description of repair performed |\n\n**Responses:** `200 {status: \"completed\"}` | `409` not `in_progress`.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete",
         "body": {
@@ -280,10 +315,10 @@
       ]
     },
     {
-      "name": "T-04 Close without record (POST /api/v1/work-orders/{{wo_id}}/close)",
+      "name": "7a. Close Work Order - No Repair Record [T-04] (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying `R-05`: a completed work order cannot be closed without a repair record.\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Body:** `{}` (empty — missing required repair record fields).\n\n**Expected:** `422` repair record required.",
+        "description": "Failure case (`T-04` / `R-05`): cannot close a completed work order without a repair record.\n\n**Expected:** `422` repair record required.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
         "body": {
@@ -297,7 +332,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-04 returns 422 without repair record', function () {",
+              "pm.test('T-04: returns 422 without repair record', function () {",
               "  pm.response.to.have.status(422);",
               "  pm.expect(pm.response.json().error).to.be.a('string');",
               "});"
@@ -307,10 +342,10 @@
       ]
     },
     {
-      "name": "Error: Close invalid cause_code (422)",
+      "name": "7b. Close Work Order - Invalid Cause Code (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying `R-05`: `cause_code` must exist in the asset's `cause_codes` list.\n\n**Expected:** `422` cause code not in asset list.",
+        "description": "Failure case (`R-05`): `cause_code` must exist in `asset.cause_codes`.\n\n**Expected:** `422` cause code not in asset list.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
         "body": {
@@ -334,10 +369,10 @@
       ]
     },
     {
-      "name": "Error: Close P1 without root_cause_text (422)",
+      "name": "7c. Close Work Order - Missing Root Cause P1/P2 (422)",
       "request": {
         "method": "POST",
-        "description": "Negative test verifying `F-06`: `root_cause_text` is mandatory when closing `P1` or `P2` work orders (optional for `P3` and `P4`).\n\n**Expected:** `422` root cause required for P1 and P2.",
+        "description": "Failure case (`F-06`): `root_cause_text` is required when closing `P1` or `P2` work orders.\n\n**Expected:** `422` root cause required for P1 and P2.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
         "body": {
@@ -361,10 +396,10 @@
       ]
     },
     {
-      "name": "Close work order with repair record (POST /api/v1/work-orders/{{wo_id}}/close)",
+      "name": "7. Close Work Order",
       "request": {
         "method": "POST",
-        "description": "Closes a `completed` work order (`completed` -> `closed`) and saves an immutable `repair_record`.\n\n**Path Parameter:**\n- `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `cause_code` | string | Required | Must match an entry in `asset.cause_codes` (e.g. `BEARING`) |\n| `downtime_min` | integer | Required | Whole minutes `>= 0` (`R-06`) |\n| `root_cause_text` | string | Required for `P1`/`P2`, Optional for `P3`/`P4` | Root cause analysis description |\n| `action_taken` | string | Optional | Defaults to `action_taken` submitted in `/complete` |\n| `closed_by` | string | Optional | Defaults to assigned `technician_id` |\n\n**Responses:** `200 {status: \"closed\"}` | `422` validation failure | `409` not `completed`.",
+        "description": "Closes a `completed` work order (`completed` -> `closed`) and saves an immutable `repair_record`.\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `cause_code` | string | Required | Must match an entry in `asset.cause_codes` (e.g. `BEARING`) |\n| `downtime_min` | integer | Required | Whole minutes `>= 0` (`R-06`) |\n| `root_cause_text` | string | Required for `P1`/`P2`, Optional for `P3`/`P4` | Root cause analysis |\n| `action_taken` | string | Optional | Defaults to `action_taken` from `6. Complete Work Order` |\n| `closed_by` | string | Optional | Defaults to assigned `technician_id` |\n\n**Responses:** `200 {status: \"closed\"}` | `422` validation failure.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/close",
         "body": {
@@ -378,7 +413,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Closes work order with valid repair record', function () {",
+              "pm.test('Closes work order with repair record', function () {",
               "  pm.response.to.have.status(200);",
               "  pm.expect(pm.response.json().status).to.eql('closed');",
               "});"
@@ -388,10 +423,10 @@
       ]
     },
     {
-      "name": "T-05 MTTR report (GET /api/v1/reports/mttr)",
+      "name": "8. MTTR Report",
       "request": {
         "method": "GET",
-        "description": "Returns Mean Time To Repair (`sum(downtime_min) / count`) across closed work orders.\n\n**Query Parameters:**\n| Param | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `asset_class` | string | Optional | Matches asset `criticality` (`A`/`B`/`C`), `zone` (`Z1`), or `energy_types` (`mechanical`) |\n| `from` | string | Optional | Start date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |\n| `to` | string | Optional | End date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |\n\n**Response:** `200 {mttr_min, count}`",
+        "description": "Returns Mean Time To Repair (`sum(downtime_min) / count`) across closed work orders (`T-05`).\n\n**Query Parameters:**\n| Param | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `asset_class` | string | Optional | Matches asset `criticality` (`A`/`B`/`C`), `zone` (`Z1`), or `energy_types` (`mechanical`) |\n| `from` | string | Optional | Start date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |\n| `to` | string | Optional | End date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |\n\n**Response:** `200 {mttr_min, count}`",
         "url": "{{base_url}}/api/v1/reports/mttr?asset_class=&from=&to="
       },
       "event": [
@@ -400,7 +435,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-05 returns MTTR and count', function () {",
+              "pm.test('T-05: returns MTTR and count', function () {",
               "  pm.response.to.have.status(200);",
               "  const data = pm.response.json();",
               "  pm.expect(data.mttr_min).to.be.a('number');",
@@ -412,10 +447,10 @@
       ]
     },
     {
-      "name": "T-06 Repeat failures (GET /api/v1/reports/repeats?days=30)",
+      "name": "9. Repeat Failure Report",
       "request": {
         "method": "GET",
-        "description": "Lists assets with 2 or more closed work orders sharing the same `cause_code` within the lookback window (`R-07`).\n\n**Query Parameters:**\n| Param | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `days` | integer | Optional | Rolling lookback window in days (defaults to `REPEAT_WINDOW_DAYS`, i.e. `30`) |\n\n**Response:** `200 [{asset_id, cause_code, wo_ids}]`",
+        "description": "Lists assets with 2+ closed work orders sharing the same `cause_code` within the rolling window (`T-06`, `R-07`).\n\n**Query Parameters:**\n| Param | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `days` | integer | Optional | Rolling lookback window in days (default `REPEAT_WINDOW_DAYS=30`) |\n\n**Response:** `200 [{asset_id, cause_code, wo_ids}]`",
         "url": "{{base_url}}/api/v1/reports/repeats?days=30"
       },
       "event": [
@@ -424,10 +459,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-06 returns repeat failures list', function () {",
+              "pm.test('T-06: returns repeat failures list', function () {",
               "  pm.response.to.have.status(200);",
-              "  const data = pm.response.json();",
-              "  pm.expect(data).to.be.an('array');",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
               "});"
             ]
           }

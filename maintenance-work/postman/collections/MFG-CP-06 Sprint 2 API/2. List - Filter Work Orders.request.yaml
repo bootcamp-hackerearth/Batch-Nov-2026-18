@@ -1,7 +1,7 @@
 $kind: http-request
-name: List work orders (GET /api/v1/work-orders?status=new&priority=P1)
+name: 2. List / Filter Work Orders
 description: |-
-  Lists work orders with optional status and priority filters.
+  Lists work orders with optional `status` and `priority` filters.
 
   **Query Parameters:**
   | Param | Type | Required | Allowed Values |
@@ -23,4 +23,4 @@ scripts:
         pm.expect(pm.response.json()).to.be.an('array');
       });
     language: text/javascript
-order: 3000
+order: 4000

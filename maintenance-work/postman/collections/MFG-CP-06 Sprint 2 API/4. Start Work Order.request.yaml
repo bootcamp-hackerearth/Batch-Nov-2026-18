@@ -1,18 +1,16 @@
 $kind: http-request
-name: Start work with LOTO (POST /api/v1/work-orders/{{wo_id}}/start)
 description: |-
   Starts work on an `assigned` work order (`assigned` -> `in_progress`).
 
-  **Path Parameter:**
-  - `wo_id` (UUID, required)
+  **Path Parameter:** `wo_id` (UUID, required)
 
   **Parameters (JSON Body):**
   | Field | Type | Required | Convention / Notes |
   | :--- | :--- | :--- | :--- |
-  | `lock_out_confirmed` | boolean | Required for energy assets (Optional for non-energized) | `true` for electrical/mechanical/hydraulic assets |
-  | `lock_number` | string | Required for energy assets (Optional for non-energized) | Lock tag identifier (e.g. `LOTO-01`) |
+  | `lock_out_confirmed` | boolean | Required for energy assets (Optional for non-energized) | `true` for `electrical`, `mechanical`, or `hydraulic` assets (`R-04`) |
+  | `lock_number` | string | Required for energy assets (Optional for non-energized) | Lock tag ID (e.g. `LOTO-01`) |
 
-  **Responses:** `200 {status: "in_progress"}` | `422` missing LOTO | `409` invalid status.
+  **Responses:** `200 {status: "in_progress"}` | `422` missing LOTO.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/start"
 method: POST
 headers:
@@ -27,9 +25,9 @@ body:
 scripts:
   - type: afterResponse
     code: |-
-      pm.test('Starts work with LOTO', function () {
+      pm.test('Starts work order with LOTO', function () {
         pm.response.to.have.status(200);
         pm.expect(pm.response.json().status).to.eql('in_progress');
       });
     language: text/javascript
-order: 7000
+order: 8000

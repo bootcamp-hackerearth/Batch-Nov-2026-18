@@ -1,7 +1,6 @@
 $kind: http-request
-name: T-05 MTTR report (GET /api/v1/reports/mttr)
 description: |-
-  Returns Mean Time To Repair (`sum(downtime_min) / count`) across closed work orders.
+  Returns Mean Time To Repair (`sum(downtime_min) / count`) across closed work orders (`T-05`).
 
   **Query Parameters:**
   | Param | Type | Required | Convention / Notes |
@@ -20,11 +19,11 @@ queryParams:
 scripts:
   - type: afterResponse
     code: |-
-      pm.test('T-05 returns MTTR and count', function () {
+      pm.test('T-05: returns MTTR and count', function () {
         pm.response.to.have.status(200);
         const data = pm.response.json();
         pm.expect(data.mttr_min).to.be.a('number');
         pm.expect(data.count).to.be.a('number');
       });
     language: text/javascript
-order: 15000
+order: 16000

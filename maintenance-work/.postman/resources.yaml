@@ -6,7 +6,7 @@ workspace:
 
 cloudResources:
   collections:
-    ../postman/collections/MFG-CP-06 Maintenance Work API: 180fbb51-a534-46b0-8ed0-23498a1be0f1
+    ../postman/collections/MFG-CP-06 Sprint 2 API: 382cf60e-cc8c-45c8-9ab8-59564699c7ac
 
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:

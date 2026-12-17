@@ -1,0 +1,23 @@
+$kind: http-request
+description: |-
+  Lists assets with 2+ closed work orders sharing the same `cause_code` within the rolling window (`T-06`, `R-07`).
+
+  **Query Parameters:**
+  | Param | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `days` | integer | Optional | Rolling lookback window in days (default `REPEAT_WINDOW_DAYS=30`) |
+
+  **Response:** `200 [{asset_id, cause_code, wo_ids}]`
+url: "{{base_url}}/api/v1/reports/repeats?days=30"
+method: GET
+queryParams:
+  days: "30"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('T-06: returns repeat failures list', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json()).to.be.an('array');
+      });
+    language: text/javascript
+order: 17000

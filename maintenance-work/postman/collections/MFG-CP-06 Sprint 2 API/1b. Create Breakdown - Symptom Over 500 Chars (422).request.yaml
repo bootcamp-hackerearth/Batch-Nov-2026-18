@@ -1,0 +1,31 @@
+$kind: http-request
+description: |-
+  Failure case (`F-01`): `symptom` must be 500 characters or fewer.
+
+  **Expected:** `422` JSON error.
+url: "{{base_url}}/api/v1/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "asset_id": "A-01",
+      "reported_by": "op1",
+      "symptom": "{{long_symptom}}",
+      "safety_impact": "none",
+      "production_impact": "none"
+    }
+scripts:
+  - type: beforeRequest
+    code: pm.variables.set('long_symptom', 'x'.repeat(501));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Returns 422 when symptom exceeds 500 chars', function () {
+        pm.response.to.have.status(422);
+        pm.expect(pm.response.json().error).to.be.a('string');
+      });
+    language: text/javascript
+order: 2000
