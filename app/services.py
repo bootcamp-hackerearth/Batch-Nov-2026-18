@@ -203,6 +203,7 @@ def assign_technician_service(
     raise ServiceError(f"Cannot assign from status '{wo.status}'", 422)
 
   asset = db.session.get(Asset, wo.asset_id)
+  req = db.session.get(BreakdownRequest, wo.request_id)
   payload = payload or {}
 
   if payload.get("tech_id"):
@@ -223,7 +224,7 @@ def assign_technician_service(
         and wo.skill_required in (t.skills or [])
         and t.shift == shift
     ]
-    if not candidates and wo.priority == "P1":
+    if not candidates and req and req.priority == "P1":
       candidates = [
           t
           for t in Technician.query.all()

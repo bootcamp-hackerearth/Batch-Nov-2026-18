@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/work-orders/{{wo_id}}/start"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "lock_out_confirmed": false
+    }
+order: 5000

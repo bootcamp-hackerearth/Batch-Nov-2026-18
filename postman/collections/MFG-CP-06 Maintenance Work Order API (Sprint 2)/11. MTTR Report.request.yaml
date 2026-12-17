@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{base_url}}/reports/mttr"
+method: GET
+order: 11000
