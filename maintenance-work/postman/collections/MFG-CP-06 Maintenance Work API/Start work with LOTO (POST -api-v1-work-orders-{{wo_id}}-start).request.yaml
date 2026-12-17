@@ -1,5 +1,18 @@
 $kind: http-request
 name: Start work with LOTO (POST /api/v1/work-orders/{{wo_id}}/start)
+description: |-
+  Starts work on an `assigned` work order (`assigned` -> `in_progress`).
+
+  **Path Parameter:**
+  - `wo_id` (UUID, required)
+
+  **Parameters (JSON Body):**
+  | Field | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `lock_out_confirmed` | boolean | Required for energy assets (Optional for non-energized) | `true` for electrical/mechanical/hydraulic assets |
+  | `lock_number` | string | Required for energy assets (Optional for non-energized) | Lock tag identifier (e.g. `LOTO-01`) |
+
+  **Responses:** `200 {status: "in_progress"}` | `422` missing LOTO | `409` invalid status.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/start"
 method: POST
 headers:

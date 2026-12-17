@@ -1,5 +1,15 @@
 $kind: http-request
 name: List work orders (GET /api/v1/work-orders?status=new&priority=P1)
+description: |-
+  Lists work orders with optional status and priority filters.
+
+  **Query Parameters:**
+  | Param | Type | Required | Allowed Values |
+  | :--- | :--- | :--- | :--- |
+  | `status` | string | Optional | `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed` |
+  | `priority` | string | Optional | `P1`, `P2`, `P3`, `P4` |
+
+  **Response:** `200 [ work_order ]`
 url: "{{base_url}}/api/v1/work-orders?status=new&priority=P1"
 method: GET
 queryParams:

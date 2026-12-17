@@ -1,5 +1,19 @@
 $kind: http-request
 name: "Error: Breakdown invalid impact (422)"
+description: |-
+  Negative test for `POST /api/v1/breakdowns`.
+
+  **Parameters (JSON Body):**
+  | Field | Type | Required | Allowed Values / Convention |
+  | :--- | :--- | :--- | :--- |
+  | `asset_id` | string | Required | Existing asset ID (e.g. `A-01`) |
+  | `reported_by` | string | Required | Reporter ID/name (e.g. `op1`) |
+  | `symptom` | string | Required | Non-empty text, max 500 chars |
+  | `safety_impact` | string | Required | `none`, `minor`, `major` *(invalid here -> 422)* |
+  | `production_impact` | string | Required | `none`, `partial`, `line_down` |
+  | `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` |
+
+  **Expected:** `422` JSON error.
 url: "{{base_url}}/api/v1/breakdowns"
 method: POST
 headers:

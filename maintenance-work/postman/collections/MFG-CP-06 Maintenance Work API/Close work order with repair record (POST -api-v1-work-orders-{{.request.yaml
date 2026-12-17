@@ -1,5 +1,21 @@
 $kind: http-request
 name: Close work order with repair record (POST /api/v1/work-orders/{{wo_id}}/close)
+description: |-
+  Closes a `completed` work order (`completed` -> `closed`) and saves an immutable `repair_record`.
+
+  **Path Parameter:**
+  - `wo_id` (UUID, required)
+
+  **Parameters (JSON Body):**
+  | Field | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `cause_code` | string | Required | Must match an entry in `asset.cause_codes` (e.g. `BEARING`) |
+  | `downtime_min` | integer | Required | Whole minutes `>= 0` (`R-06`) |
+  | `root_cause_text` | string | Required for `P1`/`P2`, Optional for `P3`/`P4` | Root cause analysis description |
+  | `action_taken` | string | Optional | Defaults to `action_taken` submitted in `/complete` |
+  | `closed_by` | string | Optional | Defaults to assigned `technician_id` |
+
+  **Responses:** `200 {status: "closed"}` | `422` validation failure | `409` not `completed`.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/close"
 method: POST
 headers:

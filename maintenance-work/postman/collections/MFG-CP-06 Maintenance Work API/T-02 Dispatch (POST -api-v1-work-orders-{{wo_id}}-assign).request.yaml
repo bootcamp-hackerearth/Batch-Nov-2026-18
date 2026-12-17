@@ -1,5 +1,18 @@
 $kind: http-request
 name: T-02 Dispatch (POST /api/v1/work-orders/{{wo_id}}/assign)
+description: |-
+  Assigns a technician to a `new` work order (moves status `new` -> `assigned`).
+
+  **Path Parameter:**
+  - `wo_id` (UUID, required): Work order ID.
+
+  **Parameters (JSON Body):**
+  | Field | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `tech_id` | string | Optional | Explicit technician ID (e.g. `T-MECH`). Omit (`{}`) for auto-dispatch by skill, same zone, fewest open work orders, and lowest `tech_id`. |
+  | `shift` | string | Optional | `A`, `B`, `C`. Filters auto-dispatch to a shift (`P1` falls back to `on_call` technicians). |
+
+  **Responses:** `200 {technician_id}` | `409` no qualified technician available or invalid status.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/assign"
 method: POST
 headers:

@@ -1,5 +1,19 @@
 $kind: http-request
 name: T-01 Priority matrix (POST /api/v1/breakdowns)
+description: |-
+  Raises a breakdown request and creates a `new` work order with auto-calculated `priority` and `due_by`.
+
+  **Parameters (JSON Body):**
+  | Field | Type | Required | Allowed Values / Convention |
+  | :--- | :--- | :--- | :--- |
+  | `asset_id` | string | Required | Existing asset ID (e.g. `A-01`, criticality `B`) |
+  | `reported_by` | string | Required | Operator ID or name (e.g. `op1`) |
+  | `symptom` | string | Required | Fault description, max 500 chars |
+  | `safety_impact` | string | Required | `none`, `minor`, `major` |
+  | `production_impact` | string | Required | `none`, `partial`, `line_down` |
+  | `skill_required` | string | Optional | `electrical`, `mechanical`, `hydraulic`, `instrumentation` (defaults to asset's first energy type) |
+
+  **Responses:** `201 {request_id, wo_id, priority, due_by}` | `422` invalid impact, symptom > 500 chars, or unknown asset.
 url: "{{base_url}}/api/v1/breakdowns"
 method: POST
 headers:

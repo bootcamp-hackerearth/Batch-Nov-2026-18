@@ -1,5 +1,14 @@
 $kind: http-request
 name: T-04 Close without record (POST /api/v1/work-orders/{{wo_id}}/close)
+description: |-
+  Negative test verifying `R-05`: a completed work order cannot be closed without a repair record.
+
+  **Path Parameter:**
+  - `wo_id` (UUID, required)
+
+  **Body:** `{}` (empty — missing required repair record fields).
+
+  **Expected:** `422` repair record required.
 url: "{{base_url}}/api/v1/work-orders/{{wo_id}}/close"
 method: POST
 headers:

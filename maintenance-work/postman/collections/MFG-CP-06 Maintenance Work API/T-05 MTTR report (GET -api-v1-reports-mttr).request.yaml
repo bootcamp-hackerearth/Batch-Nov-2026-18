@@ -1,5 +1,16 @@
 $kind: http-request
 name: T-05 MTTR report (GET /api/v1/reports/mttr)
+description: |-
+  Returns Mean Time To Repair (`sum(downtime_min) / count`) across closed work orders.
+
+  **Query Parameters:**
+  | Param | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `asset_class` | string | Optional | Matches asset `criticality` (`A`/`B`/`C`), `zone` (`Z1`), or `energy_types` (`mechanical`) |
+  | `from` | string | Optional | Start date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |
+  | `to` | string | Optional | End date/time in ISO-8601 (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SS`) |
+
+  **Response:** `200 {mttr_min, count}`
 url: "{{base_url}}/api/v1/reports/mttr?asset_class=&from=&to="
 method: GET
 queryParams:

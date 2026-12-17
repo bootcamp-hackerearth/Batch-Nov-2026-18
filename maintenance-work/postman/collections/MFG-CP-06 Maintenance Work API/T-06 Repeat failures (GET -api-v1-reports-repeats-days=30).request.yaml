@@ -1,5 +1,14 @@
 $kind: http-request
 name: T-06 Repeat failures (GET /api/v1/reports/repeats?days=30)
+description: |-
+  Lists assets with 2 or more closed work orders sharing the same `cause_code` within the lookback window (`R-07`).
+
+  **Query Parameters:**
+  | Param | Type | Required | Convention / Notes |
+  | :--- | :--- | :--- | :--- |
+  | `days` | integer | Optional | Rolling lookback window in days (defaults to `REPEAT_WINDOW_DAYS`, i.e. `30`) |
+
+  **Response:** `200 [{asset_id, cause_code, wo_ids}]`
 url: "{{base_url}}/api/v1/reports/repeats?days=30"
 method: GET
 queryParams:

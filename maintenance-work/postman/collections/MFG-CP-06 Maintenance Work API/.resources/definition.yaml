@@ -1,5 +1,22 @@
 $kind: collection
-description: ""
+description: |-
+  Breakdown & Corrective Work Order Management REST API (`/api/v1`).
+
+  ### Collection Variables
+  - `base_url`: API base URL (default `http://127.0.0.1:5000`)
+  - `wo_id`: Work order UUID (auto-saved by T-01)
+
+  ### Naming Conventions & Strict Allowed Values
+  - `criticality`: `A`, `B`, `C`
+  - `energy_types`: JSON array of `electrical`, `mechanical`, `hydraulic` (empty `[]` for non-energized)
+  - `skills` / `skill_required`: `electrical`, `mechanical`, `hydraulic`, `instrumentation`
+  - `shift`: `A`, `B`, `C`
+  - `safety_impact`: `none`, `minor`, `major`
+  - `production_impact`: `none`, `partial`, `line_down`
+  - `priority` (auto-calculated): `P1` (30m), `P2` (2h), `P3` (8h), `P4` (3 workdays)
+  - `status`: `new`, `assigned`, `in_progress`, `waiting_parts`, `completed`, `closed`
+  - `cause_code`: must exist in the asset's `cause_codes` list (e.g. `BEARING`, `BELT`)
+  - `asset_id` / `tech_id` / `zone` / `part_no` / `lock_number`: free-form strings (e.g. `A-01`, `T-MECH`, `Z1`, `BRG-100`, `LOTO-01`)
 variables:
   base_url: http://127.0.0.1:5000
   wo_id: ""
