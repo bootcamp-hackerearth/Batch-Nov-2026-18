@@ -8,6 +8,817 @@
   },
   "item": [
     {
+      "name": "Negative test Cases",
+      "item": [
+        {
+          "name": "FAIL - Breakdown - Missing Required Field",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"asset_id\": \"AST001\",\r\n  \"reported_by\": \"Giri\",\r\n  \"safety_impact\": \"minor\",\r\n  \"production_impact\": \"partial\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/breakdowns",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Breakdown - Invalid Safety Impact",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"asset_id\": \"AST001\",\r\n  \"reported_by\": \"Giri\",\r\n  \"symptom\": \"Abnormal vibration\",\r\n  \"safety_impact\": \"high\",\r\n  \"production_impact\": \"partial\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/breakdowns",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Breakdown - Invalid Production Impact",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"asset_id\": \"AST001\",\r\n  \"reported_by\": \"Giri\",\r\n  \"symptom\": \"Abnormal vibration\",\r\n  \"safety_impact\": \"minor\",\r\n  \"production_impact\": \"full\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/breakdowns",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Work Orders - Invalid Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders?status=invalid",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "invalid"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Work Orders - Invalid Priority",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders?priority=P5",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": "P5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Work Orders - Invalid Status and Priority",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders?status=invalid&priority=P5",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "invalid"
+                },
+                {
+                  "key": "priority",
+                  "value": "P5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Work Orders - Empty Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders?status=",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Work Orders - Empty Priority",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders?priority=",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "priority",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Assign Technician - Missing Shift",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/8998a252-b0eb-4528-9730-f97a87ce7852/assign",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "8998a252-b0eb-4528-9730-f97a87ce7852",
+                "assign"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Assign Technician - Invalid Shift",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"current_shift\": \"D\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/8998a252-b0eb-4528-9730-f97a87ce7852/assign",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "8998a252-b0eb-4528-9730-f97a87ce7852",
+                "assign"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Assign Technician - Invalid Work Order ID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"current_shift\": \"A\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/INVALID-ID/assign",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "INVALID-ID",
+                "assign"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Assign Technician - Empty Shift",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"current_shift\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/8998a252-b0eb-4528-9730-f97a87ce7852/assign",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "8998a252-b0eb-4528-9730-f97a87ce7852",
+                "assign"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Start Work Order - Missing Lockout Confirmation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"lock_number\": \"LOTO-001\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/start",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "start"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Start Work Order - Missing Lock Number",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"lock_out_confirmed\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/start",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "start"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Start Work Order - Invalid Lockout Confirmation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"lock_out_confirmed\": \"yes\",\r\n  \"lock_number\": \"LOTO-001\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/start",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "start"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Record Part Issue - Missing Required Field",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"part_no\": \"PART001\",\r\n  \"qty\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/parts",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "parts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Record Part Issue - Invalid Quantity",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"part_no\": \"PART001\",\r\n  \"qty\": 0,\r\n  \"unit_cost\": 500\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/parts",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "parts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Complete Work Order - Missing Action",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/94e8d736-dba3-44b2-94a8-ea5c74b9d46f/complete",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "94e8d736-dba3-44b2-94a8-ea5c74b9d46f",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Close Work Order - Missing Required Field",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"cause_code\": \"MOTOR_FAILURE\",\r\n  \"downtime_min\": 60\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/dbf9585a-9a96-4536-abe1-24658b8a94cb/close",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "dbf9585a-9a96-4536-abe1-24658b8a94cb",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Close Work Order - Negative Downtime",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"cause_code\": \"MOTOR_FAILURE\",\r\n  \"downtime_min\": -10,\r\n  \"root_cause_text\": \"Faulty motor component\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/work-orders/dbf9585a-9a96-4536-abe1-24658b8a94cb/close",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "dbf9585a-9a96-4536-abe1-24658b8a94cb",
+                "close"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - MTTR Report - Invalid Asset Class",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/reports/mttr?asset_class=Z",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "mttr"
+              ],
+              "query": [
+                {
+                  "key": "asset_class",
+                  "value": "Z"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - MTTR Report - Invalid Date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/reports/mttr?from=invalid-date",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "mttr"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "invalid-date"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Repeat Failures - Invalid Days",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/reports/repeats?days=abc",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "repeats"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "abc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "FAIL - Repeat Failures - Zero Days",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://127.0.0.1:5000/api/v1/reports/repeats?days=0",
+              "protocol": "http",
+              "host": [
+                "127",
+                "0",
+                "0",
+                "1"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "repeats"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "01 - Raise Breakdown",
       "request": {
         "method": "POST",
@@ -36,7 +847,8 @@
             "v1",
             "breakdowns"
           ]
-        }
+        },
+        "description": "## Raise Breakdown\n\nReports a new equipment breakdown for an asset. The API creates a breakdown request and a linked work order, assigns a priority from the reported impact, and sets a due-by time.\n\n**Endpoint:** `POST /api/v1/breakdowns`\n\n### Request body (JSON)\n\n| Field | Type | Description |\n| --- | --- | --- |\n| `asset_id` | string | ID of the asset that broke down (e.g. `AST001`). |\n| `reported_by` | string | Name of the person reporting the breakdown. |\n| `symptom` | string | Description of the observed problem. |\n| `safety_impact` | string | Safety impact of the failure (e.g. `minor`). |\n| `production_impact` | string | Production impact (e.g. `partial`, `none`). |\n\n### Example response (201 Created)\n\n``` json\n{\n  \"due_by\": \"2026-12-17T06:15:37.483808+00:00\",\n  \"priority\": \"P2\",\n  \"request_id\": \"24d0f517-68a8-4f66-bd33-09d129d13f69\",\n  \"wo_id\": \"8998a252-b0eb-4528-9730-f97a87ce7852\"\n}\n\n ```\n\n| Field | Description |\n| --- | --- |\n| `request_id` | ID of the breakdown request. |\n| `wo_id` | ID of the work order created; use it in later requests (assign, start, complete, close). |\n| `priority` | Priority calculated from the impacts (e.g. `P2`). |\n| `due_by` | Timestamp by which the work should be addressed. |"
       },
       "response": []
     },
@@ -46,7 +858,20 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": ""
+          "raw": "http://127.0.0.1:5000/api/v1/work-orders",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "v1",
+            "work-orders"
+          ]
         }
       },
       "response": []
