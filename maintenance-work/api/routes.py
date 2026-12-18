@@ -310,6 +310,7 @@ def complete_work_order(wo_id):
     finally:
         db.close()
 
+
 @api.route("/work-orders/<wo_id>/close", methods=["POST"])
 def close_work_order(wo_id):
     data = request.get_json(silent=True)
@@ -320,7 +321,7 @@ def close_work_order(wo_id):
     required_fields = ["cause_code", "downtime_min"]
 
     if any(field not in data for field in required_fields):
-        return jsonify({"error": "cause_code and downtime_min are required"}), 400
+        return jsonify({"error": "cause_code and downtime_min are required"}), 422
 
     if not isinstance(data["cause_code"], str) or not data["cause_code"].strip():
         return jsonify({"error": "cause_code must be a non-empty string"}), 422
@@ -356,13 +357,17 @@ def close_work_order(wo_id):
     except ValueError as error:
         message = str(error)
 
-        if message in ["Invalid cause code", "Root cause is required for P1 and P2"]:
+        if message in [
+            "Invalid cause code",
+            "Root cause is required for P1 and P2"
+        ]:
             return jsonify({"error": message}), 422
 
         return jsonify({"error": message}), 409
 
     finally:
         db.close()
+
 
 @api.route("/reports/mttr", methods=["GET"])
 def mttr_report():
