@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from models import Asset, WorkOrder
+from workorders.lockout import validate_lockout
 
 
 def start_work(
@@ -20,11 +21,8 @@ def start_work(
 
     asset = db.get(Asset, work_order.asset_id)
 
-    # Energy assets require lock-out confirmation.
-    if asset.energy_types:
-        if not lock_out_confirmed or not lock_number:
-            raise ValueError("Lock-out confirmation and lock number are required")
-
+    validate_lockout(asset, lock_out_confirmed, lock_number)
+    
     work_order.lock_out_confirmed = lock_out_confirmed
     work_order.lock_number = lock_number
     work_order.status = "in_progress"

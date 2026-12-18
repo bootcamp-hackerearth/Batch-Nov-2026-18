@@ -1,7 +1,7 @@
 
 from sqlalchemy import select, func
 
-from models import Asset, Technician, WorkOrder
+from models import Asset, BreakdownRequest, Technician, WorkOrder
 
 
 OPEN_STATUSES = [
@@ -20,28 +20,38 @@ def assign_technician(db, wo_id, current_shift):
 
     asset = db.get(Asset, work_order.asset_id)
 
-    candidates = db.execute(
+    technicians = db.execute(
         select(Technician).where(
-            Technician.skills.contains([work_order.skill_required]),
             Technician.shift == current_shift
         )
     ).scalars().all()
 
+
+    candidates = [
+        technician
+        for technician in technicians
+        if work_order.skill_required in technician.skills
+    ]
+
+
     if not candidates and work_order.status == "new":
         request = db.get(
-            __import__("models").BreakdownRequest,
+            BreakdownRequest,
             work_order.request_id
         )
 
         if request and request.priority == "P1":
-            candidates = db.execute(
+            on_call_technicians = db.execute(
                 select(Technician).where(
-                    Technician.skills.contains(
-                        [work_order.skill_required]
-                    ),
                     Technician.on_call.is_(True)
                 )
             ).scalars().all()
+
+            candidates = [
+                technician
+                for technician in on_call_technicians
+                if work_order.skill_required in technician.skills
+            ]
 
     if not candidates:
         return None
@@ -62,7 +72,11 @@ def assign_technician(db, wo_id, current_shift):
             technician.tech_id
         )
 
-    selected = min(candidates, key=technician_load)
+ 
+    selected = min(
+        candidates,
+        key=technician_load
+    )
 
     work_order.technician_id = selected.tech_id
     work_order.status = "assigned"
