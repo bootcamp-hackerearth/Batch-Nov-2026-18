@@ -1,5 +1,6 @@
 """Breakdown intake route (POST /api/v1/breakdowns)."""
 
+import logging
 from typing import Any
 
 from flask import Blueprint, current_app, jsonify, request
@@ -9,6 +10,7 @@ from db_models import AssetModel, BreakdownRequestModel, WorkOrderModel
 from errors import ValidationError
 from intake.request import create_breakdown_request
 
+log = logging.getLogger(__name__)
 breakdowns_bp = Blueprint('breakdowns', __name__)
 
 
@@ -50,6 +52,8 @@ def create_breakdown() -> ResponseReturnValue:
         )
         db.add_all([db_req, db_wo])
         db.commit()
+        if db_wo.priority == 'P1':
+            log.warning('Supervisor notified: critical P1 work order %s logged for asset %s', db_wo.wo_id, db_wo.asset_id)
         return jsonify({
             'request_id': db_req.request_id,
             'wo_id': db_wo.wo_id,

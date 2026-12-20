@@ -55,5 +55,3 @@ def check_p1_sla(work_orders, now, notify_remote=False):
                 alerts.append({'wo_id': wo.wo_id, 'level': 'initial', 'message': msg})
 
     return alerts
-
-# End of sla/monitor.py: Returns dict with breached and at_risk WorkOrder lists from check_p1_sla().

@@ -1,9 +1,12 @@
-# reports/repeats.py: Detects repeat failures on the same asset within a configurable day window.
-# Counts breakdowns per asset and returns those meeting or exceeding the threshold.
+# reports/repeats.py: Detects repeat failures within window_days and asset-level correlated queries.
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy import exists, func, select
+from sqlalchemy.orm import Session, aliased
 
 from config import REPEAT_WINDOW_DAYS
+from db_models import AssetModel, BreakdownRequestModel, WorkOrderModel
 
 
 def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_DAYS):
@@ -46,4 +49,39 @@ def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_
 
     return repeats
 
-# End of reports/repeats.py: Returns dict of {asset_id: count} from find_repeat_failures().
+
+def query_latest_work_orders(db: Session) -> list[dict[str, str]]:
+    """Return each asset's latest work order using a correlated MAX(created_at) subquery."""
+    req_sub = aliased(BreakdownRequestModel)
+    latest_ts = (
+        select(func.max(req_sub.created_at))
+        .where(req_sub.asset_id == AssetModel.asset_id)
+        .correlate(AssetModel)
+        .scalar_subquery()
+    )
+    stmt = (
+        select(AssetModel.asset_id, WorkOrderModel.wo_id, WorkOrderModel.status, BreakdownRequestModel.created_at)
+        .join(BreakdownRequestModel, BreakdownRequestModel.asset_id == AssetModel.asset_id)
+        .join(WorkOrderModel, WorkOrderModel.request_id == BreakdownRequestModel.request_id)
+        .where(BreakdownRequestModel.created_at == latest_ts)
+    )
+    return [
+        {'asset_id': asset_id, 'wo_id': wo_id, 'status': status, 'created_at': created_at.isoformat()}
+        for asset_id, wo_id, status, created_at in db.execute(stmt).all()
+    ]
+
+
+def query_overdue_assets(db: Session, now: datetime | None = None) -> list[dict[str, str]]:
+    """Return assets with unclosed overdue work orders using a correlated EXISTS subquery."""
+    ref_time = now or datetime.now(timezone.utc)
+    overdue_wo = (
+        select(WorkOrderModel.wo_id)
+        .where(
+            WorkOrderModel.asset_id == AssetModel.asset_id,
+            WorkOrderModel.status.notin_(['completed', 'closed']),
+            WorkOrderModel.due_by < ref_time,
+        )
+        .correlate(AssetModel)
+    )
+    assets = db.scalars(select(AssetModel).where(exists(overdue_wo))).all()
+    return [{'asset_id': a.asset_id, 'zone': a.zone, 'criticality': a.criticality} for a in assets]

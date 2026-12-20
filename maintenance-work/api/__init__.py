@@ -3,11 +3,12 @@
 from pathlib import Path
 import sys
 
-from flask import Flask
+from flask import Flask, jsonify
 from flask.typing import ResponseReturnValue
 from flask_cors import CORS  # type: ignore[import-untyped]
 from flask_migrate import Migrate  # type: ignore[import-untyped]
 from flask_sqlalchemy import SQLAlchemy
+from werkzeug.exceptions import HTTPException
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -45,6 +46,14 @@ def create_app(database_url: str | None = None) -> Flask:
     app.register_blueprint(breakdowns_bp, url_prefix='/api/v1/breakdowns')
     app.register_blueprint(work_orders_bp, url_prefix='/api/v1/work-orders')
     app.register_blueprint(reports_bp, url_prefix='/api/v1/reports')
+
+    @app.errorhandler(HTTPException)
+    def handle_http_error(err: HTTPException) -> ResponseReturnValue:
+        return jsonify({'error': err.description}), err.code or 500
+
+    @app.errorhandler(Exception)
+    def handle_unexpected_error(_err: Exception) -> ResponseReturnValue:
+        return jsonify({'error': 'internal server error'}), 500
 
     @app.route('/', methods=['GET'])
     def index() -> ResponseReturnValue:

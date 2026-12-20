@@ -308,3 +308,26 @@ def test_cors_header_on_api_routes(client):
     assert res.status_code == 200
     assert res.headers.get('Access-Control-Allow-Origin') == 'http://localhost:5001'
 
+
+def test_json_error_handlers_and_correlated_queries(app, client):
+    from reports.repeats import query_latest_work_orders, query_overdue_assets
+
+    r404 = client.get('/api/v1/unknown-endpoint')
+    assert r404.status_code == 404 and 'error' in r404.get_json()
+
+    r405 = client.delete('/api/v1/breakdowns')
+    assert r405.status_code == 405 and 'error' in r405.get_json()
+
+    res = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Pump leak',
+        'safety_impact': 'major', 'production_impact': 'none',
+    })
+    assert res.status_code == 201
+
+    Session = app.extensions['session_factory']
+    with Session() as db:
+        latest = query_latest_work_orders(db)
+        overdue = query_overdue_assets(db, now=datetime.now(timezone.utc) + timedelta(hours=1))
+        assert len(latest) == 1 and latest[0]['asset_id'] == 'AST-1'
+        assert overdue == [{'asset_id': 'AST-1', 'zone': 'Zone-A', 'criticality': 'B'}]
+
