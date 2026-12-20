@@ -93,6 +93,9 @@ def dispatch_technician(
 ):
     """Select the most suitable technician."""
 
+    skill_required = skill_required.strip().lower()
+    current_shift = current_shift.strip().upper()
+
     candidates = []
 
     # Find technicians with required skill and current shift.

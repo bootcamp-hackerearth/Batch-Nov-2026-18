@@ -14,7 +14,7 @@ ASSET_TYPES = [
 def seed_assets():
     with SessionLocal() as session:
         for number in range(1, 41):
-            asset_id = f"AST-{number:03d}"
+            asset_id = f"ASSET{number:03d}"
             if session.get(Asset, asset_id):
                 continue
             zone_number = ((number - 1) % 3) + 1

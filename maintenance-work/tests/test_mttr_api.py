@@ -12,6 +12,7 @@ def test_mttr_calculation():
         60,
         3
     )
+    session.query.return_value.join.return_value.filter.return_value.all.return_value = []
 
     with patch("api.routes.SessionLocal") as mock_session:
         mock_session.return_value.__enter__.return_value = session
@@ -21,5 +22,6 @@ def test_mttr_calculation():
     assert response.status_code == 200
     assert response.get_json() == {
         "mttr_min": 60,
-        "count": 3
+        "count": 3,
+        "wo_details": []
     }

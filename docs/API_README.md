@@ -39,7 +39,8 @@ Contains the Flask application and database integration.
 | seed_assets.py | Inserts sample asset records. |
 | seed_technicians.py | Inserts sample technician records. |
 | seed_spare_stock.py | Inserts sample spare stock records. |
-| seed_all.py | Runs all three seed scripts. |
+| seed_breakdowns.py | Inserts 300 historical breakdown records. |
+| seed_all.py | Runs all four seed scripts. |
 
 ### intake/
 
@@ -121,6 +122,7 @@ Base URL:
 | POST | /work-orders/{wo_id}/close | Closes a work order. |
 | GET | /reports/mttr | Generates an MTTR report. |
 | GET | /reports/repeats | Identifies repeated equipment failures. |
+| GET | /sla/notifications | Retrieves active SLA notifications. |
 
 ## 7. Configuration
 
@@ -188,15 +190,20 @@ Keep the terminal running while testing API requests.
 
 ## 10. Sample Data
 
-The project seeds 40 assets across 3 zones, 12 technicians and 10 spare stock items. Asset criticality is mixed across every zone, and cause codes vary by equipment type.
+The project seeds:
+
+- 40 assets across 3 zones.
+- 12 technicians.
+- 10 spare stock items.
+- 300 historical breakdown records.
+
+The breakdown seeder uses random seed 42 to generate consistent sample data. Seed scripts skip records that already exist.
 
 Run:
 
 ```powershell
 python -m api.seed_all
 ```
-
-These scripts skip records that already exist.
 
 ## 11. Database Migrations
 
@@ -268,8 +275,9 @@ Sprint 2 provides:
 - Lockout validation.
 - Spare-part consumption.
 - Repair closure.
-- SLA monitoring.
+- SLA monitoring and notifications.
 - MTTR and repeat-failure reports.
+- Historical breakdown sample data seeding.
 - Database migration management.
 - Automated tests.
 - Postman API collection.

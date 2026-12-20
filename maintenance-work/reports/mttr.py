@@ -75,7 +75,7 @@ class MTTRReport(MaintenanceReport):
                 if asset is None:
                     continue
 
-                if asset.criticality.upper() != self._asset_class.upper():
+                if asset.asset_class.upper() != self._asset_class.upper():
                     continue
 
             closed_date = work_order.closed_at.date()

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from config import REPEAT_WINDOW_DAYS
@@ -63,7 +63,7 @@ class RepeatFailureReport(MaintenanceReport):
                 for j in range(i + 1, len(records)):
                     difference = records[j][1] - records[i][1]
 
-                    if difference.days <= self._window_days:
+                    if difference <= timedelta(days=self._window_days):
                         repeated_work_orders.add(records[i][0])
                         repeated_work_orders.add(records[j][0])
 

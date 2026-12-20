@@ -200,9 +200,9 @@ def make_repair(**changes):
 
 def create_mttr_test_data():
     assets = [
-        SimpleNamespace(asset_id="A001", criticality="A"),
-        SimpleNamespace(asset_id="A002", criticality="B"),
-        SimpleNamespace(asset_id="A003", criticality="C"),
+        SimpleNamespace(asset_id="A001", asset_class="Motor", criticality="A"),
+        SimpleNamespace(asset_id="A002", asset_class="Pump", criticality="B"),
+        SimpleNamespace(asset_id="A003", asset_class="Conveyor", criticality="C"),
     ]
 
     work_orders = [
@@ -261,7 +261,7 @@ def test_valid_repair_record():
         work_orders,
         repairs,
         assets,
-        asset_class="A",
+        asset_class="Motor",
     )
 
     assert result == {
@@ -344,3 +344,190 @@ def test_repeat_failure_within_30_days():
         SimpleNamespace(priority="P3"),
         now,
     ) is None
+
+
+def test_repeat_failure_outside_30_days():
+    orders = [
+        SimpleNamespace(
+            wo_id="WO1",
+            request_id="REQ1",
+            asset_id="AST1",
+            status="closed",
+        ),
+        SimpleNamespace(
+            wo_id="WO2",
+            request_id="REQ2",
+            asset_id="AST1",
+            status="closed",
+        ),
+    ]
+
+    repairs = [
+        SimpleNamespace(wo_id="WO1", cause_code="MOTOR"),
+        SimpleNamespace(wo_id="WO2", cause_code="MOTOR"),
+    ]
+
+    requests = [
+        SimpleNamespace(
+            request_id="REQ1",
+            created_at=datetime(2026, 11, 2),
+        ),
+        SimpleNamespace(
+            request_id="REQ2",
+            created_at=datetime(2026, 12, 3),
+        ),
+    ]
+
+    result = find_repeat_failures(orders, repairs, requests)
+
+    assert result == []
+
+
+def test_repeat_failure_exactly_30_days():
+    orders = [
+        SimpleNamespace(
+            wo_id="WO1",
+            request_id="REQ1",
+            asset_id="AST1",
+            status="closed",
+        ),
+        SimpleNamespace(
+            wo_id="WO2",
+            request_id="REQ2",
+            asset_id="AST1",
+            status="closed",
+        ),
+    ]
+
+    repairs = [
+        SimpleNamespace(wo_id="WO1", cause_code="MOTOR"),
+        SimpleNamespace(wo_id="WO2", cause_code="MOTOR"),
+    ]
+
+    requests = [
+        SimpleNamespace(
+            request_id="REQ1",
+            created_at=datetime(2026, 11, 3),
+        ),
+        SimpleNamespace(
+            request_id="REQ2",
+            created_at=datetime(2026, 12, 3),
+        ),
+    ]
+
+    result = find_repeat_failures(orders, repairs, requests)
+
+    assert len(result) == 1
+    assert result[0]["wo_ids"] == ["WO1", "WO2"]
+
+
+def test_repeat_failure_different_assets():
+    orders = [
+        SimpleNamespace(
+            wo_id="WO1",
+            request_id="REQ1",
+            asset_id="AST1",
+            status="closed",
+        ),
+        SimpleNamespace(
+            wo_id="WO2",
+            request_id="REQ2",
+            asset_id="AST2",
+            status="closed",
+        ),
+    ]
+
+    repairs = [
+        SimpleNamespace(wo_id="WO1", cause_code="MOTOR"),
+        SimpleNamespace(wo_id="WO2", cause_code="MOTOR"),
+    ]
+
+    requests = [
+        SimpleNamespace(
+            request_id="REQ1",
+            created_at=datetime(2026, 12, 1),
+        ),
+        SimpleNamespace(
+            request_id="REQ2",
+            created_at=datetime(2026, 12, 2),
+        ),
+    ]
+
+    result = find_repeat_failures(orders, repairs, requests)
+
+    assert result == []
+
+
+def test_repeat_failure_different_cause_codes():
+    orders = [
+        SimpleNamespace(
+            wo_id="WO1",
+            request_id="REQ1",
+            asset_id="AST1",
+            status="closed",
+        ),
+        SimpleNamespace(
+            wo_id="WO2",
+            request_id="REQ2",
+            asset_id="AST1",
+            status="closed",
+        ),
+    ]
+
+    repairs = [
+        SimpleNamespace(wo_id="WO1", cause_code="MOTOR"),
+        SimpleNamespace(wo_id="WO2", cause_code="BEARING"),
+    ]
+
+    requests = [
+        SimpleNamespace(
+            request_id="REQ1",
+            created_at=datetime(2026, 12, 1),
+        ),
+        SimpleNamespace(
+            request_id="REQ2",
+            created_at=datetime(2026, 12, 2),
+        ),
+    ]
+
+    result = find_repeat_failures(orders, repairs, requests)
+
+    assert result == []
+
+
+def test_repeat_failure_exactly_30_days_plus_one_hour():
+    """Exactly 30 days + 1 hour should NOT be a repeat failure."""
+    orders = [
+        SimpleNamespace(
+            wo_id="WO1",
+            request_id="REQ1",
+            asset_id="AST1",
+            status="closed",
+        ),
+        SimpleNamespace(
+            wo_id="WO2",
+            request_id="REQ2",
+            asset_id="AST1",
+            status="closed",
+        ),
+    ]
+
+    repairs = [
+        SimpleNamespace(wo_id="WO1", cause_code="MOTOR"),
+        SimpleNamespace(wo_id="WO2", cause_code="MOTOR"),
+    ]
+
+    requests = [
+        SimpleNamespace(
+            request_id="REQ1",
+            created_at=datetime(2026, 11, 3, 10, 0),
+        ),
+        SimpleNamespace(
+            request_id="REQ2",
+            created_at=datetime(2026, 12, 3, 11, 0),  # 30 days + 1 hour later
+        ),
+    ]
+
+    result = find_repeat_failures(orders, repairs, requests)
+
+    assert result == []

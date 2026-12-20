@@ -18,7 +18,7 @@ def calculate_priority(
         return "P1"
     if safety_impact == "minor" or production_impact == "partial":
         return "P2"
-    if criticality == "A":
+    if safety_impact == "none" and production_impact == "none" and criticality == "A":
         return "P2"
     if safety_impact == "none" and production_impact == "none":
         return "P3"

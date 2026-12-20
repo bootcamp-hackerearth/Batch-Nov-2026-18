@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import math
 from types import SimpleNamespace
 
 from flask import Blueprint, request, jsonify
@@ -92,9 +93,12 @@ def create_breakdown():
 @api.route("/work-orders", methods=["GET"])
 def list_work_orders():
     with SessionLocal() as session:
-        query = select(WorkOrder, BreakdownRequest).join(
+        query = select(WorkOrder, BreakdownRequest, Asset).join(
             BreakdownRequest,
             WorkOrder.request_id == BreakdownRequest.request_id
+        ).join(
+            Asset,
+            WorkOrder.asset_id == Asset.asset_id
         )
 
         if request.args.get("status"):
@@ -116,9 +120,15 @@ def list_work_orders():
                 "asset_id": wo.asset_id,
                 "status": wo.status,
                 "priority": br.priority,
-                "due_by": wo.due_by.isoformat()
+                "due_by": wo.due_by.isoformat(),
+                "created_at": br.created_at.isoformat(),
+                "response_time_minutes": (
+                    (wo.started_at - br.created_at).total_seconds() / 60
+                    if wo.started_at else None
+                ),
+                "asset_class": asset.asset_class
             }
-            for wo, br in results
+            for wo, br, asset in results
         ]), 200
 
 
@@ -164,6 +174,9 @@ def assign_work_order(wo_id):
 
         breakdown = session.get(BreakdownRequest, wo.request_id)
 
+        if not breakdown:
+            return jsonify({"error": "Breakdown request not found"}), 404
+
         selected = dispatch_technician(
             technician_list,
             wo.skill_required,
@@ -205,9 +218,14 @@ def start_work_order_api(wo_id):
 
         asset = session.get(Asset, wo.asset_id)
 
+        if not asset:
+            return jsonify({"error": "Asset not found"}), 404
+
+        energy_types = asset.energy_types or []
+
         lockout_required = any(
             energy in ["electrical", "mechanical", "hydraulic"]
-            for energy in (asset.energy_types or [])
+            for energy in energy_types
         )
 
         if lockout_required:
@@ -235,6 +253,15 @@ def issue_part(wo_id):
 
     if not data.get("part_no") or data.get("qty") is None or data.get("unit_cost") is None:
         return jsonify({"error": "Missing required fields"}), 400
+
+    # Validate unit_cost is not negative or non-numeric
+    if data.get("unit_cost") is not None:
+        try:
+            unit_cost_val = float(data["unit_cost"])
+            if unit_cost_val < 0 or not math.isfinite(unit_cost_val):
+                return jsonify({"error": "Unit cost cannot be negative or infinite"}), 422
+        except (ValueError, TypeError):
+            return jsonify({"error": "Unit cost must be a valid number"}), 422
 
     if not isinstance(data["qty"], int) or isinstance(data["qty"], bool) or data["qty"] < 1:
         return jsonify({"error": "Quantity must be at least 1"}), 422
@@ -338,6 +365,9 @@ def close_work_order(wo_id):
         asset = session.get(Asset, wo.asset_id)
         breakdown = session.get(BreakdownRequest, wo.request_id)
 
+        if not asset:
+            return jsonify({"error": "Asset not found"}), 404
+
         cause_code = data["cause_code"].strip().casefold()
 
         valid_codes = {
@@ -351,6 +381,9 @@ def close_work_order(wo_id):
         cause_code = valid_codes[cause_code]
 
         root_cause = data.get("root_cause_text")
+
+        if not breakdown:
+            return jsonify({"error": "Breakdown request not found"}), 404
 
         if breakdown.priority in ["P1", "P2"] and not root_cause:
             return jsonify({"error": "Root cause is required"}), 422
@@ -375,7 +408,7 @@ def close_work_order(wo_id):
 @api.route("/reports/mttr", methods=["GET"])
 def mttr_report():
     with SessionLocal() as session:
-        query = session.query(
+        mttr_query = session.query(
             func.avg(RepairRecord.downtime_min),
             func.count(RepairRecord.wo_id)
         ).join(
@@ -389,67 +422,149 @@ def mttr_report():
         from_date = request.args.get("from")
         to_date = request.args.get("to")
 
+        wo_details_query = session.query(
+            WorkOrder.wo_id,
+            WorkOrder.asset_id,
+            Asset.asset_class,
+            RepairRecord.cause_code,
+            RepairRecord.downtime_min,
+            WorkOrder.closed_at
+        ).join(
+            RepairRecord,
+            WorkOrder.wo_id == RepairRecord.wo_id
+        ).join(
+            Asset,
+            WorkOrder.asset_id == Asset.asset_id
+        ).filter(
+            WorkOrder.status == "closed"
+        )
+
         if asset_class:
-            query = query.join(
+            mttr_query = mttr_query.join(
                 Asset,
                 WorkOrder.asset_id == Asset.asset_id
             ).filter(Asset.asset_class == asset_class)
+            wo_details_query = wo_details_query.filter(
+                Asset.asset_class == asset_class
+            )
 
         if from_date:
-            query = query.filter(
-                WorkOrder.closed_at >= datetime.fromisoformat(from_date)
+            try:
+                from_date_parsed = datetime.fromisoformat(from_date)
+            except ValueError:
+                return jsonify({"error": "Invalid from date format"}), 422
+            mttr_query = mttr_query.filter(
+                WorkOrder.closed_at >= from_date_parsed
+            )
+            wo_details_query = wo_details_query.filter(
+                WorkOrder.closed_at >= from_date_parsed
             )
 
         if to_date:
-            query = query.filter(
-                WorkOrder.closed_at <= datetime.fromisoformat(to_date)
+            try:
+                to_date_parsed = datetime.fromisoformat(to_date)
+            except ValueError:
+                return jsonify({"error": "Invalid to date format"}), 422
+            mttr_query = mttr_query.filter(
+                WorkOrder.closed_at <= to_date_parsed
+            )
+            wo_details_query = wo_details_query.filter(
+                WorkOrder.closed_at <= to_date_parsed
             )
 
-        mttr, count = query.one()
+        mttr, count = mttr_query.one()
+
+        wo_details = wo_details_query.all()
 
         return jsonify({
             "mttr_min": round(float(mttr or 0), 2),
-            "count": count
+            "count": count,
+            "wo_details": [
+                {
+                    "wo_id": row.wo_id,
+                    "asset_id": row.asset_id,
+                    "asset_class": row.asset_class,
+                    "cause_code": row.cause_code,
+                    "downtime_min": row.downtime_min,
+                    "closed_at": row.closed_at.isoformat() if row.closed_at else None
+                }
+                for row in wo_details
+            ]
         }), 200
     
 
 @api.route("/reports/repeats", methods=["GET"])
 def repeat_failure_report():
-    days = request.args.get("days", default=30, type=int)
+    days_raw = request.args.get("days", default=None)
+    if days_raw is not None:
+        try:
+            days = int(days_raw)
+        except ValueError:
+            return jsonify({"error": "Days must be a valid integer"}), 422
+    else:
+        days = 30
 
     if days < 1:
         return jsonify({"error": "Days must be at least 1"}), 422
 
-    cutoff = datetime.now() - timedelta(days=days)
-
     with SessionLocal() as session:
+        # Get closed work orders with their breakdown requests and repair records
         results = session.query(
             WorkOrder.asset_id,
             RepairRecord.cause_code,
-            WorkOrder.wo_id
+            WorkOrder.wo_id,
+            BreakdownRequest.created_at
         ).join(
             RepairRecord,
             WorkOrder.wo_id == RepairRecord.wo_id
+        ).join(
+            BreakdownRequest,
+            WorkOrder.request_id == BreakdownRequest.request_id
         ).filter(
-            WorkOrder.status == "closed",
-            WorkOrder.closed_at >= cutoff
+            WorkOrder.status == "closed"
         ).all()
 
-        repeats = {}
+        # Group by (asset_id, cause_code) and do pairwise comparison
+        # using BreakdownRequest.created_at per BRD F-07/R-07
+        from collections import defaultdict
+        failure_groups = defaultdict(list)
 
         for row in results:
             key = (row.asset_id, row.cause_code)
-            repeats.setdefault(key, []).append(row.wo_id)
+            failure_groups[key].append({
+                "wo_id": row.wo_id,
+                "created_at": row.created_at
+            })
 
-        return jsonify([
-            {
-                "asset_id": asset_id,
-                "cause_code": cause_code,
-                "wo_ids": wo_ids
-            }
-            for (asset_id, cause_code), wo_ids in repeats.items()
-            if len(wo_ids) > 1
-        ]), 200
+        repeat_failures = []
+
+        for (asset_id, cause_code), records in failure_groups.items():
+            # Sort by created_at for pairwise comparison
+            sorted_records = sorted(records, key=lambda r: r["created_at"])
+
+            # Check all pairs within the 30-day window
+            repeat_wo_ids = set()
+
+            for i in range(len(sorted_records)):
+                for j in range(i + 1, len(sorted_records)):
+                    difference = sorted_records[j]["created_at"] - sorted_records[i]["created_at"]
+                    if difference <= timedelta(days=days):
+                        repeat_wo_ids.add(sorted_records[i]["wo_id"])
+                        repeat_wo_ids.add(sorted_records[j]["wo_id"])
+                    else:
+                        # Since sorted, if this pair is outside the window,
+                        # subsequent pairs will also be outside (but not guaranteed,
+                        # so we continue checking all pairs)
+                        pass
+
+            if repeat_wo_ids:
+                repeat_failures.append({
+                    "asset_id": asset_id,
+                    "cause_code": cause_code,
+                    "wo_ids": sorted(repeat_wo_ids)
+                })
+
+        return jsonify(repeat_failures), 200
     
 
 @api.route("/sla/notifications", methods=["GET"])

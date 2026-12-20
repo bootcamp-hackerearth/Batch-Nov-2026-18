@@ -26,8 +26,7 @@ MFG-CP-06/
 ├── .env.example
 ├── .gitignore
 ├── docs/
-│   ├── API_README.md
-│   └── user_stories.md
+│   └── API_README.md
 ├── maintenance-work/
 │   ├── api/
 │   │   ├── app.py
@@ -37,6 +36,7 @@ MFG-CP-06/
 │   │   ├── run.py
 │   │   ├── seed_all.py
 │   │   ├── seed_assets.py
+│   │   ├── seed_breakdowns.py
 │   │   ├── seed_spare_stock.py
 │   │   └── seed_technicians.py
 │   ├── intake/
@@ -62,6 +62,7 @@ MFG-CP-06/
 - Record repair details and validate closure requirements.
 - Monitor applicable SLA response targets.
 - Generate MTTR and repeat-failure reports.
+- Seed historical breakdown records for sample maintenance data.
 
 ## 5. Priority and Response Targets
 
@@ -104,7 +105,9 @@ python -m pip install -r requirements.txt
 
 ### Step 3: Configure environment variables
 
-Copy the `.env.example` file from the project root (`MFG-CP-06`) to a new file named `.env` in that same root directory. Set your local MySQL username and password in `.env` and keep the file private.
+Copy the `.env.example` file from the project root (`MFG-CP-06`) to a new file named `.env` in that same root directory.
+
+Set your local MySQL username and password in `.env` and keep the file private.
 
 Example configuration keys are provided in `.env.example`. Do not commit or share `.env`.
 
@@ -132,7 +135,14 @@ python -m flask --app api.app db upgrade
 python -m api.seed_all
 ```
 
-The seed scripts add sample assets, technicians and spare-stock records. They skip records that already exist.
+The seed scripts insert:
+
+- 40 assets across 3 zones.
+- 12 technicians.
+- 10 spare stock items.
+- 300 historical breakdown records.
+
+The breakdown seeder uses random seed 42 to generate consistent sample data. Seed scripts skip records that already exist.
 
 ## 7. Run the API
 
@@ -163,6 +173,7 @@ Keep the terminal open while using the API. Stop the server with `Ctrl+C`.
 | POST | `/api/v1/work-orders/{wo_id}/close` | Close a work order |
 | GET | `/api/v1/reports/mttr` | Generate an MTTR report |
 | GET | `/api/v1/reports/repeats` | Generate a repeat-failure report |
+| GET | `/api/v1/sla/notifications` | Retrieve active SLA notifications |
 
 See [`docs/API_README.md`](docs/API_README.md) for API details and the setup guide.
 
@@ -185,6 +196,8 @@ python -m pytest -v
 python -m mypy .
 ```
 
+The automated tests cover breakdown priority, technician dispatch, work-order operations, lockout validation, parts consumption, repair closure, SLA monitoring and maintenance reports.
+
 ## 11. Database Migrations
 
 Check the current migration revision:
@@ -199,8 +212,43 @@ Apply any pending migrations:
 python -m flask --app api.app db upgrade
 ```
 
+Flask-Migrate manages database schema changes using Alembic.
+
 ## 12. Configuration and Security
 
-The root `.env.example` provides sample environment-variable names and default response-target settings. Create a private `.env` for local credentials. The `.env` file is excluded from the project archive and should remain excluded from Git.
+The root `.env.example` provides sample environment-variable names and default response-target settings.
+
+Create a private `.env` for local credentials. The `.env` file should remain excluded from Git.
+
+Configuration includes:
+
+- MySQL database credentials.
+- Database name.
+- Application secret key.
+- P1, P2, P3 and P4 response targets.
+- Repeat failure window.
 
 Never place database passwords, secret keys or other credentials in source files, README files, screenshots or shared archives.
+
+## 13. Sprint 2 Deliverables
+
+- Flask REST API.
+- MySQL database integration.
+- SQLAlchemy database models.
+- Breakdown and work-order management.
+- Technician assignment.
+- Lockout validation.
+- Spare-part consumption.
+- Repair closure.
+- SLA monitoring and notifications.
+- MTTR and repeat-failure reports.
+- Historical breakdown sample data seeding.
+- Database migration management.
+- Automated tests.
+- Postman API collection.
+
+## 14. Sprint 2 Outcome
+
+The completed Sprint 2 application provides a database-backed Flask REST API for managing manufacturing equipment breakdowns and corrective maintenance operations.
+
+It establishes the backend foundation for the next stages of the MFG-CP-06 project.
