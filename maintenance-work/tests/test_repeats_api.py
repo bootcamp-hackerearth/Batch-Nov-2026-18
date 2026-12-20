@@ -45,7 +45,7 @@ def test_repeat_failure_detection():
     first_group = json_response[0]
     assert first_group["asset_id"] == "ASSET001"
     assert first_group["cause_code"] == "MOTOR"
-    assert len(first_group["wo_ids"]) == 2
+    assert len(first_group["work_orders"]) == 2
 
 
 def test_repeat_failure_api_exactly_30_days():
@@ -78,7 +78,7 @@ def test_repeat_failure_api_exactly_30_days():
     assert len(json_response) == 1
     assert json_response[0]["asset_id"] == "ASSET001"
     assert json_response[0]["cause_code"] == "MOTOR"
-    assert json_response[0]["wo_ids"] == ["WO001", "WO002"]
+    assert [item["wo_id"] for item in json_response[0]["work_orders"]] == ["WO001", "WO002"]
 
 
 def test_repeat_failure_api_30_days_plus_one_hour():
@@ -210,7 +210,7 @@ def test_repeat_failure_days_valid_positive_integer_works():
     assert len(json_response) == 1
     assert json_response[0]["asset_id"] == "ASSET001"
     assert json_response[0]["cause_code"] == "MOTOR"
-    assert json_response[0]["wo_ids"] == ["WO001", "WO002"]
+    assert [item["wo_id"] for item in json_response[0]["work_orders"]] == ["WO001", "WO002"]
 
 
 def test_repeat_failure_days_zero_returns_422():

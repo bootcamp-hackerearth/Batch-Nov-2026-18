@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import math
 from types import SimpleNamespace
 
@@ -111,6 +111,47 @@ def list_work_orders():
                 BreakdownRequest.priority == request.args["priority"]
             )
 
+        if request.args.get("wo_id"):
+            query = query.where(
+                WorkOrder.wo_id == request.args["wo_id"]
+            )
+
+        if request.args.get("asset_id"):
+            query = query.where(
+                WorkOrder.asset_id == request.args["asset_id"]
+            )
+
+        if request.args.get("asset_class"):
+            query = query.where(
+                Asset.asset_class == request.args["asset_class"]
+            )
+
+        if request.args.get("technician_id"):
+            query = query.where(
+                WorkOrder.technician_id == request.args["technician_id"]
+            )
+
+        try:
+            created_from = request.args.get("created_from")
+            created_to = request.args.get("created_to")
+
+            if created_from:
+                start_date = date.fromisoformat(created_from)
+                query = query.where(
+                    BreakdownRequest.created_at >= start_date
+                )
+
+            if created_to:
+                end_date = date.fromisoformat(created_to) + timedelta(days=1)
+                query = query.where(
+                    BreakdownRequest.created_at < end_date
+                )
+
+        except ValueError:
+            return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 422
+
+        query = query.order_by(BreakdownRequest.created_at.desc())
+
         results = session.execute(query).all()
 
         return jsonify([
@@ -118,6 +159,7 @@ def list_work_orders():
                 "wo_id": wo.wo_id,
                 "request_id": wo.request_id,
                 "asset_id": wo.asset_id,
+                "technician_id": wo.technician_id,
                 "status": wo.status,
                 "priority": br.priority,
                 "due_by": wo.due_by.isoformat(),
@@ -130,7 +172,6 @@ def list_work_orders():
             }
             for wo, br, asset in results
         ]), 200
-
 
 @api.route("/work-orders/<wo_id>/assign", methods=["POST"])
 def assign_work_order(wo_id):
@@ -561,7 +602,14 @@ def repeat_failure_report():
                 repeat_failures.append({
                     "asset_id": asset_id,
                     "cause_code": cause_code,
-                    "wo_ids": sorted(repeat_wo_ids)
+                    "work_orders": [
+                        {
+                            "wo_id": record["wo_id"],
+                            "created_at": record["created_at"].isoformat()
+                        }
+                        for record in sorted_records
+                        if record["wo_id"] in repeat_wo_ids
+                    ]
                 })
 
         return jsonify(repeat_failures), 200

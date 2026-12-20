@@ -18,6 +18,7 @@ def test_get_work_orders_includes_new_fields():
         status="in_progress",
         started_at=datetime(2026, 12, 3, 11, 30),
         due_by=datetime(2026, 12, 3, 11, 0),
+        technician_id="TECH001",
     )
 
     br = SimpleNamespace(
@@ -63,6 +64,7 @@ def test_get_work_orders_response_time_null_when_not_started():
         status="new",
         started_at=None,
         due_by=datetime(2026, 12, 3, 11, 0),
+        technician_id=None,
     )
 
     br = SimpleNamespace(
