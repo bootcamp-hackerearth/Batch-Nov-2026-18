@@ -1,9 +1,9 @@
 import pytest
 
-from app import create_app
-from app.extensions import db
-from app.models import Asset, Technician
-from app.services import compute_priority
+from api.app import create_app
+from api.database import db
+from api.models import Asset, Technician
+from intake.priority import calculate_priority
 
 
 @pytest.fixture()
@@ -241,7 +241,7 @@ def test_10_t02_priority_p3_standard(app_and_client):
 
 def test_11_t02_priority_p4_low_impact(app_and_client):
   _, _ = app_and_client
-  assert compute_priority("none", "minimal", "C") == "P4"
+  assert calculate_priority("none", "minimal", "C") == "P4"
 
 
 # 3. Dispatch & Technician Matching (T-03)
