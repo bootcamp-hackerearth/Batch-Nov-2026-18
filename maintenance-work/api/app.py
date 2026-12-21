@@ -1,11 +1,12 @@
 import os
 from typing import Optional
 
-from flask import Flask
+from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_migrate import Migrate
 
 from .database import db
+from .errors import ServiceError
 from .routes import api_bp
 
 migrate = Migrate()
@@ -34,5 +35,16 @@ def create_app(config_name: Optional[str] = None) -> Flask:
   db.init_app(app)
   migrate.init_app(app, db)
   app.register_blueprint(api_bp)
+
+  @app.errorhandler(ServiceError)
+  def handle_service_error(err: ServiceError):
+    return jsonify({"error": err.message}), err.status_code
+
+  for code in (400, 404, 409, 422):
+
+    @app.errorhandler(code)
+    def handle_http_error(err, status_code=code):
+      message = getattr(err, "description", None) or str(err)
+      return jsonify({"error": message}), status_code
 
   return app

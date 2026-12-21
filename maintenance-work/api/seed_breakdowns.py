@@ -8,11 +8,12 @@ def seed_breakdowns() -> int:
   now = datetime.now(timezone.utc)
   ts = now - timedelta(days=7)
   req_id, wo_id = "REQ-SEED-02", "WO-SEED-02"
+  asset_id, tech_id = "AST-MECH-1", "TECH-MECH-A"
   if not db.session.get(BreakdownRequest, req_id):
     db.session.add(
         BreakdownRequest(
             request_id=req_id,
-            asset_id="AST-002",
+            asset_id=asset_id,
             reported_by="OP-02",
             symptom="Repeat bearing heat rise during shift A",
             safety_impact="none",
@@ -27,10 +28,10 @@ def seed_breakdowns() -> int:
         WorkOrder(
             wo_id=wo_id,
             request_id=req_id,
-            asset_id="AST-002",
+            asset_id=asset_id,
             status="closed",
             skill_required="mechanical",
-            technician_id="TECH-002",
+            technician_id=tech_id,
             lock_out_confirmed=True,
             lock_number="LOTO-WO-SEED-02",
             due_by=ts + timedelta(hours=8),
@@ -54,7 +55,9 @@ def seed_breakdowns() -> int:
     )
   if not PartIssue.query.filter_by(wo_id=wo_id, part_no="BRG-6205-HT").first():
     db.session.add(
-        PartIssue(wo_id=wo_id, part_no="BRG-6205-HT", qty=1, unit_cost=Decimal("34.00"))
+        PartIssue(
+            wo_id=wo_id, part_no="BRG-6205-HT", qty=1, unit_cost=Decimal("34.00")
+        )
     )
   db.session.commit()
   return 1

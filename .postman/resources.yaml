@@ -1,0 +1,16 @@
+# Use this workspace to collaborate
+workspace:
+  id: a7c63a1c-59ea-4860-8cec-ea083f141174
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../postman/collections/MFG-CP-06 Maintenance Work Order API (Sprint 2): 48775ef7-2c13-49d7-a69e-12fe8ab2d5f0
+    ../postman/collections/MFG-CP-06 Maintenance Work Order API (9 APIs + Fail Cases): 1b660def-81fc-4601-92ea-1a8074e43072
+
+# All resources in the `postman/` folder are automatically registered in Local View.
+# Point to additional files outside the `postman/` folder to register them individually. Example:
+#localResources:
+#  collections:
+#    - ../tests/E2E Test Collection/
