@@ -1,0 +1,361 @@
+{
+  "info": {
+    "name": "MFG-CP-06 Maintenance Work Order API (9 APIs + Fail Cases)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000",
+      "type": "string"
+    },
+    {
+      "key": "woId",
+      "value": "WO-SEED-03",
+      "type": "string"
+    },
+    {
+      "key": "closedWoId",
+      "value": "WO-SEED-01",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health Check (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "health"]
+        }
+      }
+    },
+    {
+      "name": "2. Create Breakdown Request (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"request_id\": \"REQ-PM-01\",\n  \"asset_id\": \"AST-MECH-1\",\n  \"reported_by\": \"OP-01\",\n  \"symptom\": \"Abnormal vibration on flywheel housing\",\n  \"safety_impact\": \"minor\",\n  \"production_impact\": \"partial\",\n  \"skill_required\": \"mechanical\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/breakdowns",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "breakdowns"]
+        }
+      }
+    },
+    {
+      "name": "2b. Create Breakdown - Unknown Asset (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"request_id\": \"REQ-BAD-404\",\n  \"asset_id\": \"AST-DOES-NOT-EXIST\",\n  \"reported_by\": \"OP-01\",\n  \"symptom\": \"Missing asset check\",\n  \"safety_impact\": \"none\",\n  \"production_impact\": \"none\",\n  \"skill_required\": \"mechanical\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/breakdowns",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "breakdowns"]
+        }
+      }
+    },
+    {
+      "name": "2c. Create Breakdown - Missing Fields (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"asset_id\": \"AST-MECH-1\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/breakdowns",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "breakdowns"]
+        }
+      }
+    },
+    {
+      "name": "2d. Create Breakdown - Invalid Impact (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"request_id\": \"REQ-BAD-422\",\n  \"asset_id\": \"AST-MECH-1\",\n  \"reported_by\": \"OP-01\",\n  \"symptom\": \"Invalid impact value\",\n  \"safety_impact\": \"catastrophic\",\n  \"production_impact\": \"partial\",\n  \"skill_required\": \"mechanical\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/breakdowns",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "breakdowns"]
+        }
+      }
+    },
+    {
+      "name": "3. List Work Orders (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders"]
+        }
+      }
+    },
+    {
+      "name": "4. Assign Technician (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"technician_id\": \"TECH-MECH-A\",\n  \"shift\": \"A\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/assign",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "assign"]
+        }
+      }
+    },
+    {
+      "name": "4b. Assign Technician - Missing WO (404)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"technician_id\": \"TECH-MECH-A\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/WO-MISSING/assign",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "WO-MISSING", "assign"]
+        }
+      }
+    },
+    {
+      "name": "4c. Assign Technician - No Qualified Tech (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"technician_id\": \"TECH-ELEC-B\",\n  \"shift\": \"C\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/assign",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "assign"]
+        }
+      }
+    },
+    {
+      "name": "5. Start Work Order - LOTO Confirmed (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": true,\n  \"lock_number\": \"LOTO-201\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/start",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "start"]
+        }
+      }
+    },
+    {
+      "name": "5b. Start Work Order - Missing LOTO (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lock_out_confirmed\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/start",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "start"]
+        }
+      }
+    },
+    {
+      "name": "6. Issue Spare Part (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"part_no\": \"BRG-6205\",\n  \"qty\": 1,\n  \"unit_cost\": 25.00\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/parts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "parts"]
+        }
+      }
+    },
+    {
+      "name": "6b. Issue Spare Part - Zero/Negative Qty (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"part_no\": \"BRG-6205\",\n  \"qty\": 0,\n  \"unit_cost\": 25.00\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/parts",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "parts"]
+        }
+      }
+    },
+    {
+      "name": "7. Complete Work Order (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"notes\": \"Replaced bearing and verified rotation\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/complete",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "complete"]
+        }
+      }
+    },
+    {
+      "name": "8. Close Work Order (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"BEARING_WEAR\",\n  \"action_taken\": \"Installed new bearing assembly\",\n  \"downtime_min\": 40,\n  \"root_cause_text\": \"Lack of scheduled lubrication\",\n  \"closed_by\": \"SUP-01\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{woId}}/close",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{woId}}", "close"]
+        }
+      }
+    },
+    {
+      "name": "8b. Close Work Order - Bad Cause Code (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"INVALID_CODE\",\n  \"action_taken\": \"Test\",\n  \"downtime_min\": 15,\n  \"closed_by\": \"SUP-01\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{closedWoId}}/close",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{closedWoId}}", "close"]
+        }
+      }
+    },
+    {
+      "name": "8c. Close Work Order - Negative Downtime (422)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cause_code\": \"SEAL_LEAK\",\n  \"action_taken\": \"Test\",\n  \"downtime_min\": -10,\n  \"closed_by\": \"SUP-01\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/work-orders/{{closedWoId}}/close",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "work-orders", "{{closedWoId}}", "close"]
+        }
+      }
+    },
+    {
+      "name": "9. MTTR Report (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/mttr",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "reports", "mttr"]
+        }
+      }
+    },
+    {
+      "name": "9b. Repeat Failures Report (200)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/repeats?days=30",
+          "host": ["{{baseUrl}}"],
+          "query": [
+            { "key": "days", "value": "30" }
+          ],
+          "path": ["api", "v1", "reports", "repeats"]
+        }
+      }
+    },
+    {
+      "name": "9c. Repeat Failures - Invalid Days (422)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/reports/repeats?days=0",
+          "host": ["{{baseUrl}}"],
+          "query": [
+            { "key": "days", "value": "0" }
+          ],
+          "path": ["api", "v1", "reports", "repeats"]
+        }
+      }
+    }
+  ]
+}

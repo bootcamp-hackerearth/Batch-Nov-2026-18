@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/work-orders/{{closedWoId}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "cause_code": "INVALID_CODE",
+      "action_taken": "Test",
+      "downtime_min": 15,
+      "closed_by": "SUP-01"
+    }
+order: 16000

@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/work-orders/{{woId}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "cause_code": "BEARING_WEAR",
+      "action_taken": "Installed new bearing assembly",
+      "downtime_min": 40,
+      "root_cause_text": "Lack of scheduled lubrication",
+      "closed_by": "SUP-01"
+    }
+order: 15000

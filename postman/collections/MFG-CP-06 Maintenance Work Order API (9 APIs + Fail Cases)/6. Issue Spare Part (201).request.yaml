@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/work-orders/{{woId}}/parts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "part_no": "BRG-6205",
+      "qty": 1,
+      "unit_cost": 25.00
+    }
+order: 12000

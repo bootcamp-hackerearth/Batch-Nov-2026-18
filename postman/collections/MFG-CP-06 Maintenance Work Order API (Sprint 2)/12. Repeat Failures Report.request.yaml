@@ -1,6 +1,0 @@
-$kind: http-request
-url: "{{base_url}}/reports/repeats?days=30"
-method: GET
-queryParams:
-  days: "30"
-order: 12000

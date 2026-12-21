@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{base_url}}/work-orders/{{wo_id}}/start"
+url: "{{baseUrl}}/api/v1/work-orders/{{woId}}/start"
 method: POST
 headers:
   Content-Type: application/json
@@ -8,6 +8,6 @@ body:
   content: |-
     {
       "lock_out_confirmed": true,
-      "lock_number": "LOTO-204"
+      "lock_number": "LOTO-201"
     }
-order: 6000
+order: 10000

@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "request_id": "REQ-BAD-422",
+      "asset_id": "AST-MECH-1",
+      "reported_by": "OP-01",
+      "symptom": "Invalid impact value",
+      "safety_impact": "catastrophic",
+      "production_impact": "partial",
+      "skill_required": "mechanical"
+    }
+order: 5000

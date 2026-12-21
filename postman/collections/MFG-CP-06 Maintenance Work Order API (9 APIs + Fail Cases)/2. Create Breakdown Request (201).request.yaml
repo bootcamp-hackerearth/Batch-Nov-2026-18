@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "request_id": "REQ-PM-01",
+      "asset_id": "AST-MECH-1",
+      "reported_by": "OP-01",
+      "symptom": "Abnormal vibration on flywheel housing",
+      "safety_impact": "minor",
+      "production_impact": "partial",
+      "skill_required": "mechanical"
+    }
+order: 2000

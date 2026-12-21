@@ -1,0 +1,6 @@
+$kind: collection
+description: ""
+variables:
+  baseUrl: http://127.0.0.1:5000
+  woId: WO-SEED-03
+  closedWoId: WO-SEED-01

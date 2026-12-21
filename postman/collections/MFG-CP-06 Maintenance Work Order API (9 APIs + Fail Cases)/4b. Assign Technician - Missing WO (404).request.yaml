@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{base_url}}/work-orders/{{wo_id}}/start"
+url: "{{baseUrl}}/api/v1/work-orders/WO-MISSING/assign"
 method: POST
 headers:
   Content-Type: application/json
@@ -7,6 +7,6 @@ body:
   type: text
   content: |-
     {
-      "lock_out_confirmed": false
+      "technician_id": "TECH-MECH-A"
     }
-order: 5000
+order: 8000

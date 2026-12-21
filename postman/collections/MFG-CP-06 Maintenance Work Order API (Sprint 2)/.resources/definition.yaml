@@ -1,6 +1,0 @@
-$kind: collection
-description: TDD-aligned Postman collection covering health check, breakdown creation, dispatch, LOTO checks, parts, completion, closure validation, MTTR, and repeat failure reporting.
-variables:
-  base_url: http://127.0.0.1:5000/api/v1
-  asset_id: AST-PM-01
-  wo_id: ""

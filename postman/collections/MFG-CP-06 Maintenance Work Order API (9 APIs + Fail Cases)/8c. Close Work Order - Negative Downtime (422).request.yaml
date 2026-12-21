@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/work-orders/{{closedWoId}}/close"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "cause_code": "SEAL_LEAK",
+      "action_taken": "Test",
+      "downtime_min": -10,
+      "closed_by": "SUP-01"
+    }
+order: 17000

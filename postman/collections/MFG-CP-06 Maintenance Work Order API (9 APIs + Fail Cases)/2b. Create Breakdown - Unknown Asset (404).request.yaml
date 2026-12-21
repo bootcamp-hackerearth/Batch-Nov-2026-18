@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/breakdowns"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "request_id": "REQ-BAD-404",
+      "asset_id": "AST-DOES-NOT-EXIST",
+      "reported_by": "OP-01",
+      "symptom": "Missing asset check",
+      "safety_impact": "none",
+      "production_impact": "none",
+      "skill_required": "mechanical"
+    }
+order: 3000

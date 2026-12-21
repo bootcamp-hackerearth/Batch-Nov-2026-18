@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/work-orders/{{woId}}/assign"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "technician_id": "TECH-ELEC-B",
+      "shift": "C"
+    }
+order: 9000

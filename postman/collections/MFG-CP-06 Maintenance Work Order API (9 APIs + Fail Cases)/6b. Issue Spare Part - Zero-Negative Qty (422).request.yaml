@@ -1,0 +1,15 @@
+$kind: http-request
+name: 6b. Issue Spare Part - Zero/Negative Qty (422)
+url: "{{baseUrl}}/api/v1/work-orders/{{woId}}/parts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "part_no": "BRG-6205",
+      "qty": 0,
+      "unit_cost": 25.00
+    }
+order: 13000

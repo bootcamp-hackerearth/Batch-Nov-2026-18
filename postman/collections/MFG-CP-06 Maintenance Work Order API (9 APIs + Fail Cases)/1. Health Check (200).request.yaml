@@ -1,4 +1,4 @@
 $kind: http-request
-url: "{{base_url}}/health"
+url: "{{baseUrl}}/api/v1/health"
 method: GET
 order: 1000

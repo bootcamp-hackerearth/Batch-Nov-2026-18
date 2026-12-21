@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/reports/repeats?days=0"
+method: GET
+queryParams:
+  days: "0"
+order: 20000
