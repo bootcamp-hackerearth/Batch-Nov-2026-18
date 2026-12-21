@@ -4,9 +4,8 @@ from pathlib import Path
 import sys
 
 from flask import Flask, jsonify
-from flask.typing import ResponseReturnValue
-from flask_cors import CORS  # type: ignore[import-untyped]
-from flask_migrate import Migrate  # type: ignore[import-untyped]
+from flask_cors import CORS
+from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.exceptions import HTTPException
 
@@ -21,22 +20,24 @@ db_ext = SQLAlchemy(model_class=Base)
 migrate = Migrate()
 
 
-def create_app(database_url: str | None = None) -> Flask:
-    """Create a configured Flask app backed by SQLAlchemy (SQLite or MySQL)."""
+def create_app(database_url=None):
+    """Build and configure the Flask app for SQLite or MySQL."""
     app = Flask(__name__)
     target_url = database_url or config.DATABASE_URL
     app.config['SQLALCHEMY_DATABASE_URI'] = target_url
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['SECRET_KEY'] = config.SECRET_KEY
 
-    import db_models  # noqa: F401  # Register ORM tables on Base.metadata
+    import db_models  # Load all 6 ORM table models
 
     db_ext.init_app(app)
     migrate.init_app(app, db_ext)
-    CORS(app, resources={r'/api/*': {'origins': config.CORS_ORIGINS}})
+    CORS(app, origins=config.CORS_ORIGINS)
 
-    skip_create_all = 'db' in sys.argv[1:]
-    engine = get_engine(target_url) if skip_create_all else init_db(target_url)
+    if 'db' in sys.argv[1:]:
+        engine = get_engine(target_url)
+    else:
+        engine = init_db(target_url)
     app.extensions['session_factory'] = get_session_factory(engine)
 
     from api.routes.breakdowns import breakdowns_bp
@@ -48,20 +49,19 @@ def create_app(database_url: str | None = None) -> Flask:
     app.register_blueprint(reports_bp, url_prefix='/api/v1/reports')
 
     @app.errorhandler(HTTPException)
-    def handle_http_error(err: HTTPException) -> ResponseReturnValue:
-        return jsonify({'error': err.description}), err.code or 500
+    def handle_http_error(err):
+        return jsonify({'error': err.description}), err.code
 
     @app.errorhandler(Exception)
-    def handle_unexpected_error(_err: Exception) -> ResponseReturnValue:
+    def handle_server_error(_err):
         return jsonify({'error': 'internal server error'}), 500
 
     @app.cli.command('seed')
-    def seed_command() -> None:
-        """Seed 40 assets and 12 technicians into the database."""
+    def seed_command():
+        """Load 40 assets and 12 technicians into the database."""
         from scripts.seed import seed_database
 
         assets_n, techs_n = seed_database(app.extensions['session_factory'])
         print(f'Seeded {assets_n} assets and {techs_n} technicians.')
 
     return app
-
