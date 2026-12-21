@@ -55,29 +55,6 @@ def create_app(database_url: str | None = None) -> Flask:
     def handle_unexpected_error(_err: Exception) -> ResponseReturnValue:
         return jsonify({'error': 'internal server error'}), 500
 
-    @app.route('/', methods=['GET'])
-    def index() -> ResponseReturnValue:
-        return {
-            'service': 'MFG-CP-06 Maintenance Work Order API',
-            'status': 'ok',
-            'endpoints': [
-                'GET /health',
-                'POST /api/v1/breakdowns',
-                'GET /api/v1/work-orders',
-                'POST /api/v1/work-orders/<wo_id>/assign',
-                'POST /api/v1/work-orders/<wo_id>/start',
-                'POST /api/v1/work-orders/<wo_id>/parts',
-                'POST /api/v1/work-orders/<wo_id>/complete',
-                'POST /api/v1/work-orders/<wo_id>/close',
-                'GET /api/v1/reports/mttr',
-                'GET /api/v1/reports/repeats',
-            ],
-        }, 200
-
-    @app.route('/health', methods=['GET'])
-    def health() -> ResponseReturnValue:
-        return {'status': 'ok'}, 200
-
     @app.cli.command('seed')
     def seed_command() -> None:
         """Seed 40 assets and 12 technicians into the database."""

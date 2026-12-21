@@ -70,8 +70,6 @@ def _run_wo_to_completed(
 
 
 def test_s2_t12_breakdown_and_work_order_list(client):
-    assert client.get('/health').get_json() == {'status': 'ok'}
-
     bad = client.post('/api/v1/breakdowns', json={
         'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'x' * 501,
         'safety_impact': 'minor', 'production_impact': 'none',
