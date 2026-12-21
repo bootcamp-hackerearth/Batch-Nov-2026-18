@@ -344,6 +344,385 @@
           }
         }
       ]
+    },
+    {
+      "name": "Error & Validation Cases",
+      "item": [
+        {
+          "name": "Err 1. Breakdown Missing Fields (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 1. Breakdown Missing Fields (400) -> 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/breakdowns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_id\": \"{{asset_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 2. Breakdown Missing Asset (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 2. Breakdown Missing Asset (404) -> 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/breakdowns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_id\": \"AST-999\",\n  \"reported_by\": \"op1\",\n  \"symptom\": \"Noise\",\n  \"safety_impact\": \"none\",\n  \"production_impact\": \"none\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 3. Breakdown Invalid Impact (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 3. Breakdown Invalid Impact (422) -> 422', () => pm.response.to.have.status(422));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/breakdowns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_id\": \"{{asset_id}}\",\n  \"reported_by\": \"op1\",\n  \"symptom\": \"Noise\",\n  \"safety_impact\": \"extreme\",\n  \"production_impact\": \"none\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 4. Unknown Route JSON (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 4. Unknown Route JSON (404) -> 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/unknown-route",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "unknown-route"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Err 5. Method Not Allowed JSON (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 5. Method Not Allowed JSON (405) -> 405', () => pm.response.to.have.status(405));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/breakdowns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "breakdowns"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Err 6. Assign Unknown Tech (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 6. Assign Unknown Tech (409) -> 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/work-orders/{{wo_id}}/assign",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "{{wo_id}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tech_id\": \"TECH-999\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 7. Issue Part Qty Below 1 (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 7. Issue Part Qty Below 1 (422) -> 422', () => pm.response.to.have.status(422));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/work-orders/{{wo_id}}/parts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "{{wo_id}}",
+                "parts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"part_no\": \"FUSE-10A\",\n  \"qty\": 0,\n  \"unit_cost\": 12.5\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 8. Complete Closed Work Order (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 8. Complete Closed Work Order (409) -> 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/work-orders/{{wo_id}}/complete",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "work-orders",
+                "{{wo_id}}",
+                "complete"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action_taken\": \"Retry after close\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Err 9. MTTR Bad Date Filter (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 9. MTTR Bad Date Filter (400) -> 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/mttr?from=not-a-date",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "mttr"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "not-a-date"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Err 10. Repeat Failures Bad Days (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Err 10. Repeat Failures Bad Days (400) -> 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON error body', () => pm.expect(pm.response.json()).to.have.property('error'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/repeats?days=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reports",
+                "repeats"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "0"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }
