@@ -3,7 +3,6 @@
 from datetime import datetime, time, timezone
 
 from flask import Blueprint, current_app, jsonify, request
-from flask.typing import ResponseReturnValue
 from sqlalchemy import select
 
 from config import REPEAT_WINDOW_DAYS
@@ -14,22 +13,32 @@ from reports.repeats import find_repeat_failures
 reports_bp = Blueprint('reports', __name__)
 
 
-def _as_utc(dt: datetime | None) -> datetime | None:
+def _as_utc(dt):
     if dt is None:
         return None
-    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
-def _parse_bound(raw: str | None, *, end_of_day: bool = False) -> datetime | None:
+def _parse_bound(raw, end_of_day=False):
     if not raw:
         return None
     text = raw.strip()
     if len(text) == 10 and 'T' not in text and ' ' not in text:
-        return datetime.combine(datetime.strptime(text, '%Y-%m-%d').date(), time.max if end_of_day else time.min, tzinfo=timezone.utc)
-    return _as_utc(datetime.fromisoformat(text[:-1] + '+00:00' if text.endswith('Z') else text))
+        parsed_date = datetime.strptime(text, '%Y-%m-%d').date()
+        if end_of_day:
+            boundary_time = time.max
+        else:
+            boundary_time = time.min
+        return datetime.combine(parsed_date, boundary_time, tzinfo=timezone.utc)
+
+    if text.endswith('Z'):
+        text = text[:-1] + '+00:00'
+    return _as_utc(datetime.fromisoformat(text))
 
 
-def _load_closed_data() -> tuple[list[AssetModel], list[WorkOrderModel], list[RepairRecordModel]]:
+def _load_closed_data():
     with current_app.extensions['session_factory']() as db:
         assets = list(db.scalars(select(AssetModel)).all())
         work_orders = list(db.scalars(select(WorkOrderModel).where(WorkOrderModel.status == 'closed')).all())
@@ -40,7 +49,7 @@ def _load_closed_data() -> tuple[list[AssetModel], list[WorkOrderModel], list[Re
 
 
 @reports_bp.route('/mttr', methods=['GET'])
-def get_mttr_report() -> ResponseReturnValue:
+def get_mttr_report():
     try:
         start_date = _parse_bound(request.args.get('from'), end_of_day=False)
         end_date = _parse_bound(request.args.get('to'), end_of_day=True)
@@ -48,18 +57,29 @@ def get_mttr_report() -> ResponseReturnValue:
         return jsonify({'error': 'from/to must be ISO date or datetime strings'}), 400
 
     assets, work_orders, records = _load_closed_data()
-    report = calculate_mttr(work_orders, records, assets=assets, asset_class=request.args.get('asset_class') or None,
-                            start_date=start_date, end_date=end_date)
+    asset_class = request.args.get('asset_class') or None
+    report = calculate_mttr(
+        work_orders,
+        records,
+        assets=assets,
+        asset_class=asset_class,
+        start_date=start_date,
+        end_date=end_date,
+    )
     return jsonify(report), 200
 
 
 @reports_bp.route('/repeats', methods=['GET'])
-def get_repeat_failures() -> ResponseReturnValue:
+def get_repeat_failures():
     days_raw = request.args.get('days')
     try:
-        days = REPEAT_WINDOW_DAYS if days_raw is None else int(days_raw)
+        if days_raw is None:
+            days = REPEAT_WINDOW_DAYS
+        else:
+            days = int(days_raw)
     except ValueError:
         return jsonify({'error': 'days must be a positive integer'}), 400
+
     if days < 1:
         return jsonify({'error': 'days must be at least 1'}), 400
 

@@ -1,9 +1,8 @@
 # workorders/repair.py: Completes repairs with RepairRecord validation and closes WorkOrders.
-# Computes repair_hours from started_at to completed_at and frees the assigned technician.
 from datetime import datetime, timezone
 
 from errors import RepairRecordError, ValidationError
-from workorders.lifecycle import require_matching_asset, transition_status
+from workorders.lifecycle import check_matching_asset, transition_status
 
 
 def complete_work_order(work_order, action_taken, now=None):
@@ -14,13 +13,17 @@ def complete_work_order(work_order, action_taken, now=None):
 
     transition_status(work_order, 'completed')
     work_order.action_taken = clean_action
-    work_order.completed_at = now or datetime.now(timezone.utc)
+    if now is not None:
+        work_order.completed_at = now
+    else:
+        work_order.completed_at = datetime.now(timezone.utc)
     return work_order
 
 
-@require_matching_asset('R-05')
 def close_work_order(work_order, asset, repair_record, now=None):
     """Close a completed work order only after validating its repair record (F-06, R-05, R-06)."""
+    check_matching_asset(work_order, asset, 'R-05')
+
     if repair_record is None:
         raise RepairRecordError('cannot close work order without a repair record', rule_id='R-05')
 
@@ -58,7 +61,8 @@ def close_work_order(work_order, asset, repair_record, now=None):
             )
 
     transition_status(work_order, 'closed')
-    work_order.closed_at = now or datetime.now(timezone.utc)
+    if now is not None:
+        work_order.closed_at = now
+    else:
+        work_order.closed_at = datetime.now(timezone.utc)
     return repair_record
-
-# End of workorders/repair.py: Exports complete_work_order() and close_work_order() returning WorkOrder.

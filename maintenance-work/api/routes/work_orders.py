@@ -1,12 +1,9 @@
 """Work order routes: list, assign, start (LOTO), parts, complete, and close."""
 
 from decimal import Decimal
-from typing import Any
 
 from flask import Blueprint, current_app, jsonify, request
-from flask.typing import ResponseReturnValue
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from db_models import AssetModel, PartIssueModel, RepairRecordModel, TechnicianModel, WorkOrderModel
 from errors import InvalidTransitionError, MaintenanceError, NoTechnicianError
@@ -18,56 +15,72 @@ from workorders.repair import close_work_order, complete_work_order
 work_orders_bp = Blueprint('work_orders', __name__)
 
 
-def _db() -> Session:
+def _db():
     return current_app.extensions['session_factory']()
 
 
-def _json_body(*required: str) -> tuple[dict[str, Any] | None, ResponseReturnValue | None]:
-    body: Any = request.get_json(silent=True)
-    if not isinstance(body, dict) or any(k not in body for k in required):
-        msg = f"{', '.join(required)} required" if required else 'request body must be a JSON object'
-        return None, (jsonify({'error': msg}), 400)
+def _json_body(*required):
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return None, (jsonify({'error': 'request body must be a JSON object'}), 400)
+
+    for key in required:
+        if key not in body:
+            msg = f"{', '.join(required)} required"
+            return None, (jsonify({'error': msg}), 400)
     return body, None
 
 
-def _get_wo_or_404(db: Session, wo_id: str) -> tuple[WorkOrderModel | None, ResponseReturnValue | None]:
+def _get_wo_or_404(db, wo_id):
     wo = db.get(WorkOrderModel, wo_id)
     if wo is None:
         return None, (jsonify({'error': f'work order {wo_id!r} not found'}), 404)
     return wo, None
 
 
-def _rule_error(exc: MaintenanceError) -> ResponseReturnValue:
-    code = 409 if isinstance(exc, (InvalidTransitionError, NoTechnicianError)) else 422
+def _rule_error(exc):
+    if isinstance(exc, (InvalidTransitionError, NoTechnicianError)):
+        code = 409
+    else:
+        code = 422
     return jsonify({'error': str(exc)}), code
 
 
 @work_orders_bp.route('', methods=['GET'])
-def list_work_orders() -> ResponseReturnValue:
+def list_work_orders():
     stmt = select(WorkOrderModel)
-    if status := request.args.get('status'):
+    status = request.args.get('status')
+    if status:
         stmt = stmt.where(WorkOrderModel.status == status)
-    if priority := request.args.get('priority'):
+
+    priority = request.args.get('priority')
+    if priority:
         stmt = stmt.where(WorkOrderModel.priority == priority)
 
     with _db() as db:
         rows = db.scalars(stmt.order_by(WorkOrderModel.due_by)).all()
-        return jsonify([wo.to_dict() for wo in rows]), 200
+        items = []
+        for wo in rows:
+            items.append(wo.to_dict())
+        return jsonify(items), 200
 
 
 @work_orders_bp.route('/<wo_id>/assign', methods=['POST'])
-def assign_work_order(wo_id: str) -> ResponseReturnValue:
-    body: Any = request.get_json(silent=True) or {}
+def assign_work_order(wo_id):
+    body = request.get_json(silent=True)
+    if body is None:
+        body = {}
     if not isinstance(body, dict):
         return jsonify({'error': 'request body must be a JSON object'}), 400
 
     with _db() as db:
         wo, err = _get_wo_or_404(db, wo_id)
-        if err or wo is None:
-            return err  # type: ignore[return-value]
+        if err is not None:
+            return err
 
         try:
-            if (requested_id := body.get('tech_id')) is not None:
+            requested_id = body.get('tech_id')
+            if requested_id is not None:
                 tech = db.get(TechnicianModel, str(requested_id))
                 if tech is None or tech.absent or wo.skill_required not in tech.skills:
                     return jsonify({'error': f'technician {requested_id!r} is not qualified or available'}), 409
@@ -85,7 +98,8 @@ def assign_work_order(wo_id: str) -> ResponseReturnValue:
                         .group_by(WorkOrderModel.technician_id)
                     ).all()
                 )
-                chosen = assign_technician(wo, asset, techs, counts, current_shift=str(body.get('current_shift', 'A')))
+                shift = str(body.get('current_shift', 'A'))
+                chosen = assign_technician(wo, asset, techs, counts, current_shift=shift)
                 tech_id = chosen.tech_id
         except MaintenanceError as exc:
             return _rule_error(exc)
@@ -95,17 +109,18 @@ def assign_work_order(wo_id: str) -> ResponseReturnValue:
 
 
 @work_orders_bp.route('/<wo_id>/start', methods=['POST'])
-def start_work_order(wo_id: str) -> ResponseReturnValue:
+def start_work_order(wo_id):
     body, err = _json_body('lock_out_confirmed')
-    if err or body is None:
-        return err  # type: ignore[return-value]
+    if err is not None:
+        return err
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
-        if wo_err or wo is None:
-            return wo_err  # type: ignore[return-value]
+        if wo_err is not None:
+            return wo_err
         try:
-            start_work(wo, db.get(AssetModel, wo.asset_id), bool(body['lock_out_confirmed']), body.get('lock_number'))
+            asset = db.get(AssetModel, wo.asset_id)
+            start_work(wo, asset, bool(body['lock_out_confirmed']), body.get('lock_number'))
         except MaintenanceError as exc:
             return _rule_error(exc)
 
@@ -114,12 +129,13 @@ def start_work_order(wo_id: str) -> ResponseReturnValue:
 
 
 @work_orders_bp.route('/<wo_id>/parts', methods=['POST'])
-def add_work_order_part(wo_id: str) -> ResponseReturnValue:
+def add_work_order_part(wo_id):
     body, err = _json_body('part_no', 'qty', 'unit_cost')
-    if err or body is None:
-        return err  # type: ignore[return-value]
+    if err is not None:
+        return err
 
-    qty, unit_cost = body['qty'], body['unit_cost']
+    qty = body['qty']
+    unit_cost = body['unit_cost']
     part_no = str(body['part_no']).strip()
     if not part_no:
         return jsonify({'error': 'part_no cannot be empty'}), 422
@@ -130,8 +146,8 @@ def add_work_order_part(wo_id: str) -> ResponseReturnValue:
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
-        if wo_err or wo is None:
-            return wo_err  # type: ignore[return-value]
+        if wo_err is not None:
+            return wo_err
         if wo.status not in {'in_progress', 'waiting_parts'}:
             return jsonify({'error': f'cannot issue parts while status is {wo.status!r}'}), 409
 
@@ -142,15 +158,15 @@ def add_work_order_part(wo_id: str) -> ResponseReturnValue:
 
 
 @work_orders_bp.route('/<wo_id>/complete', methods=['POST'])
-def complete_wo(wo_id: str) -> ResponseReturnValue:
+def complete_wo(wo_id):
     body, err = _json_body('action_taken')
-    if err or body is None:
-        return err  # type: ignore[return-value]
+    if err is not None:
+        return err
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
-        if wo_err or wo is None:
-            return wo_err  # type: ignore[return-value]
+        if wo_err is not None:
+            return wo_err
         try:
             complete_work_order(wo, str(body['action_taken']))
         except MaintenanceError as exc:
@@ -161,10 +177,10 @@ def complete_wo(wo_id: str) -> ResponseReturnValue:
 
 
 @work_orders_bp.route('/<wo_id>/close', methods=['POST'])
-def close_wo(wo_id: str) -> ResponseReturnValue:
+def close_wo(wo_id):
     body, err = _json_body('cause_code', 'downtime_min')
-    if err or body is None:
-        return err  # type: ignore[return-value]
+    if err is not None:
+        return err
 
     downtime_min = body['downtime_min']
     if isinstance(downtime_min, bool) or not isinstance(downtime_min, int):
@@ -172,21 +188,31 @@ def close_wo(wo_id: str) -> ResponseReturnValue:
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
-        if wo_err or wo is None:
-            return wo_err  # type: ignore[return-value]
+        if wo_err is not None:
+            return wo_err
         asset = db.get(AssetModel, wo.asset_id)
         if asset is None:
             return jsonify({'error': f'asset {wo.asset_id!r} not found'}), 404
 
-        action_taken = wo.action_taken or '' if body.get('action_taken') is None else str(body['action_taken'])
+        if body.get('action_taken') is None:
+            action_taken = wo.action_taken or ''
+        else:
+            action_taken = str(body['action_taken'])
+
         root_cause = body.get('root_cause_text')
+        if root_cause is not None:
+            root_cause_value = str(root_cause)
+        else:
+            root_cause_value = None
+
+        closed_by = str(body.get('closed_by') or wo.technician_id or 'technician')
         record = RepairRecordModel(
             wo_id=wo.wo_id,
             cause_code=str(body['cause_code']),
             action_taken=action_taken,
             downtime_min=downtime_min,
-            root_cause_text=str(root_cause) if root_cause is not None else None,
-            closed_by=str(body.get('closed_by') or wo.technician_id or 'technician'),
+            root_cause_text=root_cause_value,
+            closed_by=closed_by,
         )
         try:
             close_work_order(wo, asset, record)

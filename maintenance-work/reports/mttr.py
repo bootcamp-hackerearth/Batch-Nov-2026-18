@@ -1,5 +1,4 @@
-# reports/mttr.py: Computes Mean Time To Repair (MTTR) by priority and overall.
-# Supports saving and loading MTTR reports as JSON files.
+# reports/mttr.py: Computes Mean Time To Repair (MTTR) by asset class and date window.
 import json
 from pathlib import Path
 
@@ -13,11 +12,14 @@ def calculate_mttr(
     end_date=None,
 ):
     """Compute MTTR = sum(downtime_min) / count for closed work orders (F-07)."""
-    record_by_wo = {r.wo_id: r for r in repair_records}
+    record_by_wo = {}
+    for record in repair_records:
+        record_by_wo[record.wo_id] = record
+
+    asset_by_id = {}
     if assets:
-        asset_by_id = {a.asset_id: a for a in assets}
-    else:
-        asset_by_id = {}
+        for asset in assets:
+            asset_by_id[asset.asset_id] = asset
 
     downtimes = []
     for wo in work_orders:
@@ -57,5 +59,3 @@ def load_report_json(path):
     with source.open(encoding='utf-8') as f:
         data = json.load(f)
     return data
-
-# End of reports/mttr.py: Exports calculate_mttr() -> dict, save_report_json() -> Path, load_report_json() -> dict.

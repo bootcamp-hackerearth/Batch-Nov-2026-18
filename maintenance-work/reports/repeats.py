@@ -3,17 +3,23 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import exists, func, select
-from sqlalchemy.orm import Session, aliased
+from sqlalchemy.orm import aliased
 
 from config import REPEAT_WINDOW_DAYS
 from db_models import AssetModel, BreakdownRequestModel, WorkOrderModel
 
 
+def _by_event_time(item):
+    return item[0]
+
+
 def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_DAYS):
     """Find same (asset_id, cause_code) failures occurring within window_days (F-07, R-07)."""
-    record_by_wo = {r.wo_id: r for r in repair_records}
-    grouped = defaultdict(list)
+    record_by_wo = {}
+    for record in repair_records:
+        record_by_wo[record.wo_id] = record
 
+    grouped = defaultdict(list)
     for wo in work_orders:
         if wo.status != 'closed':
             continue
@@ -27,7 +33,7 @@ def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_
     max_gap = timedelta(days=window_days)
 
     for (asset_id, cause_code), events in sorted(grouped.items()):
-        events.sort(key=lambda item: item[0])
+        events.sort(key=_by_event_time)
         flagged_wo_ids = []
         for idx in range(1, len(events)):
             prev_time, prev_id = events[idx - 1]
@@ -50,7 +56,7 @@ def find_repeat_failures(work_orders, repair_records, window_days=REPEAT_WINDOW_
     return repeats
 
 
-def query_latest_work_orders(db: Session) -> list[dict[str, str]]:
+def query_latest_work_orders(db):
     """Return each asset's latest work order using a correlated MAX(created_at) subquery."""
     req_sub = aliased(BreakdownRequestModel)
     latest_ts = (
@@ -65,13 +71,20 @@ def query_latest_work_orders(db: Session) -> list[dict[str, str]]:
         .join(WorkOrderModel, WorkOrderModel.request_id == BreakdownRequestModel.request_id)
         .where(BreakdownRequestModel.created_at == latest_ts)
     )
-    return [
-        {'asset_id': asset_id, 'wo_id': wo_id, 'status': status, 'created_at': created_at.isoformat()}
-        for asset_id, wo_id, status, created_at in db.execute(stmt).all()
-    ]
+    results = []
+    for asset_id, wo_id, status, created_at in db.execute(stmt).all():
+        results.append(
+            {
+                'asset_id': asset_id,
+                'wo_id': wo_id,
+                'status': status,
+                'created_at': created_at.isoformat(),
+            }
+        )
+    return results
 
 
-def query_overdue_assets(db: Session, now: datetime | None = None) -> list[dict[str, str]]:
+def query_overdue_assets(db, now=None):
     """Return assets with unclosed overdue work orders using a correlated EXISTS subquery."""
     ref_time = now or datetime.now(timezone.utc)
     overdue_wo = (
@@ -84,4 +97,13 @@ def query_overdue_assets(db: Session, now: datetime | None = None) -> list[dict[
         .correlate(AssetModel)
     )
     assets = db.scalars(select(AssetModel).where(exists(overdue_wo))).all()
-    return [{'asset_id': a.asset_id, 'zone': a.zone, 'criticality': a.criticality} for a in assets]
+    results = []
+    for asset in assets:
+        results.append(
+            {
+                'asset_id': asset.asset_id,
+                'zone': asset.zone,
+                'criticality': asset.criticality,
+            }
+        )
+    return results
