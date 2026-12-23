@@ -14,6 +14,7 @@ class Config:
     P4_RESPONSE_WORKDAYS = int(os.getenv("P4_RESPONSE_WORKDAYS", "3"))
     REPEAT_WINDOW_DAYS = int(os.getenv("REPEAT_WINDOW_DAYS", "30"))
     CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:3000")
+    CURRENT_SHIFT = os.getenv("CURRENT_SHIFT")
 
 
 class DevelopmentConfig(Config):
@@ -23,6 +24,7 @@ class DevelopmentConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+    CURRENT_SHIFT = os.getenv("CURRENT_SHIFT", "A")
 
 
 class ProductionConfig(Config):

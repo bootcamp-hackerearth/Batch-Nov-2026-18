@@ -1,8 +1,22 @@
+from datetime import datetime, timezone
+from flask import current_app
 from api.db import db
 from api.models import Asset, BreakdownRequest, Technician, WorkOrder
 from workorders.lifecycle import can_transition
 
 CLOSED_STATUSES = {"completed", "closed"}
+
+
+def get_current_shift(now=None):
+    configured = current_app.config.get("CURRENT_SHIFT")
+    if configured:
+        return configured
+    hour = (now or datetime.now(timezone.utc)).hour
+    if 6 <= hour < 14:
+        return "A"
+    if 14 <= hour < 22:
+        return "B"
+    return "C"
 
 
 def _open_work_order_count(tech_id):
@@ -29,12 +43,12 @@ def assign_work_order(wo_id, data):
     else:
         asset = db.session.get(Asset, wo.asset_id)
         req = db.session.get(BreakdownRequest, wo.request_id)
-        shift = data.get("shift")
+        shift = data.get("shift") or get_current_shift()
 
         all_techs = Technician.query.all()
         candidates = [
             t for t in all_techs
-            if wo.skill_required in (t.skills or []) and (not shift or t.shift == shift)
+            if wo.skill_required in (t.skills or []) and t.shift == shift
         ]
         if not candidates and req and req.priority == "P1":
             candidates = [

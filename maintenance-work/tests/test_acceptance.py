@@ -65,6 +65,52 @@ def test_t02_dispatch(client):
     assert res.get_json()["technician_id"] == "T-MECH"
 
 
+def test_dispatch_enforces_current_shift_and_p1_on_call_fallback(client):
+    db.session.add_all(
+        [
+            Asset(
+                asset_id="A-SHF",
+                zone="Z1",
+                criticality="B",
+                energy_types=["mechanical"],
+                cause_codes=["BEARING"],
+            ),
+            Technician(tech_id="T-OFF", skills=["mechanical"], zone="Z1", shift="B", on_call=False),
+            Technician(tech_id="T-CALL", skills=["mechanical"], zone="Z1", shift="C", on_call=True),
+        ]
+    )
+    db.session.commit()
+
+    # Non-P1 (P2): no shift A tech available -> must return 409, not assign off-shift T-OFF
+    wo_p2 = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-SHF",
+            "reported_by": "op1",
+            "symptom": "belt worn",
+            "safety_impact": "minor",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+    r_p2 = client.post(f"/api/v1/work-orders/{wo_p2}/assign", json={})
+    assert r_p2.status_code == 409
+
+    # P1: no shift A tech available -> falls back to on-call technician T-CALL
+    wo_p1 = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-SHF",
+            "reported_by": "op1",
+            "symptom": "safety guard off",
+            "safety_impact": "major",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+    r_p1 = client.post(f"/api/v1/work-orders/{wo_p1}/assign", json={})
+    assert r_p1.status_code == 200
+    assert r_p1.get_json()["technician_id"] == "T-CALL"
+
+
 def test_t03_lockout(client):
     db.session.add_all(
         [
