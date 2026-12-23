@@ -4,7 +4,7 @@ from api.db import db
 from api.models import Asset, BreakdownRequest, RepairRecord, Technician, WorkOrder
 from reports.asset_status import get_latest_work_order_per_asset, get_overdue_assets
 from sla.monitor import check_sla_breaches
-from workorders.parts import SPARE_STOCK, get_work_order_parts_cost
+from workorders.parts import SPARE_STOCK, get_remaining_stock, get_work_order_parts_cost
 
 
 def test_t01_priority_matrix(client):
@@ -240,10 +240,9 @@ def test_t07_sla_notification(client):
     assert (wo_id, "P1_breach") in sent
 
 
-def test_t08_parts_consumption(client):
-    SPARE_STOCK.clear()
-    SPARE_STOCK["BRG-100"] = 10
-    SPARE_STOCK["SEAL-200"] = 5
+def test_t08_parts_consumption(client, monkeypatch):
+    monkeypatch.setitem(SPARE_STOCK, "BRG-100", 10)
+    monkeypatch.setitem(SPARE_STOCK, "SEAL-200", 5)
 
     db.session.add(
         Asset(
@@ -275,10 +274,22 @@ def test_t08_parts_consumption(client):
         f"/api/v1/work-orders/{wo_id}/parts",
         json={"part_no": "SEAL-200", "qty": 1, "unit_cost": 25.50},
     )
+    r_over = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "BRG-100", "qty": 999999, "unit_cost": 50.00},
+    )
+    r_unknown = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "UNKNOWN-999", "qty": 1, "unit_cost": 10.00},
+    )
     assert r1.status_code == 201
+    assert r1.get_json()["remaining_stock"] == 8
     assert r2.status_code == 201
-    assert SPARE_STOCK["BRG-100"] == 8
-    assert SPARE_STOCK["SEAL-200"] == 4
+    assert r2.get_json()["remaining_stock"] == 4
+    assert r_over.status_code == 422
+    assert r_unknown.status_code == 422
+    assert get_remaining_stock("BRG-100") == 8
+    assert get_remaining_stock("SEAL-200") == 4
     assert get_work_order_parts_cost(wo_id) == Decimal("125.50")
 
 

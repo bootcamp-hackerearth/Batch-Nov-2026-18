@@ -75,7 +75,7 @@ maintenance-work/
 | `GET` | `/api/v1/work-orders` | `?status=new&priority=P1` | `200 [work_order]` | — |
 | `POST` | `/api/v1/work-orders/{wo_id}/assign` | `{tech_id?, shift?}` | `200 {technician_id}` | `409` no qualified technician available |
 | `POST` | `/api/v1/work-orders/{wo_id}/start` | `{lock_out_confirmed, lock_number}` | `200 {status: "in_progress"}` | `422` lock-out required for energy assets |
-| `POST` | `/api/v1/work-orders/{wo_id}/parts` | `{part_no, qty, unit_cost}` | `201 {part_issue_id, total_cost}` | `422` qty below 1 |
+| `POST` | `/api/v1/work-orders/{wo_id}/parts` | `{part_no, qty, unit_cost}` | `201 {part_issue_id, total_cost, remaining_stock}` | `422` qty below 1, unknown part, or insufficient stock |
 | `POST` | `/api/v1/work-orders/{wo_id}/complete` | `{action_taken}` | `200 {status: "completed"}` | `409` not `in_progress` |
 | `POST` | `/api/v1/work-orders/{wo_id}/close` | `{cause_code, downtime_min, root_cause_text?}` | `200 {status: "closed"}` | `422` missing record, invalid `cause_code`, or missing `root_cause_text` for P1/P2 |
 | `GET` | `/api/v1/reports/mttr` | `?asset_class=&from=&to=` | `200 {mttr_min, count}` | — |

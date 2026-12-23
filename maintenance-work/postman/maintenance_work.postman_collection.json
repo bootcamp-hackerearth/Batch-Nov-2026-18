@@ -262,7 +262,7 @@
       "name": "5. Issue Parts",
       "request": {
         "method": "POST",
-        "description": "Records spare parts issued on a work order (`T-08`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `part_no` | string | Required | Spare part code (e.g. `BRG-100`) |\n| `qty` | integer | Required | Whole number `>= 1` |\n| `unit_cost` | number | Required | Non-negative decimal up to 2 decimal places (e.g. `50.00`) |\n\n**Responses:** `201 {part_issue_id, total_cost}` | `422` qty below 1.",
+        "description": "Records spare parts issued on a work order and reduces remaining stock (`T-08`).\n\n**Path Parameter:** `wo_id` (UUID, required)\n\n**Parameters (JSON Body):**\n| Field | Type | Required | Convention / Notes |\n| :--- | :--- | :--- | :--- |\n| `part_no` | string | Required | Catalog spare part code: `BRG-100`, `SEAL-200`, `BELT-300`, `VALVE-400`, `SENSOR-500` |\n| `qty` | integer | Required | Whole number `>= 1` and `<= remaining_stock` |\n| `unit_cost` | number | Required | Non-negative decimal up to 2 decimal places (e.g. `50.00`) |\n\n**Responses:** `201 {part_issue_id, total_cost, remaining_stock}` | `422` qty below 1, unknown `part_no`, or insufficient spare stock.",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
         "url": "{{base_url}}/api/v1/work-orders/{{wo_id}}/parts",
         "body": {
@@ -276,11 +276,12 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('T-08: records part issued and total cost', function () {",
+              "pm.test('T-08: records part issued, total cost, and reduced stock', function () {",
               "  pm.response.to.have.status(201);",
               "  const data = pm.response.json();",
               "  pm.expect(data.part_issue_id).to.be.a('number');",
               "  pm.expect(data.total_cost).to.be.a('number');",
+              "  pm.expect(data.remaining_stock).to.be.a('number');",
               "});"
             ]
           }

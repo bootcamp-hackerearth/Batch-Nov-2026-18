@@ -1,8 +1,26 @@
 from decimal import Decimal, InvalidOperation
+from sqlalchemy import func
 from api.db import db
 from api.models import PartIssue, WorkOrder
 
-SPARE_STOCK = {}
+SPARE_STOCK = {
+    "BRG-100": 20,
+    "SEAL-200": 15,
+    "BELT-300": 20,
+    "VALVE-400": 12,
+    "SENSOR-500": 15,
+}
+
+
+def get_remaining_stock(part_no):
+    if part_no not in SPARE_STOCK:
+        return None
+    used = (
+        db.session.query(func.coalesce(func.sum(PartIssue.qty), 0))
+        .filter(PartIssue.part_no == part_no)
+        .scalar()
+    )
+    return SPARE_STOCK[part_no] - int(used)
 
 
 def get_work_order_parts_cost(wo_id):
@@ -30,10 +48,11 @@ def issue_part(wo_id, data):
     if cost < 0:
         return {"error": "unit_cost must be 0 or more"}, 422
 
-    if part_no in SPARE_STOCK:
-        if SPARE_STOCK[part_no] < qty:
-            return {"error": "insufficient spare stock"}, 422
-        SPARE_STOCK[part_no] -= qty
+    remaining = get_remaining_stock(part_no)
+    if remaining is None:
+        return {"error": "unknown part_no"}, 422
+    if remaining < qty:
+        return {"error": "insufficient spare stock"}, 422
 
     try:
         issue = PartIssue(wo_id=wo_id, part_no=part_no, qty=qty, unit_cost=cost)
@@ -41,7 +60,10 @@ def issue_part(wo_id, data):
         db.session.commit()
     except Exception:
         db.session.rollback()
-        if part_no in SPARE_STOCK:
-            SPARE_STOCK[part_no] += qty
         raise
-    return {"part_issue_id": issue.id, "total_cost": float(get_work_order_parts_cost(wo_id))}, 201
+
+    return {
+        "part_issue_id": issue.id,
+        "total_cost": float(get_work_order_parts_cost(wo_id)),
+        "remaining_stock": remaining - qty,
+    }, 201
