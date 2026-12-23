@@ -111,6 +111,41 @@ def test_dispatch_enforces_current_shift_and_p1_on_call_fallback(client):
     assert r_p1.get_json()["technician_id"] == "T-CALL"
 
 
+def test_manual_tech_id_enforces_shift(client):
+    db.session.add_all(
+        [
+            Asset(
+                asset_id="A-MAN",
+                zone="Z1",
+                criticality="B",
+                energy_types=["mechanical"],
+                cause_codes=["BEARING"],
+            ),
+            Technician(tech_id="T-C", skills=["mechanical"], zone="Z1", shift="C", on_call=False),
+            Technician(tech_id="T-A", skills=["mechanical"], zone="Z1", shift="A", on_call=False),
+        ]
+    )
+    db.session.commit()
+
+    wo_id = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-MAN",
+            "reported_by": "op1",
+            "symptom": "noise",
+            "safety_impact": "minor",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+
+    r_off = client.post(f"/api/v1/work-orders/{wo_id}/assign", json={"tech_id": "T-C", "shift": "A"})
+    assert r_off.status_code == 409
+
+    r_on = client.post(f"/api/v1/work-orders/{wo_id}/assign", json={"tech_id": "T-A", "shift": "A"})
+    assert r_on.status_code == 200
+    assert r_on.get_json()["technician_id"] == "T-A"
+
+
 def test_t03_lockout(client):
     db.session.add_all(
         [

@@ -35,15 +35,18 @@ def assign_work_order(wo_id, data):
     if not can_transition(wo.status, "assigned"):
         return {"error": f"cannot assign work order in status {wo.status}"}, 409
 
+    shift = data.get("shift") or get_current_shift()
+    req = db.session.get(BreakdownRequest, wo.request_id)
+
     tech_id = data.get("tech_id")
     if tech_id:
         tech = db.session.get(Technician, tech_id)
-        if not tech or wo.skill_required not in (tech.skills or []):
+        on_shift = tech and tech.shift == shift
+        p1_on_call = tech and req and req.priority == "P1" and tech.on_call
+        if not tech or wo.skill_required not in (tech.skills or []) or (not on_shift and not p1_on_call):
             return {"error": "no qualified technician available"}, 409
     else:
         asset = db.session.get(Asset, wo.asset_id)
-        req = db.session.get(BreakdownRequest, wo.request_id)
-        shift = data.get("shift") or get_current_shift()
 
         all_techs = Technician.query.all()
         candidates = [
