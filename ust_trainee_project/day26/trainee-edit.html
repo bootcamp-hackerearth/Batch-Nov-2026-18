@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edit Trainee </title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="container">
+      <h1>Trainee Portal</h1>
+      <nav aria-label="Primary navigation">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="trainees.html">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+          <li><a href="trainee-edit.html" aria-current="page">Edit Trainee</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <h2>Edit Trainee</h2>
+
+    <!-- Jinja2 attribute mapping for Sprint 4:
+         - text/email/number/date inputs: value="Alice" -> value="{{ trainee.name }}", etc.
+         - select <option>: add selected conditionally when option matches trainee.batch_id
+         - hidden id: value="1" -> value="{{ trainee.id }}"
+         Stretch note: A hidden input submits the record identifier inside the form payload
+         alongside action/method, rather than relying solely on a query/URL string. -->
+    <form action="/api/v1/trainees/1" method="POST">
+      <input type="hidden" name="id" value="1">
+
+      <fieldset>
+        <legend>Trainee Details</legend>
+
+        <div class="field-group">
+          <label for="name">Name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            value="Alice"
+            required
+            minlength="2"
+            maxlength="100">
+        </div>
+
+        <div class="field-group">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            value="alice@example.com"
+            required
+            pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
+            autocomplete="email">
+        </div>
+
+        <div class="field-group">
+          <label for="score">Score</label>
+          <input
+            type="number"
+            id="score"
+            name="score"
+            value="92"
+            required
+            min="0"
+            max="100"
+            step="1">
+        </div>
+
+        <div class="field-group">
+          <label for="joined">Joined Date</label>
+          <input type="date" id="joined" name="joined" value="2026-01-06" required>
+        </div>
+
+        <div class="field-group">
+          <label for="batch">Batch</label>
+          <select id="batch" name="batch_id" required>
+            <optgroup label="Sprint 1">
+              <option value="1" selected>Sprint1-Batch</option>
+            </optgroup>
+            <optgroup label="Sprint 2">
+              <option value="2">Sprint2-Batch</option>
+            </optgroup>
+          </select>
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-secondary" aria-label="Cancel editing trainee">Cancel</button>
+      </div>
+    </form>
+
+    <!-- Reflection: Differences from trainee-create.html are the target action URL,
+         hidden id field, pre-filled value="..." attributes, selected batch option,
+         no autofocus on the first field, and submit label ("Save Changes"). -->
+  </main>
+
+</body>
+</html>

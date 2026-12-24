@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 Assignment 1 — Real Navigation</title>
+</head>
+<body>
+  <header>
+    <h1>Trainee Portal — Navigation</h1>
+    <nav aria-label="Primary navigation">
+      <a href="assignment1_links.html">Home</a>
+      <a href="assignment4_table.html">Trainees</a>
+      <a href="about.html">About</a>
+      <a href="#stats">Jump to Stats</a>
+      <a href="mailto:support@sharikrishnan.example.com?subject=Trainee%20Query">Email Support</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>Overview</h2>
+      <p>Internal links use relative paths so moving folders or domains does not break navigation.</p>
+      <!-- Stretch: three-page cross-linked folder (assignment1_links.html, assignment4_table.html, about.html) -->
+    </section>
+
+    <section id="stats">
+      <h2>Quick Stats</h2>
+      <p>Cohort target: Sprint 1 &amp; 2 gradebook verification.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/sharikrishnan3000/" target="_blank" rel="noopener noreferrer">
+      View source on GitHub
+    </a>
+    <!-- rel="noopener noreferrer" prevents the opened tab from accessing window.opener (reverse tabnabbing)
+         and omits the Referer header on cross-origin navigation. -->
+    <!-- Reflection: Absolute internal URLs (https://...) would keep pointing at the old domain or fail
+         against local/staging hosts after a domain move, whereas relative paths stay intact. -->
+  </footer>
+</body>
+</html>

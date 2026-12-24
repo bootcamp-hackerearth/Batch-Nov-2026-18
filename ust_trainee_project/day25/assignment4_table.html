@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 Assignment 4 — Accessible Gradebook Table</title>
+</head>
+<body>
+  <header>
+    <nav aria-label="Day 25 files">
+      <a href="assignment1_links.html">Assignment 1</a>
+      <a href="assignment2_images.html">Assignment 2</a>
+      <a href="assignment3_media.html">Assignment 3</a>
+      <a href="assignment4_table.html">Assignment 4</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Gradebook</h1>
+
+    <table>
+      <caption>Sprint 1 &amp; 2 Trainee Scores</caption>
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Batch</th>
+          <th scope="col">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <!-- Stretch: scope="row" on trainee names announces the row header alongside each cell. -->
+          <th scope="row">Alice</th>
+          <td>Sprint 1</td>
+          <td>92</td>
+        </tr>
+        <tr>
+          <th scope="row">Bob</th>
+          <td>Sprint 1</td>
+          <td>55</td>
+        </tr>
+        <tr>
+          <th scope="row">Charlie</th>
+          <td>Sprint 2</td>
+          <td>78</td>
+        </tr>
+        <tr>
+          <th scope="row">Diana</th>
+          <td>Sprint 2</td>
+          <td>75</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2">Average</td>
+          <td>75</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <!-- Layout-table note: Wrapping the header nav and main content in a <table> would be wrong
+         under Section 6.3 because screen readers would announce a page layout as a data table
+         (e.g., "table, 1 row, 2 columns"), creating a semantic mismatch. -->
+    <!-- Reflection: Using <td> instead of <th> for headers drops programmatic header-cell associations
+         in the accessibility tree, so assistive tech cannot reliably announce column/row labels. -->
+  </main>
+</body>
+</html>

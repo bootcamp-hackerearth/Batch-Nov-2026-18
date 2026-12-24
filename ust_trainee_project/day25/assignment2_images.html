@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 Assignment 2 — Images, Described Properly</title>
+</head>
+<body>
+  <header>
+    <nav aria-label="Day 25 files">
+      <a href="assignment1_links.html">Assignment 1</a>
+      <a href="assignment2_images.html">Assignment 2</a>
+      <a href="assignment3_media.html">Assignment 3</a>
+      <a href="assignment4_table.html">Assignment 4</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Images &amp; Descriptions</h1>
+
+    <img
+      src="trainee-photo.jpg"
+      srcset="trainee-photo-400w.jpg 400w, trainee-photo-800w.jpg 800w, trainee-photo-1200w.jpg 1200w"
+      sizes="(max-width: 600px) 400px, 800px"
+      width="400"
+      height="300"
+      loading="lazy"
+      alt="Trainee presenting a Sprint 1 CLI gradebook demo in front of a laptop">
+    <!-- Screen reader learns: a trainee is actively demonstrating a Sprint 1 CLI project. -->
+    <!-- srcset stretch: phones/viewports <= 600px favor 400w; wider viewports favor 800w or 1200w on high-DPI screens. -->
+
+    <figure>
+      <img
+        src="schema-diagram.png"
+        width="600"
+        height="320"
+        loading="lazy"
+        alt="Entity-relationship diagram connecting batches, trainees, and submissions tables">
+      <figcaption>Figure 1: Database schema designed on Day 19 for Sprint 2 persistence.</figcaption>
+    </figure>
+    <!-- Screen reader learns: the image is an ER diagram of batches, trainees, and submissions. -->
+
+    <img src="decorative-divider.svg" alt="">
+    <!-- Empty alt="" is intentional: this divider is purely decorative, so screen readers skip it
+         instead of announcing a meaningless filename. -->
+
+    <!-- Reflection: Reading alt text alone should convey what is depicted (demo/schema), not just
+         that an image file exists. -->
+  </main>
+</body>
+</html>

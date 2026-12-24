@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainees</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="container">
+      <h1>Trainee Portal</h1>
+      <nav aria-label="Primary navigation">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+          <li><a href="trainee-edit.html">Edit Trainee</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <h2>All Trainees</h2>
+
+    <div class="table-wrapper">
+      <table>
+        <caption>Sprint 1 &amp; 2 Trainees</caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Batch</th>
+            <th scope="col">Score</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Alice</td>
+            <td>Sprint 1</td>
+            <td>92</td>
+            <td>
+              <a href="trainee-detail.html?id=1">View</a>
+              <a href="trainee-edit.html?id=1">Edit</a>
+            </td>
+          </tr>
+          <tr>
+            <td>Bob</td>
+            <td>Sprint 1</td>
+            <td>55</td>
+            <td>
+              <a href="trainee-detail.html?id=2">View</a>
+              <a href="trainee-edit.html?id=2">Edit</a>
+            </td>
+          </tr>
+          <tr>
+            <td>Charlie</td>
+            <td>Sprint 2</td>
+            <td>78</td>
+            <td>
+              <a href="trainee-detail.html?id=3">View</a>
+              <a href="trainee-edit.html?id=3">Edit</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 UST ELEVATE</p>
+    </div>
+  </footer>
+</body>
+</html>
+```[cite: 29, 30, 49]
+
+---
+
+### 5. `trainee-detail.html`
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trainee Detail — UST ELEVATE</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="container">
+      <h1>Trainee Portal</h1>
+      <nav aria-label="Primary navigation">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+          <li><a href="trainee-edit.html">Edit Trainee</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <article class="card">
+      <h2>Alice</h2>
+      <dl>
+        <dt>Batch</dt><dd>Sprint 1</dd>
+        <dt>Score</dt><dd>92</dd>
+        <dt>Joined</dt><dd>2026-01-06</dd>
+      </dl>
+      <div class="form-actions">
+        <a href="trainee-edit.html?id=1" class="btn btn-primary">Edit this trainee</a>
+        <a href="trainees.html" class="btn btn-secondary">Back to list</a>
+      </div>
+    </article>
+
+    <!-- Reflection: Landmark and heading hierarchy from the earlier semantic
+         structure kept landmarks, skip targets, and nav wiring consistent across
+         every view. -->
+  </main>
+
+</body>
+</html>

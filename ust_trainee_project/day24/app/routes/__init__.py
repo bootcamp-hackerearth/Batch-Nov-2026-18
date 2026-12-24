@@ -1,0 +1,1 @@
+from app.routes.trainees import trainees_bp
