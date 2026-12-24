@@ -10,7 +10,7 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = os.getenv(
         "DATABASE_URL",
-        "mysql+pymysql://root:anas@localhost:3306/day24_db"
+        "mysql+pymysql://root:root@localhost:3306/day24_db"
     )
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
