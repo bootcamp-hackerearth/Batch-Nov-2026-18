@@ -3,6 +3,8 @@ from sqlalchemy import func
 from api.db import db
 from api.models import PartIssue, WorkOrder
 
+PART_ISSUE_ALLOWED_STATUSES = {"in_progress", "waiting_parts"}
+
 SPARE_STOCK = {
     "BRG-100": 20,
     "SEAL-200": 15,
@@ -32,6 +34,8 @@ def issue_part(wo_id, data):
     wo = db.session.get(WorkOrder, wo_id)
     if not wo:
         return {"error": "work order not found"}, 404
+    if wo.status not in PART_ISSUE_ALLOWED_STATUSES:
+        return {"error": f"cannot issue parts for work order in status {wo.status}"}, 409
 
     part_no = data.get("part_no")
     qty = data.get("qty")

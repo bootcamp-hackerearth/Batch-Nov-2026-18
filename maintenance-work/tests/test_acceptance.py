@@ -373,14 +373,17 @@ def test_t08_parts_consumption(client, monkeypatch):
     monkeypatch.setitem(SPARE_STOCK, "BRG-100", 10)
     monkeypatch.setitem(SPARE_STOCK, "SEAL-200", 5)
 
-    db.session.add(
-        Asset(
-            asset_id="A-08",
-            zone="Z1",
-            criticality="B",
-            energy_types=["mechanical"],
-            cause_codes=["BEARING"],
-        )
+    db.session.add_all(
+        [
+            Asset(
+                asset_id="A-08",
+                zone="Z1",
+                criticality="B",
+                energy_types=["mechanical"],
+                cause_codes=["BEARING"],
+            ),
+            Technician(tech_id="T-MECH", skills=["mechanical"], zone="Z1", shift="A", on_call=False),
+        ]
     )
     db.session.commit()
 
@@ -394,6 +397,19 @@ def test_t08_parts_consumption(client, monkeypatch):
             "production_impact": "none",
         },
     ).get_json()["wo_id"]
+
+    # Rejected while status is 'new'
+    r_new = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "BRG-100", "qty": 1, "unit_cost": 50.00},
+    )
+    assert r_new.status_code == 409
+
+    client.post(f"/api/v1/work-orders/{wo_id}/assign", json={})
+    client.post(
+        f"/api/v1/work-orders/{wo_id}/start",
+        json={"lock_out_confirmed": True, "lock_number": "LOTO-08"},
+    )
 
     r1 = client.post(
         f"/api/v1/work-orders/{wo_id}/parts",
@@ -420,6 +436,18 @@ def test_t08_parts_consumption(client, monkeypatch):
     assert get_remaining_stock("BRG-100") == 8
     assert get_remaining_stock("SEAL-200") == 4
     assert get_work_order_parts_cost(wo_id) == Decimal("125.50")
+
+    # Rejected after work order is closed
+    client.post(f"/api/v1/work-orders/{wo_id}/complete", json={"action_taken": "Replaced bearing and seal"})
+    client.post(
+        f"/api/v1/work-orders/{wo_id}/close",
+        json={"cause_code": "BEARING", "downtime_min": 40, "root_cause_text": "Wear"},
+    )
+    r_closed = client.post(
+        f"/api/v1/work-orders/{wo_id}/parts",
+        json={"part_no": "BRG-100", "qty": 1, "unit_cost": 50.00},
+    )
+    assert r_closed.status_code == 409
 
 
 def test_asset_latest_and_overdue_subqueries(client):
