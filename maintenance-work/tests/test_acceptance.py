@@ -213,6 +213,54 @@ def test_t04_close_without_record(client):
     assert res.status_code == 422
 
 
+def test_complete_persists_action_taken_for_close(client):
+    db.session.add_all(
+        [
+            Asset(
+                asset_id="A-ACT",
+                zone="Z1",
+                criticality="B",
+                energy_types=["mechanical"],
+                cause_codes=["BEARING"],
+            ),
+            Technician(tech_id="T-ACT", skills=["mechanical"], zone="Z1", shift="A", on_call=False),
+        ]
+    )
+    db.session.commit()
+
+    wo_id = client.post(
+        "/api/v1/breakdowns",
+        json={
+            "asset_id": "A-ACT",
+            "reported_by": "op1",
+            "symptom": "grinding",
+            "safety_impact": "none",
+            "production_impact": "none",
+        },
+    ).get_json()["wo_id"]
+    client.post(f"/api/v1/work-orders/{wo_id}/assign", json={})
+    client.post(
+        f"/api/v1/work-orders/{wo_id}/start",
+        json={"lock_out_confirmed": True, "lock_number": "LOTO-99"},
+    )
+    r_comp = client.post(
+        f"/api/v1/work-orders/{wo_id}/complete",
+        json={"action_taken": "Replaced worn bearing"},
+    )
+    assert r_comp.status_code == 200
+
+    # Verify action_taken is stored in DB, not memory
+    db.session.expire_all()
+    assert db.session.get(WorkOrder, wo_id).action_taken == "Replaced worn bearing"
+
+    r_close = client.post(
+        f"/api/v1/work-orders/{wo_id}/close",
+        json={"cause_code": "BEARING", "downtime_min": 45},
+    )
+    assert r_close.status_code == 200
+    assert db.session.get(RepairRecord, wo_id).action_taken == "Replaced worn bearing"
+
+
 def _add_closed_wo(asset_id, req_id, wo_id, cause_code, downtime_min, closed_at):
     db.session.add(
         BreakdownRequest(

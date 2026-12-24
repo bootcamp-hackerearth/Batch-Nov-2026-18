@@ -20,6 +20,7 @@ class WorkOrder(db.Model):
     technician_id = db.Column(db.String(64), db.ForeignKey("technician.tech_id"))
     lock_out_confirmed = db.Column(db.Boolean, nullable=False, default=False)
     lock_number = db.Column(db.String(64))
+    action_taken = db.Column(db.Text)
     due_by = db.Column(db.DateTime, nullable=False)
     started_at = db.Column(db.DateTime)
     completed_at = db.Column(db.DateTime)

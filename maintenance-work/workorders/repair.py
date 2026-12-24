@@ -3,8 +3,6 @@ from api.db import db
 from api.models import Asset, BreakdownRequest, RepairRecord, WorkOrder
 from workorders.lifecycle import can_transition
 
-_pending_actions = {}
-
 
 def complete_work_order(wo_id, data):
     wo = db.session.get(WorkOrder, wo_id)
@@ -18,10 +16,10 @@ def complete_work_order(wo_id, data):
         return {"error": "action_taken is required"}, 422
 
     try:
+        wo.action_taken = action_taken.strip()
         wo.status = "completed"
         wo.completed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.session.commit()
-        _pending_actions[wo_id] = action_taken.strip()
     except Exception:
         db.session.rollback()
         raise
@@ -38,7 +36,7 @@ def close_work_order(wo_id, data):
     cause_code = data.get("cause_code")
     downtime_min = data.get("downtime_min")
     root_cause_text = data.get("root_cause_text")
-    action_taken = data.get("action_taken") or _pending_actions.get(wo_id)
+    action_taken = data.get("action_taken") or wo.action_taken
 
     if not cause_code or downtime_min is None or not action_taken:
         return {"error": "repair record required"}, 422
@@ -68,7 +66,6 @@ def close_work_order(wo_id, data):
         wo.status = "closed"
         wo.closed_at = datetime.now(timezone.utc).replace(tzinfo=None)
         db.session.commit()
-        _pending_actions.pop(wo_id, None)
     except Exception:
         db.session.rollback()
         raise

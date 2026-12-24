@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS work_order (
     technician_id VARCHAR(64),
     lock_out_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
     lock_number VARCHAR(64),
+    action_taken TEXT,
     due_by DATETIME NOT NULL,
     started_at DATETIME,
     completed_at DATETIME,
