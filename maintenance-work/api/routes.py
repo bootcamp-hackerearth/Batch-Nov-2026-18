@@ -272,13 +272,17 @@ def start_work_order_api(wo_id):
         if lockout_required:
             lock_number = data.get("lock_number")
 
-            if data.get("lock_out_confirmed") is not True or not lock_number:
+            if (
+                not isinstance(lock_number, str)
+                or not lock_number.strip()
+                or data.get("lock_out_confirmed") is not True
+            ):
                 return jsonify({
                     "error": "Valid lock-out confirmation and lock number required"
                 }), 422
 
             wo.lock_out_confirmed = True
-            wo.lock_number = lock_number
+            wo.lock_number = lock_number.strip()
 
         wo.status = "in_progress"
         wo.started_at = datetime.now()
@@ -346,6 +350,23 @@ def issue_part(wo_id):
         return jsonify({"part_issue_id": part.id}), 201
 
 
+@api.route("/work-orders/<wo_id>/resume", methods=["POST"])
+def resume_work_order_api(wo_id):
+    with SessionLocal() as session:
+        wo = session.get(WorkOrder, wo_id)
+
+        if not wo:
+            return jsonify({"error": "Work order not found"}), 404
+
+        if wo.status != "waiting_parts":
+            return jsonify({"error": "Work order must be waiting for parts to resume"}), 409
+
+        wo.status = "in_progress"
+        session.commit()
+
+        return jsonify({"status": wo.status}), 200
+
+
 @api.route("/work-orders/<wo_id>/complete", methods=["POST"])
 def complete_work_order(wo_id):
     data = request.get_json(silent=True) or {}
@@ -359,11 +380,8 @@ def complete_work_order(wo_id):
         if not wo:
             return jsonify({"error": "Work order not found"}), 404
 
-        if wo.status not in ["in_progress", "waiting_parts"]:
-            return jsonify({"error": "Work order must be in progress or waiting for parts"}), 409
-
-        if wo.status == "waiting_parts":
-            wo.status = "in_progress"
+        if wo.status != "in_progress":
+            return jsonify({"error": "Work order must be in progress to complete"}), 409
 
         wo.action_taken = data["action_taken"]
         wo.status = "completed"
@@ -423,11 +441,17 @@ def close_work_order(wo_id):
 
         root_cause = data.get("root_cause_text")
 
+        if root_cause is not None and not isinstance(root_cause, str):
+            return jsonify({"error": "Root cause must be a string"}), 422
+
         if not breakdown:
             return jsonify({"error": "Breakdown request not found"}), 404
 
-        if breakdown.priority in ["P1", "P2"] and not root_cause:
+        if breakdown.priority in ["P1", "P2"] and (root_cause is None or not root_cause.strip()):
             return jsonify({"error": "Root cause is required"}), 422
+
+        if root_cause is not None:
+            root_cause = root_cause.strip()
 
         repair = RepairRecord(
             wo_id=wo_id,
@@ -506,11 +530,12 @@ def mttr_report():
                 to_date_parsed = datetime.fromisoformat(to_date)
             except ValueError:
                 return jsonify({"error": "Invalid to date format"}), 422
+            to_end = to_date_parsed + timedelta(days=1)
             mttr_query = mttr_query.filter(
-                WorkOrder.closed_at <= to_date_parsed
+                WorkOrder.closed_at < to_end
             )
             wo_details_query = wo_details_query.filter(
-                WorkOrder.closed_at <= to_date_parsed
+                WorkOrder.closed_at < to_end
             )
 
         mttr, count = mttr_query.one()
