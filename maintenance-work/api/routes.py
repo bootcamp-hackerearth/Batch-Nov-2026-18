@@ -1,18 +1,23 @@
 from datetime import date, datetime, timedelta
+import logging
 import math
 from types import SimpleNamespace
 
 from flask import Blueprint, request, jsonify
 from sqlalchemy import select, func
+from sqlalchemy.exc import IntegrityError
 
 from api.database import SessionLocal
 from api.models import (
     Asset, BreakdownRequest, WorkOrder,
-    Technician, PartIssue, RepairRecord, SpareStock
+    Technician, PartIssue, RepairRecord, SpareStock,
+    SupervisorNotification
 )
 from intake.priority import calculate_priority, calculate_due_by
-from workorders.dispatch import dispatch_technician
+from workorders.dispatch import dispatch_technician, derive_skill_required
 from sla.monitor import check_sla
+
+logger = logging.getLogger(__name__)
 
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -45,6 +50,13 @@ def create_breakdown():
         if not asset:
             return jsonify({"error": "Asset not found"}), 404
 
+        skill_required = derive_skill_required(asset.energy_types or [])
+
+        if not skill_required:
+            return jsonify({"error": "Unsupported or missing energy types"}), 422
+
+        skill_required_str = ",".join(skill_required)
+
         created_at = datetime.now()
 
         priority = calculate_priority(
@@ -72,7 +84,7 @@ def create_breakdown():
             request_id=breakdown.request_id,
             asset_id=asset.asset_id,
             status="new",
-            skill_required=data.get("skill_required", "mechanical"),
+            skill_required=skill_required_str,
             technician_id=None,
             lock_out_confirmed=False,
             lock_number=None,
@@ -82,12 +94,66 @@ def create_breakdown():
         session.add(work_order)
         session.commit()
 
+        # Safety-critical breakdowns (safety_impact == "major") trigger
+        # an immediate, persisted supervisor notification.
+        if data.get("safety_impact") == "major":
+            try:
+                notification = SupervisorNotification(
+                    breakdown_id=breakdown.request_id,
+                    work_order_id=work_order.wo_id,
+                    notification_type="safety_critical_breakdown",
+                    message=(
+                        f"Immediate supervisor notification: safety-critical "
+                        f"breakdown {breakdown.request_id} "
+                        f"(work order {work_order.wo_id}, priority {priority})"
+                    ),
+                    is_read=False
+                )
+                session.add(notification)
+                session.commit()
+            except IntegrityError:
+                session.rollback()
+                logger.warning(
+                    "Duplicate supervisor notification skipped for breakdown %s",
+                    breakdown.request_id,
+                )
+            except Exception:
+                session.rollback()
+                logger.exception(
+                    "Failed to persist supervisor notification for breakdown %s",
+                    breakdown.request_id,
+                )
+                # Breakdown and work order already committed; do not fail creation.
+
         return jsonify({
             "request_id": breakdown.request_id,
             "wo_id": work_order.wo_id,
             "priority": priority,
             "due_by": due_by.isoformat()
         }), 201
+
+
+@api.route("/notifications", methods=["GET"])
+def list_notifications():
+    with SessionLocal() as session:
+        query = session.query(SupervisorNotification).order_by(
+            SupervisorNotification.created_at.desc()
+        )
+        if request.args.get("unread") == "true":
+            query = query.filter(SupervisorNotification.is_read.is_(False))
+        rows = query.all()
+        return jsonify([
+            {
+                "id": n.id,
+                "breakdown_id": n.breakdown_id,
+                "work_order_id": n.work_order_id,
+                "notification_type": n.notification_type,
+                "message": n.message,
+                "created_at": n.created_at.isoformat(),
+                "is_read": n.is_read,
+            }
+            for n in rows
+        ]), 200
 
 
 @api.route("/work-orders", methods=["GET"])
@@ -190,6 +256,11 @@ def assign_work_order(wo_id):
         if not asset:
             return jsonify({"error": "Asset not found"}), 404
 
+        required_skills = derive_skill_required(asset.energy_types or [])
+
+        if not required_skills:
+            return jsonify({"error": "Unsupported or missing energy types"}), 422
+
         open_orders = {
             tech.tech_id: session.query(WorkOrder).filter(
                 WorkOrder.technician_id == tech.tech_id,
@@ -220,7 +291,7 @@ def assign_work_order(wo_id):
 
         selected = dispatch_technician(
             technician_list,
-            wo.skill_required,
+            required_skills,
             current_shift,
             asset.zone,
             breakdown.priority,

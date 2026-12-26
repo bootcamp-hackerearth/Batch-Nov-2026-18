@@ -96,3 +96,22 @@ class SpareStock(BaseModel):
 
     part_no = db.Column(db.String(50), primary_key=True)
     quantity = db.Column(db.Integer, nullable=False)
+
+
+class SupervisorNotification(BaseModel):
+    __tablename__ = "supervisor_notification"
+
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    breakdown_id = db.Column(db.String(36), nullable=False)
+    work_order_id = db.Column(db.String(36), nullable=False)
+    notification_type = db.Column(db.String(50), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    is_read = db.Column(db.Boolean, nullable=False, default=False)
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "breakdown_id", "notification_type",
+            name="uq_supervisor_notification_breakdown_type"
+        ),
+    )

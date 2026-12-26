@@ -72,6 +72,28 @@ def create_technician(
     )
 
 
+VALID_SKILLS_SET = {"electrical", "mechanical", "hydraulic", "instrumentation"}
+
+
+def derive_skill_required(energy_types):
+    """Return the list of supported skills required by an asset's energy types.
+
+    A technician is eligible only when possessing ALL returned skills.
+    Returns an empty list when energy types are missing or unsupported.
+    """
+    if not energy_types:
+        return []
+
+    result = []
+    for energy_type in energy_types:
+        if isinstance(energy_type, str):
+            normalized = energy_type.strip().lower()
+            if normalized in VALID_SKILLS_SET and normalized not in result:
+                result.append(normalized)
+
+    return result
+
+
 def create_workload_sort_key(open_work_orders):
     """Create a technician sort key using the current workload mapping."""
     def sort_key(technician):
@@ -93,15 +115,19 @@ def dispatch_technician(
 ):
     """Select the most suitable technician."""
 
-    skill_required = skill_required.strip().lower()
+    if isinstance(skill_required, str):
+        required_skills = [s.strip().lower() for s in skill_required.split(",") if s.strip()]
+    else:
+        required_skills = [s.strip().lower() for s in skill_required if isinstance(s, str) and s.strip()]
+
     current_shift = current_shift.strip().upper()
 
     candidates = []
 
-    # Find technicians with required skill and current shift.
+    # Find technicians with ALL required skills and current shift.
     for technician in technicians:
         if (
-            skill_required in technician.skills
+            all(skill in technician.skills for skill in required_skills)
             and technician.shift == current_shift
             and not technician.absent
         ):
@@ -111,11 +137,14 @@ def dispatch_technician(
     if not candidates and priority == "P1":
         for technician in technicians:
             if (
-                skill_required in technician.skills
+                all(skill in technician.skills for skill in required_skills)
                 and technician.on_call
                 and not technician.absent
             ):
                 candidates.append(technician)
+
+    if not required_skills:
+        return None
 
     if not candidates:
         return None
