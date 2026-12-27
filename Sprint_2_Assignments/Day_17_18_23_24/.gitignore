@@ -1,0 +1,10 @@
+# Local secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Flask instance folder (local SQLite database from SQLALCHEMY_DATABASE_URI)
+instance/

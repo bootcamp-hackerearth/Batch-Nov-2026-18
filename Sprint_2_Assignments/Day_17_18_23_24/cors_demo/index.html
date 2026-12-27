@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CORS demo - static page on port 5500</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px; margin: 40px auto; padding: 0 16px; color: #1f2933; }
+    h1 { font-size: 1.4rem; }
+    p, li { line-height: 1.45; }
+    code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; }
+    button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>CORS reproduction page</h1>
+  <p>This page is served from origin <code id="origin">?</code> (a static server on port 5500).</p>
+  <p>It calls <code>fetch("<span id="url">?</span>")</code> against the Flask API on port 5055.
+     Different port means different origin, so the browser enforces CORS.</p>
+  <button id="run" type="button">Run the same fetch() again</button>
+  <pre id="result">Running fetch()...</pre>
+
+  <script>
+    const API_URL = "http://127.0.0.1:5055/api/v1/trainees";
+    const result = document.getElementById("result");
+
+    async function loadTrainees() {
+      result.textContent = "Running fetch(\"" + API_URL + "\") ...";
+      try {
+        const response = await fetch(API_URL);
+        const body = await response.text();
+        result.textContent =
+          "HTTP " + response.status + " " + response.statusText + "\n\n" + body;
+      } catch (error) {
+        result.textContent = "fetch() failed: " + error.name + ": " + error.message;
+      }
+    }
+
+    document.getElementById("origin").textContent = window.location.origin;
+    document.getElementById("url").textContent = API_URL;
+    document.getElementById("run").addEventListener("click", loadTrainees);
+    loadTrainees();
+  </script>
+</body>
+</html>
