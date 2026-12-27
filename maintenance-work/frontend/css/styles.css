@@ -173,3 +173,26 @@ body {
 :is(input, select, textarea):user-valid {
   border-color: var(--brand-success);
 }
+
+/* Native confirmation modal dialog (Box Model & top-layer containment) */
+dialog.action-dialog {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin: auto;
+  max-inline-size: min(32rem, 92dvw);
+  inline-size: 100%;
+  background-color: var(--brand-surface);
+  color: var(--brand-text);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+}
+
+dialog.action-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.action-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

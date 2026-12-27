@@ -114,16 +114,34 @@
               <th scope="col">Technician</th>
               <th scope="col">LOTO Lock</th>
               <th scope="col">Due By</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody id="work-orders-body">
             <tr>
-              <td colspan="8" class="text-center text-secondary py-4">Loading work orders...</td>
+              <td colspan="9" class="text-center text-secondary py-4">Loading work orders...</td>
             </tr>
           </tbody>
         </table>
       </div>
     </section>
+
+    <dialog id="wo-action-dialog" class="action-dialog" aria-labelledby="dialog-title">
+      <h1 id="dialog-title" class="h4 mb-2">Work Order Action</h1>
+      <p id="dialog-confirm-text" class="text-secondary small mb-3"></p>
+      <form id="dialog-form">
+        <div id="dialog-fields" class="mb-3"></div>
+        <div id="dialog-error" class="alert alert-danger py-2 small" role="alert" hidden></div>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" id="dialog-cancel-btn" class="btn btn-outline-secondary">
+            Cancel
+          </button>
+          <button type="submit" id="dialog-confirm-btn" class="btn btn-brand">
+            Confirm
+          </button>
+        </div>
+      </form>
+    </dialog>
   </main>
 
   <footer class="site-footer py-3 mt-auto">

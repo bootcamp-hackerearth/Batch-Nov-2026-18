@@ -1,4 +1,4 @@
-/* Work orders table fetching and rendering from GET /api/v1/work-orders */
+/* Work orders table rendering, assign action dialog, and API fetch logic */
 
 import { apiRequest } from "./api.js";
 
@@ -11,7 +11,17 @@ const filterStatus = document.getElementById("filter-status");
 const filterPriority = document.getElementById("filter-priority");
 const clearFilterBtn = document.getElementById("clear-filter-btn");
 
+const actionDialog = document.getElementById("wo-action-dialog");
+const dialogTitle = document.getElementById("dialog-title");
+const dialogConfirmText = document.getElementById("dialog-confirm-text");
+const dialogFields = document.getElementById("dialog-fields");
+const dialogForm = document.getElementById("dialog-form");
+const dialogError = document.getElementById("dialog-error");
+const dialogCancelBtn = document.getElementById("dialog-cancel-btn");
+const dialogConfirmBtn = document.getElementById("dialog-confirm-btn");
+
 let currentOrders = [];
+let activeActionHandler = null;
 
 export function showWoStatus(type, message) {
   if (!statusBanner) return;
@@ -63,6 +73,147 @@ function formatDueDate(isoValue) {
   });
 }
 
+function createActionButton(label, variantClass, ariaLabel, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = `btn btn-sm ${variantClass}`;
+  btn.textContent = label;
+  btn.setAttribute("aria-label", ariaLabel);
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+export function openActionModal({ title, confirmText, confirmLabel, renderFields, onSubmit }) {
+  if (!actionDialog) return;
+  dialogTitle.textContent = title;
+  dialogConfirmText.textContent = confirmText;
+  dialogConfirmBtn.textContent = confirmLabel || "Confirm";
+  dialogFields.textContent = "";
+  dialogError.hidden = true;
+  dialogError.textContent = "";
+  renderFields(dialogFields);
+  activeActionHandler = onSubmit;
+  actionDialog.showModal();
+
+  const firstInput = dialogFields.querySelector("input, select, textarea");
+  if (firstInput) {
+    firstInput.focus();
+  } else {
+    dialogCancelBtn.focus();
+  }
+}
+
+function addTextField(container, { id, name, label, placeholder = "", required = false, value = "" }) {
+  const group = document.createElement("div");
+  group.className = "mb-3";
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-label fw-semibold";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "form-control";
+  input.id = id;
+  input.name = name;
+  input.value = value;
+  if (placeholder) input.placeholder = placeholder;
+  if (required) input.required = true;
+
+  group.append(labelEl, input);
+  container.appendChild(group);
+  return input;
+}
+
+function addSelectField(container, { id, name, label, options, value = "" }) {
+  const group = document.createElement("div");
+  group.className = "mb-3";
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-label fw-semibold";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  const select = document.createElement("select");
+  select.className = "form-select";
+  select.id = id;
+  select.name = name;
+  for (const opt of options) {
+    const optionEl = document.createElement("option");
+    optionEl.value = opt.value;
+    optionEl.textContent = opt.label;
+    if (opt.value === value) optionEl.selected = true;
+    select.appendChild(optionEl);
+  }
+
+  group.append(labelEl, select);
+  container.appendChild(group);
+  return select;
+}
+
+function openAssignModal(wo) {
+  openActionModal({
+    title: `Assign Technician — ${wo.wo_id}`,
+    confirmText: `Confirm assigning a technician to ${wo.wo_id} (${wo.asset_id}, skill: ${wo.skill_required}).`,
+    confirmLabel: "Confirm Assign",
+    renderFields: (container) => {
+      addTextField(container, {
+        id: "assign-tech-id",
+        name: "tech_id",
+        label: "Technician ID (leave blank for auto-dispatch)",
+        placeholder: "e.g. TECH-001",
+      });
+      addSelectField(container, {
+        id: "assign-shift",
+        name: "current_shift",
+        label: "Shift",
+        value: "A",
+        options: [
+          { value: "A", label: "Shift A (Morning)" },
+          { value: "B", label: "Shift B (Afternoon)" },
+          { value: "C", label: "Shift C (Night)" },
+        ],
+      });
+    },
+    onSubmit: async (formData) => {
+      const payload = {
+        current_shift: String(formData.get("current_shift") || "A"),
+      };
+      const techId = String(formData.get("tech_id") || "").trim();
+      if (techId) {
+        payload.tech_id = techId;
+      }
+
+      const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/assign`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      showWoStatus("success", `Work order ${wo.wo_id} assigned to technician ${result.technician_id}.`);
+      await loadWorkOrders();
+    },
+  });
+}
+
+export function buildActionButtons(wo) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "d-flex flex-wrap gap-1";
+
+  if (wo.status === "new" || wo.status === "assigned") {
+    wrapper.appendChild(
+      createActionButton("Assign", "btn-outline-primary", `Assign technician for ${wo.wo_id}`, () =>
+        openAssignModal(wo)
+      )
+    );
+  }
+
+  if (wrapper.children.length === 0) {
+    const info = document.createElement("span");
+    info.className = "text-secondary small";
+    info.textContent = wo.status === "closed" ? "Closed" : "Pending next step";
+    wrapper.appendChild(info);
+  }
+  return wrapper;
+}
+
 function currentFilters() {
   const params = {};
   if (filterStatus && filterStatus.value) {
@@ -86,7 +237,7 @@ export function renderWorkOrders(orders) {
   if (orders.length === 0) {
     const emptyRow = document.createElement("tr");
     const emptyCell = document.createElement("td");
-    emptyCell.colSpan = 8;
+    emptyCell.colSpan = 9;
     emptyCell.className = "text-center text-secondary py-4";
     emptyCell.textContent = "No work orders found.";
     emptyRow.appendChild(emptyCell);
@@ -128,6 +279,9 @@ export function renderWorkOrders(orders) {
     dueCell.className = "text-nowrap";
     dueCell.textContent = formatDueDate(wo.due_by);
 
+    const actionsCell = document.createElement("td");
+    actionsCell.appendChild(buildActionButtons(wo));
+
     row.append(
       idCell,
       assetCell,
@@ -136,7 +290,8 @@ export function renderWorkOrders(orders) {
       skillCell,
       techCell,
       lotoCell,
-      dueCell
+      dueCell,
+      actionsCell
     );
     tbody.appendChild(row);
   }
@@ -157,13 +312,41 @@ export async function loadWorkOrders(queryParams = currentFilters()) {
     tbody.textContent = "";
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 8;
+    cell.colSpan = 9;
     cell.className = "text-center text-danger py-4";
     cell.textContent = `Could not load work orders: ${error.message}`;
     row.appendChild(cell);
     tbody.appendChild(row);
     showWoStatus("danger", `Failed to fetch work orders: ${error.message}`);
   }
+}
+
+if (dialogCancelBtn && actionDialog) {
+  dialogCancelBtn.addEventListener("click", () => {
+    actionDialog.close("cancel");
+  });
+  actionDialog.addEventListener("close", () => {
+    actionDialog.returnValue = "";
+  });
+}
+
+if (dialogForm && actionDialog) {
+  dialogForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeActionHandler) return;
+    dialogError.hidden = true;
+    dialogConfirmBtn.disabled = true;
+
+    try {
+      await activeActionHandler(new FormData(dialogForm));
+      actionDialog.close("confirm");
+    } catch (error) {
+      dialogError.textContent = error.message;
+      dialogError.hidden = false;
+    } finally {
+      dialogConfirmBtn.disabled = false;
+    }
+  });
 }
 
 if (filterForm) {
