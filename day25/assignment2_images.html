@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 - Accessible &amp; Responsive Images | POD 18</title>
+</head>
+<body>
+  <header>
+    <h1>Training Portal — Accessible &amp; Responsive Images</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="assignment1_links.html">Links</a></li>
+        <li><a href="assignment2_images.html" aria-current="page">Images</a></li>
+        <li><a href="assignment3_media.html">Media</a></li>
+        <li><a href="assignment4_table.html">Table</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="meaningful-images">
+      <h2 id="meaningful-images">Meaningful Diagram &amp; Figure Caption</h2>
+
+      <!--
+        Screen reader announcement: Because this <img> carries a descriptive alt attribute,
+        a screen reader announces it as a graphic and reads the full flow summary of the
+        three-tier Flask-SQLAlchemy-MySQL architecture rather than a raw filename.
+      -->
+      <img src="assets/architecture-diagram.svg"
+           alt="Block diagram showing client requests flowing through Flask REST Blueprints and SQLAlchemy ORM into MySQL 8.4 tables"
+           width="640"
+           height="320"
+           loading="lazy">
+
+      <figure>
+        <!--
+          Screen reader announcement: Announces the image as a graphic describing the
+          5-stage work order lifecycle, then reads the <figcaption> for additional operational context.
+        -->
+        <img src="assets/workorder-lifecycle.svg"
+             alt="State flow diagram connecting New, Assigned, In Progress, Completed, and Closed work order stages"
+             width="640"
+             height="280"
+             loading="lazy">
+        <figcaption>
+          Figure 1: MFG-CP-06 work order lifecycle enforcing LOTO verification before repair work begins
+          and mandatory root-cause capture before closing P1/P2 incidents.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="decorative-image">
+      <h2 id="decorative-image">Purely Decorative Image</h2>
+      <!--
+        Deliberate empty alt (alt="") vs omitting alt:
+        - alt="" tells assistive technology this graphic is purely decorative so screen readers
+          skip it silently without adding noise.
+        - Omitting alt altogether causes screen readers to fall back to reading the file path
+          ("assets/section-divider.svg"), which degrades accessibility and fails HTML validation.
+      -->
+      <img src="assets/section-divider.svg"
+           alt=""
+           width="480"
+           height="24"
+           loading="lazy">
+      <p>The horizontal accent bar above is purely visual and intentionally excluded from the accessibility tree.</p>
+    </section>
+
+    <section aria-labelledby="responsive-image">
+      <h2 id="responsive-image">Responsive Srcset &amp; Breakpoint Sizing</h2>
+      <!--
+        Stretch breakpoint explanation:
+        With sizes="(max-width: 600px) 400px, 800px", browsers pick the 400w asset on mobile
+        viewports up to 600px wide and switch to the sharper 800w asset on viewports wider than
+        600px, saving mobile bandwidth while keeping desktop layouts crisp.
+      -->
+      <img src="assets/campus-800.svg"
+           srcset="assets/campus-400.svg 400w, assets/campus-800.svg 800w"
+           sizes="(max-width: 600px) 400px, 800px"
+           alt="Training campus illustration showing software engineering labs and factory floor telemetry wall"
+           width="800"
+           height="400"
+           loading="lazy">
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 HTML5 Lab — Assignment 2</p>
+  </footer>
+
+  <!--
+    Reflection: Always specify explicit width and height attributes alongside descriptive alt text
+    and lazy loading where appropriate so the browser reserves layout space before images finish
+    decoding (preventing Cumulative Layout Shift) and every non-decorative image remains usable
+    without sight or network image rendering.
+  -->
+</body>
+</html>

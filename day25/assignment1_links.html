@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 - HTML5 Links &amp; Navigation | POD 18</title>
+</head>
+<body>
+  <header id="top">
+    <h1>Training Portal — Links &amp; Navigation</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="assignment1_links.html" aria-current="page">Home</a></li>
+        <li><a href="about.html">About POD 18</a></li>
+        <li><a href="trainees.html">Trainees Directory</a></li>
+        <li><a href="#stats">Jump to Batch Stats</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="links-overview">
+      <h2 id="links-overview">Internal, Fragment, Contact, and External Links</h2>
+      <p>
+        Explore our multi-page training hub using relative URLs: visit the
+        <a href="about.html">About page</a> or browse the
+        <a href="trainees.html">Trainees page</a>.
+      </p>
+      <p>
+        Need help with Sprint tasks? Contact the mentor team at
+        <a href="mailto:training@ust.example.com">training@ust.example.com</a>
+        or jump straight to <a href="#stats">this page's statistics section</a>.
+      </p>
+      <p>
+        Reference documentation:
+        <!--
+          Security note: When using target="_blank", rel="noopener noreferrer" prevents the
+          newly opened page from accessing window.opener (mitigating reverse tabnabbing) and
+          omits the Referer header so internal URLs are not leaked to third-party sites.
+        -->
+        <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a"
+           target="_blank"
+           rel="noopener noreferrer">
+          MDN HTML &lt;a&gt; Reference (opens in new tab)
+        </a>
+      </p>
+    </section>
+
+    <section id="stats" aria-labelledby="stats-heading">
+      <h2 id="stats-heading">POD 18 Sprint Snapshot</h2>
+      <ul>
+        <li>Cohort: Batch Nov 2026 — POD 18</li>
+        <li>Active Project: MFG-CP-06 Maintenance &amp; Asset Management</li>
+        <li>Pages in Stretch Navigation Demo: Home, About, Trainees (3-page loop verified)</li>
+      </ul>
+      <p><a href="#top">Back to top</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 HTML5 Lab — Assignment 1</p>
+  </footer>
+
+  <!--
+    Reflection: Relative links (like "about.html" and "trainees.html") resolve against the
+    current site's host and base directory, so if the project moves from localhost to
+    staging or production on a new domain, every internal navigation link keeps working
+    without editing any HTML files.
+  -->
+</body>
+</html>

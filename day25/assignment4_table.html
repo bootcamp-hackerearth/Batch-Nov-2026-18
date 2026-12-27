@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 - Accessible Trainee Gradebook Table | POD 18</title>
+  <style>
+    .table-wrapper {
+      overflow-x: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      max-width: 720px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    thead th, tfoot th, tfoot td {
+      background-color: #f1f5f9;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Training Portal — Trainee Gradebook</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="assignment1_links.html">Links</a></li>
+        <li><a href="assignment2_images.html">Images</a></li>
+        <li><a href="assignment3_media.html">Media</a></li>
+        <li><a href="assignment4_table.html" aria-current="page">Table</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="gradebook-heading">
+      <h2 id="gradebook-heading">Sprint 2 Assessment Scores</h2>
+
+      <!--
+        Accessible responsive table pattern: wrapping the table in a keyboard-focusable
+        region (tabindex="0" role="region" aria-labelledby="gradebook-caption") allows
+        keyboard-only users to horizontally scroll wide tables without breaking semantics.
+      -->
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="gradebook-caption">
+        <table>
+          <caption id="gradebook-caption">POD 18 &amp; POD 17 Sprint 2 Trainee Assessment Scores</caption>
+          <thead>
+            <tr>
+              <th scope="col">Trainee Name</th>
+              <th scope="col">Batch</th>
+              <th scope="col">Score (%)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!--
+              Stretch scope="row": Marking the trainee name cell with <th scope="row">
+              tells screen readers that the cell labels the entire row. When navigating
+              to the score cell on that row, assistive tech announces both the row header
+              and column header (e.g., "Anna Mathews, Score (%): 94").
+            -->
+            <tr>
+              <th scope="row">Anna Mathews</th>
+              <td>Batch-Nov-2026-POD18</td>
+              <td>94</td>
+            </tr>
+            <tr>
+              <th scope="row">Giritharan A</th>
+              <td>Batch-Nov-2026-POD18</td>
+              <td>91</td>
+            </tr>
+            <tr>
+              <th scope="row">Jackson Geo Jacob</th>
+              <td>Batch-Nov-2026-POD18</td>
+              <td>92</td>
+            </tr>
+            <tr>
+              <th scope="row">Riyas Ahamed M</th>
+              <td>Batch-Nov-2026-POD17</td>
+              <td>89</td>
+            </tr>
+            <tr>
+              <th scope="row">S Harikrishnan</th>
+              <td>Batch-Nov-2026-POD17</td>
+              <td>90</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2">Average Score</th>
+              <td>91.2</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!--
+        Why never use layout tables:
+        A common temptation is using a <table> with two columns (sidebar navigation + main
+        content) to align page layout side by side. Layout tables pollute the screen reader
+        accessibility tree with fake row/column counts and break responsive mobile reflow.
+        Always use CSS Grid or Flexbox for page layout, and reserve <table> strictly for
+        tabular data like this gradebook.
+      -->
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 HTML5 Lab — Assignment 4</p>
+  </footer>
+
+  <!--
+    Reflection: In the browser accessibility tree, <th> elements are exposed as columnheader or
+    rowheader nodes bound to their row/column cells via scope, whereas <td> elements are exposed
+    as ordinary gridcell data values associated with those headers.
+  -->
+</body>
+</html>

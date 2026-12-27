@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 25 - HTML5 Video, Audio &amp; Captions | POD 18</title>
+</head>
+<body>
+  <header>
+    <h1>Training Portal — Audio &amp; Video Media</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="assignment1_links.html">Links</a></li>
+        <li><a href="assignment2_images.html">Images</a></li>
+        <li><a href="assignment3_media.html" aria-current="page">Media</a></li>
+        <li><a href="assignment4_table.html">Table</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="video-walkthrough">
+      <h2 id="video-walkthrough">Sprint 2 API Walkthrough Video</h2>
+      <!--
+        Captions purpose: <track kind="captions"> synchronizes spoken dialogue and key audio
+        cues with the video timeline so deaf or hard-of-hearing learners, viewers in noisy
+        environments, and muted autoplay contexts can follow the tutorial accurately.
+      -->
+      <video controls width="640" height="360" poster="assets/preview-frame.svg">
+        <source src="media/sprint2-walkthrough.mp4" type="video/mp4">
+        <source src="media/sprint2-walkthrough.webm" type="video/webm">
+        <track kind="captions" src="captions-en.vtt" srclang="en" label="English" default>
+        Your browser does not support embedded HTML5 video (MP4/WebM).
+      </video>
+    </section>
+
+    <section aria-labelledby="audio-briefing">
+      <h2 id="audio-briefing">Daily Scrum Audio Summary</h2>
+      <audio controls>
+        <source src="media/daily-standup.mp3" type="audio/mpeg">
+        <source src="media/daily-standup.ogg" type="audio/ogg">
+        Your browser does not support embedded HTML5 audio (MP3/OGG).
+      </audio>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 HTML5 Lab — Assignment 3</p>
+  </footer>
+
+  <!--
+    Reflection: Fallback text inside <video> and <audio> serves users on legacy browsers,
+    text-only environments, or locked-down devices that lack compatible codecs—giving them a
+    clear message and direct download link rather than a silent blank box.
+  -->
+</body>
+</html>

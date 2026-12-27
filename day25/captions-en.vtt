@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00.000 --> 00:04.500
+Welcome to the POD 18 Sprint 2 API walkthrough for MFG-CP-06.
+
+00:04.500 --> 00:09.000
+We route requests through Flask Blueprints backed by SQLAlchemy ORM and MySQL 8.4.
