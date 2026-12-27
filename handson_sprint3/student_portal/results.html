@@ -6,6 +6,7 @@
   <title>Student Results | Sprint 3 Hands-on (S3-T05)</title>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
   <header>
     <h1>UST Elevate Student Portal</h1>
     <nav aria-label="Primary">
@@ -17,12 +18,13 @@
     </nav>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <section aria-labelledby="results-heading">
       <h2 id="results-heading">Sprint Assessment Results Table</h2>
 
+      <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="results-caption">
       <table>
-        <caption>POD 18 Student Results with Grouped Module Headers &amp; Totals</caption>
+        <caption id="results-caption">POD 18 Student Results with Grouped Module Headers &amp; Totals</caption>
         <thead>
           <tr>
             <th scope="col" rowspan="2">Student</th>
@@ -74,6 +76,7 @@
           </tr>
         </tfoot>
       </table>
+      </div>
     </section>
   </main>
 
