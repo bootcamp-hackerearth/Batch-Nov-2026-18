@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Registration | Sprint 3 Hands-on (S3-T05)</title>
+  <title>Student Registration | Sprint 3 Hands-on (S3-T11)</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
-  <header>
+  <header class="portal-header">
     <h1>UST Elevate Student Portal</h1>
     <nav aria-label="Primary">
       <ul>
@@ -19,7 +20,7 @@
   </header>
 
   <main id="main-content" tabindex="-1">
-    <section aria-labelledby="register-heading">
+    <section class="portal-card" aria-labelledby="register-heading">
       <h2 id="register-heading">Student Registration Form</h2>
       <p>Complete all required fields. Pattern format for Student Code: <code>STU-1024</code>.</p>
 
@@ -90,12 +91,34 @@
           <button type="button" onclick="window.location.href='index.html'">Cancel</button>
         </div>
       </form>
+
+      <div id="register-success" class="success-banner" role="status" aria-live="polite">
+        Registration validated and submitted! Student record is ready.
+      </div>
     </section>
   </main>
 
   <footer>
-    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T05</p>
+    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T11</p>
   </footer>
+
+  <script>
+    const regForm = document.getElementById("student-register-form");
+    const successBanner = document.getElementById("register-success");
+    if (regForm && successBanner) {
+      regForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!regForm.checkValidity()) {
+          regForm.reportValidity();
+          successBanner.classList.remove("is-visible");
+          return;
+        }
+        const nameVal = document.getElementById("full_name").value.trim();
+        successBanner.textContent = "Registration saved for " + nameVal + "!";
+        successBanner.classList.add("is-visible");
+      });
+    }
+  </script>
 
   <!--
     Invalid Input Browser Checks (S3-T05):
