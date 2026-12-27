@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 28 - Nested em Bug vs rem Fix &amp; calc() | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-container">
+    <header>
+      <h1>Units, clamp() &amp; calc() Lab</h1>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html">Design System Overview</a></li>
+          <li><a href="units-demo.html" aria-current="page">Units &amp; Calc Lab</a></li>
+          <li><a href="trainees.html">Trainees &amp; Ellipsis</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="card">
+        <h2>Assignment 1: Nested em Compounding (24px -> 36px -> 54px)</h2>
+        <div class="em-level">
+          Level 1 (24px)
+          <div class="em-level">
+            Level 2 (36px)
+            <div class="em-level">
+              Level 3 (54px — compounded 3.375x!)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Fixed with rem (24px at every depth)</h2>
+        <div class="rem-level">
+          Level 1 (1.5rem = 24px)
+          <div class="rem-level">
+            Level 2 (1.5rem = 24px)
+            <div class="rem-level">
+              Level 3 (1.5rem = 24px)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Stretch: Two-Column calc() Layout Without Flex/Grid</h2>
+        <div class="calc-layout">
+          <aside class="calc-sidebar">Fixed 250px Sidebar</aside>
+          <div class="calc-main">Main area sized with <code>calc(100% - 250px - var(--space-xl))</code></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 UST Elevate — POD 18</p>
+    </footer>
+  </div>
+</body>
+</html>

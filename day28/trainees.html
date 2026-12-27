@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 28 - Trainees Typography &amp; Ellipsis | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-container">
+    <header>
+      <h1>Trainees — Typography &amp; Truncation</h1>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html">Design System Overview</a></li>
+          <li><a href="units-demo.html">Units &amp; Calc Lab</a></li>
+          <li><a href="trainees.html" aria-current="page">Trainees &amp; Ellipsis</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="card">
+        <h2>Trainee Roster with Single-Line Email Ellipsis</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="roster-cap">
+          <table>
+            <caption id="roster-cap">POD 18 Roster (long emails truncate cleanly at 220px)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email (Truncated)</th>
+                <th scope="col">Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Alice</th>
+                <td><div class="truncate-text">alice.very.long.corporate.email.address@ust-elevate-training.example.com</div></td>
+                <td>92</td>
+              </tr>
+              <tr>
+                <th scope="row">Bob</th>
+                <td><div class="truncate-text">bob@ex.com</div></td>
+                <td>85</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 UST Elevate — POD 18</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 28 - Design Tokens, Units &amp; Colour | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-container">
+    <header>
+      <h1>Trainee Portal — Design System</h1>
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html" aria-current="page">Design System Overview</a></li>
+          <li><a href="units-demo.html">Units &amp; Calc Lab</a></li>
+          <li><a href="trainees.html">Trainees &amp; Ellipsis</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="hero">
+        <h2>Custom Properties, Fluid Type &amp; Colour Tokens</h2>
+        <p>
+          This hero gradient uses <code>--color-navy</code> and <code>--color-teal</code>, while the badge uses a
+          <code>radial-gradient()</code> background.
+        </p>
+        <p>
+          <span class="status-badge">Sprint 3 Design System</span>
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Palette Tokens &amp; currentColor Demo</h2>
+        <p>
+          <a href="trainees.html" class="btn-outline">Button with 1px solid currentColor border</a>
+        </p>
+        <p class="fallback-note">
+          Stretch fallback note: <code>var(--color-accent, #6b7280)</code> renders grey even though <code>--color-accent</code> is omitted from <code>:root</code>.
+        </p>
+        <div style="margin-top: 0.75rem;">
+          <span class="swatch swatch-light">Light Variant (hsl 165, 76%, 88%)</span>
+          <span class="swatch swatch-dark">Dark Variant (hsl 165, 76%, 18%)</span>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>&copy; 2026 UST Elevate — POD 18 (Day 28 CSS3 Core Day 2)</p>
+    </footer>
+  </div>
+</body>
+</html>
