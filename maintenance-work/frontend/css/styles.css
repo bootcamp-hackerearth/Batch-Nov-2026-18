@@ -136,3 +136,40 @@ body {
   color: var(--brand-muted);
   font-size: 0.875rem;
 }
+
+/* Form hints and post-interaction validation */
+.hint {
+  display: block;
+  color: var(--brand-muted);
+  font-size: 0.875rem;
+  margin-block-end: 0.25rem;
+}
+
+.error-msg {
+  display: none;
+  color: var(--brand-danger);
+  font-size: 0.875rem;
+  margin-block-start: 0.25rem;
+  font-weight: 500;
+}
+
+.form-control,
+.form-select {
+  font-size: max(1rem, 1em);
+  min-block-size: 44px;
+  border-color: #6b7280;
+}
+
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--brand-danger);
+  background-color: var(--brand-danger-bg);
+}
+
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) + .error-msg,
+.field-group:has(:is(:user-invalid, .user-invalid-fallback)) .error-msg {
+  display: block;
+}
+
+:is(input, select, textarea):user-valid {
+  border-color: var(--brand-success);
+}
