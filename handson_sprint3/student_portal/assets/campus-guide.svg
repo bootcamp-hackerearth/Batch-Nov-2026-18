@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="160" viewBox="0 0 480 160">
+  <rect width="480" height="160" rx="8" fill="#f3f4f6" stroke="#cbd5e1"/>
+  <rect x="24" y="36" width="120" height="88" rx="6" fill="#1b3a6b"/>
+  <text x="84" y="85" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" text-anchor="middle">HTML5</text>
+  <rect x="180" y="36" width="120" height="88" rx="6" fill="#0f6e56"/>
+  <text x="240" y="85" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" text-anchor="middle">Forms &amp; Tables</text>
+  <rect x="336" y="36" width="120" height="88" rx="6" fill="#374151"/>
+  <text x="396" y="85" font-family="Arial, sans-serif" font-size="13" fill="#ffffff" text-anchor="middle">CSS3</text>
+</svg>

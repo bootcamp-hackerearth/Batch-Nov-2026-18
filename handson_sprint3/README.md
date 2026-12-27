@@ -1,0 +1,7 @@
+# Sprint 3 Guided Hands-on Tasks (`S3-T02` to `S3-T14`)
+
+User-story guided labs from `MFG-CP-06_UserStory.xlsx` (`Week 6`):
+
+| User Story | Day | File(s) | Summary |
+| :--- | :--- | :--- | :--- |
+| **S3-T02** | `W6D1` | [student_portal/index.html](student_portal/index.html) | Semantic student portal skeleton, link list, and two images with `alt` text |
