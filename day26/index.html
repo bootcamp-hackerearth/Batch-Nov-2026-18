@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 26 - Trainee Portal Base Layout | POD 18</title>
+  <!-- Inline minimal base CSS strictly for Assignment 3 contrast & skip-link demonstration; external styles.css starts on Day 27 -->
+  <style>
+    body { font-family: Arial, sans-serif; color: #1B3A6B; background-color: #FFFFFF; line-height: 1.5; margin: 24px; }
+    .skip-link { position: absolute; left: -9999px; }
+    .skip-link:focus { position: fixed; left: 8px; top: 8px; background: #1B3A6B; color: #FFFFFF; padding: 8px 12px; z-index: 1000; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #0F6E56; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <!-- Assignment 3: Skip link is the FIRST focusable element in DOM on every Day 26 page -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <h1>Trainee Portal — POD 18</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html" aria-current="page">Dashboard</a></li>
+        <li><a href="trainees.html">Trainees</a></li>
+        <li><a href="batches.html">Batches</a></li>
+        <li><a href="trainee-create.html">Add Trainee</a></li>
+      </ul>
+    </nav>
+    <!-- Assignment 3: Explicit aria-label on an icon-only button without visible text -->
+    <button type="button" aria-label="Keyboard navigation help">&#x2328;</button>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section aria-labelledby="welcome-heading">
+      <h2 id="welcome-heading">Days 1-3 HTML5 Lab Overview</h2>
+      <p>
+        This portal connects our semantic base layout, trainee gradebook list, single-record detail view,
+        batches overview, and validated create/edit forms using relative links.
+      </p>
+      <p>
+        Quick links: <a href="trainees.html">Browse all trainees</a> |
+        <a href="trainee-create.html">Create a new trainee</a> |
+        <a href="batches.html">View batches</a>
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 UST Elevate — POD 18 (HTML5 Days 1-3 Lab)</p>
+  </footer>
+
+  <!--
+    Assignment 3 Contrast & Keyboard Audit Notes:
+    - Contrast check: #1B3A6B navy text on #FFFFFF white background gives an ~11.15:1 contrast ratio,
+      exceeding the WCAG AA 4.5:1 requirement for normal text.
+    - Keyboard test: First Tab lands on "Skip to main content" (becomes visible at top-left), followed
+      sequentially by Dashboard, Trainees, Batches, Add Trainee, Help icon button, and main links.
+      Adding :focus-visible outline ensures no interactive element loses focus visibility.
+  -->
+</body>
+</html>

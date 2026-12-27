@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 26 - Edit Trainee Form | POD 18</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1B3A6B; background-color: #FFFFFF; line-height: 1.5; margin: 24px; }
+    .skip-link { position: absolute; left: -9999px; }
+    .skip-link:focus { position: fixed; left: 8px; top: 8px; background: #1B3A6B; color: #FFFFFF; padding: 8px 12px; z-index: 1000; }
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #0F6E56; outline-offset: 2px; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    .inline-label { display: inline-block; font-weight: normal; margin-right: 12px; }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <h1>Trainee Portal — POD 18</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+        <li><a href="batches.html">Batches</a></li>
+        <li><a href="trainee-create.html">Add Trainee</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <h2>Edit Trainee</h2>
+
+    <!--
+      Assignment 2 Jinja2 Preview Mapping (single attribute changing per field type):
+      - hidden input: value="1"              -> value="{{ trainee.id }}"
+      - text/email/number/date: value="..."  -> value="{{ trainee.name }}", "{{ trainee.email }}", "{{ trainee.score }}", "{{ trainee.joined }}"
+      - select <option>: selected attribute  -> {% if trainee.batch_id == 2 %}selected{% endif %}
+      - radio/checkbox: checked attribute    -> {% if trainee.status == 'active' %}checked{% endif %}
+    -->
+    <form action="/api/v1/trainees/1" method="POST">
+      <!--
+        Stretch hidden id field:
+        Carrying id inside <input type="hidden" name="id" value="1"> ensures the primary key is included
+        in the submitted POST body even if URL routing strips or changes query parameters.
+      -->
+      <input type="hidden" name="id" value="1">
+
+      <fieldset>
+        <legend>Trainee Details</legend>
+
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" value="Alice" required minlength="2" maxlength="100" autofocus>
+
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" value="alice@ex.com" required autocomplete="email">
+
+        <label for="score">Assessment Score (0-100)</label>
+        <input type="number" id="score" name="score" value="92" required min="0" max="100" step="1">
+
+        <label for="joined">Joined Date</label>
+        <input type="date" id="joined" name="joined" value="2026-11-16" required>
+
+        <label for="batch">Batch</label>
+        <select id="batch" name="batch_id" required>
+          <option value="1">Sprint1-Batch</option>
+          <option value="2" selected>Sprint2-Batch</option>
+          <option value="3">Sprint3-Batch</option>
+        </select>
+
+        <fieldset style="margin-top: 12px;">
+          <legend>Enrollment Status</legend>
+          <label class="inline-label"><input type="radio" name="status" value="active" checked> Active</label>
+          <label class="inline-label"><input type="radio" name="status" value="paused"> Paused</label>
+          <label class="inline-label"><input type="radio" name="status" value="completed"> Completed</label>
+        </fieldset>
+
+        <fieldset style="margin-top: 12px;">
+          <legend>Program Tags</legend>
+          <label class="inline-label"><input type="checkbox" name="tags" value="remote"> Remote</label>
+          <label class="inline-label"><input type="checkbox" name="tags" value="mentor-assigned" checked> Mentor Assigned</label>
+        </fieldset>
+      </fieldset>
+
+      <div style="margin-top: 14px;">
+        <button type="submit">Save Changes</button>
+        <button type="button" onclick="window.location.href='trainees.html'">Cancel</button>
+      </div>
+    </form>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 UST Elevate — POD 18</p>
+  </footer>
+
+  <!--
+    Assignment 2 Reflection — Differences from trainee-create.html:
+    1. <title> and <h2> changed from Create/Add Trainee to Edit Trainee to clearly tell users which mode they are in.
+    2. Form action points to the existing resource (/api/v1/trainees/1) and carries <input type="hidden" name="id" value="1">.
+    3. Every text/email/number/date input carries a pre-filled value="..." attribute and Batch 2 carries selected.
+    4. Primary submit button reads "Save Changes" instead of "Create Trainee" to match the edit action.
+  -->
+</body>
+</html>

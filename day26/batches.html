@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 26 - Batches List | POD 18</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #1B3A6B; background-color: #FFFFFF; line-height: 1.5; margin: 24px; }
+    .skip-link { position: absolute; left: -9999px; }
+    .skip-link:focus { position: fixed; left: 8px; top: 8px; background: #1B3A6B; color: #FFFFFF; padding: 8px 12px; z-index: 1000; }
+    a:focus-visible { outline: 2px solid #0F6E56; outline-offset: 2px; }
+    table { border-collapse: collapse; width: 100%; max-width: 600px; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 12px; text-align: left; }
+    thead th { background-color: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <h1>Trainee Portal — POD 18</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="trainees.html">Trainees</a></li>
+        <li><a href="batches.html" aria-current="page">Batches</a></li>
+        <li><a href="trainee-create.html">Add Trainee</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <h2>Training Batches</h2>
+    <table>
+      <caption>Active POD 18 Batches</caption>
+      <thead>
+        <tr>
+          <th scope="col">Batch ID</th>
+          <th scope="col">Batch Name</th>
+          <th scope="col">Trainee Count</th>
+          <th scope="col">Links</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1</th>
+          <td>Sprint1-Batch</td>
+          <td>2</td>
+          <td><a href="trainees.html">View Trainees</a></td>
+        </tr>
+        <tr>
+          <th scope="row">2</th>
+          <td>Sprint2-Batch</td>
+          <td>2</td>
+          <td><a href="trainees.html">View Trainees</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 UST Elevate — POD 18</p>
+  </footer>
+</body>
+</html>
