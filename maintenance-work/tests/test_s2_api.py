@@ -329,3 +329,47 @@ def test_json_error_handlers_and_correlated_queries(app, client):
         assert len(latest) == 1 and latest[0]['asset_id'] == 'AST-1'
         assert overdue == [{'asset_id': 'AST-1', 'zone': 'Zone-A', 'criticality': 'B'}]
 
+
+def test_bug_201_202_203_type_validation(client):
+    # BUG-203: non-string / empty asset_id returns 422 instead of 500
+    for bad_asset in ({'x': 1}, None, ''):
+        res = client.post('/api/v1/breakdowns', json={
+            'asset_id': bad_asset, 'reported_by': 'op1', 'symptom': 'Spark',
+            'safety_impact': 'minor', 'production_impact': 'none',
+        })
+        assert res.status_code == 422
+
+    # BUG-202: null (None) or non-string text fields return 422 instead of saving "None"
+    bad_text = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': None, 'symptom': None,
+        'safety_impact': 'minor', 'production_impact': 'none',
+    })
+    assert bad_text.status_code == 422
+
+    wo_id = client.post('/api/v1/breakdowns', json={
+        'asset_id': 'AST-1', 'reported_by': 'op1', 'symptom': 'Overheat',
+        'safety_impact': 'minor', 'production_impact': 'partial', 'skill_required': 'electrical',
+    }).get_json()['wo_id']
+    assert client.post(f'/api/v1/work-orders/{wo_id}/assign', json={'tech_id': 'TECH-1'}).status_code == 200
+
+    # BUG-201: string "false" (or integer) for lock_out_confirmed must return 422, not coerce to True
+    for bad_loto in ('false', 1):
+        loto_res = client.post(f'/api/v1/work-orders/{wo_id}/start', json={
+            'lock_out_confirmed': bad_loto, 'lock_number': 'LOTO-1',
+        })
+        assert loto_res.status_code == 422
+
+    assert client.post(f'/api/v1/work-orders/{wo_id}/start', json={
+        'lock_out_confirmed': True, 'lock_number': 'LOTO-1',
+    }).status_code == 200
+
+    # BUG-202 on parts, complete, and close endpoints
+    assert client.post(f'/api/v1/work-orders/{wo_id}/parts', json={
+        'part_no': None, 'qty': 1, 'unit_cost': 10,
+    }).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': None}).status_code == 422
+    assert client.post(f'/api/v1/work-orders/{wo_id}/complete', json={'action_taken': 'Fixed'}).status_code == 200
+    assert client.post(f'/api/v1/work-orders/{wo_id}/close', json={
+        'cause_code': None, 'downtime_min': 20, 'root_cause_text': 'Loose bolt',
+    }).status_code == 422
+

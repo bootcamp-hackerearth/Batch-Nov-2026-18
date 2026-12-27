@@ -38,6 +38,12 @@ def _get_wo_or_404(db, wo_id):
     return wo, None
 
 
+def _require_str(value, field):
+    if not isinstance(value, str):
+        return jsonify({'error': f'{field} must be a string'}), 422
+    return None
+
+
 def _rule_error(exc):
     if isinstance(exc, (InvalidTransitionError, NoTechnicianError)):
         code = 409
@@ -114,13 +120,20 @@ def start_work_order(wo_id):
     if err is not None:
         return err
 
+    if not isinstance(body['lock_out_confirmed'], bool):
+        return jsonify({'error': 'lock_out_confirmed must be a boolean'}), 422
+
+    lock_number = body.get('lock_number')
+    if lock_number is not None and not isinstance(lock_number, str):
+        return jsonify({'error': 'lock_number must be a string'}), 422
+
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
         if wo_err is not None:
             return wo_err
         try:
             asset = db.get(AssetModel, wo.asset_id)
-            start_work(wo, asset, bool(body['lock_out_confirmed']), body.get('lock_number'))
+            start_work(wo, asset, body['lock_out_confirmed'], lock_number)
         except MaintenanceError as exc:
             return _rule_error(exc)
 
@@ -134,9 +147,13 @@ def add_work_order_part(wo_id):
     if err is not None:
         return err
 
+    str_err = _require_str(body['part_no'], 'part_no')
+    if str_err is not None:
+        return str_err
+
     qty = body['qty']
     unit_cost = body['unit_cost']
-    part_no = str(body['part_no']).strip()
+    part_no = body['part_no'].strip()
     if not part_no:
         return jsonify({'error': 'part_no cannot be empty'}), 422
     if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
@@ -163,12 +180,16 @@ def complete_wo(wo_id):
     if err is not None:
         return err
 
+    str_err = _require_str(body['action_taken'], 'action_taken')
+    if str_err is not None:
+        return str_err
+
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
         if wo_err is not None:
             return wo_err
         try:
-            complete_work_order(wo, str(body['action_taken']))
+            complete_work_order(wo, body['action_taken'])
         except MaintenanceError as exc:
             return _rule_error(exc)
 
@@ -182,9 +203,17 @@ def close_wo(wo_id):
     if err is not None:
         return err
 
+    str_err = _require_str(body['cause_code'], 'cause_code')
+    if str_err is not None:
+        return str_err
+
     downtime_min = body['downtime_min']
     if isinstance(downtime_min, bool) or not isinstance(downtime_min, int):
         return jsonify({'error': 'downtime_min must be a whole integer'}), 422
+
+    for optional_field in ('action_taken', 'root_cause_text', 'closed_by'):
+        if body.get(optional_field) is not None and not isinstance(body[optional_field], str):
+            return jsonify({'error': f'{optional_field} must be a string'}), 422
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
@@ -197,18 +226,13 @@ def close_wo(wo_id):
         if body.get('action_taken') is None:
             action_taken = wo.action_taken or ''
         else:
-            action_taken = str(body['action_taken'])
+            action_taken = body['action_taken']
 
-        root_cause = body.get('root_cause_text')
-        if root_cause is not None:
-            root_cause_value = str(root_cause)
-        else:
-            root_cause_value = None
-
-        closed_by = str(body.get('closed_by') or wo.technician_id or 'technician')
+        root_cause_value = body.get('root_cause_text')
+        closed_by = body.get('closed_by') or wo.technician_id or 'technician'
         record = RepairRecordModel(
             wo_id=wo.wo_id,
-            cause_code=str(body['cause_code']),
+            cause_code=body['cause_code'],
             action_taken=action_taken,
             downtime_min=downtime_min,
             root_cause_text=root_cause_value,

@@ -26,19 +26,34 @@ def create_breakdown():
     if missing:
         return jsonify({'error': f"missing required fields: {', '.join(missing)}"}), 400
 
+    asset_id = data['asset_id']
+    if not isinstance(asset_id, str) or not asset_id.strip():
+        return jsonify({'error': 'asset_id must be a non-empty string'}), 422
+
+    for field in ('reported_by', 'symptom', 'safety_impact', 'production_impact'):
+        if not isinstance(data[field], str):
+            return jsonify({'error': f'{field} must be a string'}), 422
+
+    if 'skill_required' in data:
+        if not isinstance(data['skill_required'], str):
+            return jsonify({'error': 'skill_required must be a string'}), 422
+        skill_required = data['skill_required']
+    else:
+        skill_required = 'mechanical'
+
     with current_app.extensions['session_factory']() as db:
-        asset = db.get(AssetModel, data['asset_id'])
+        asset = db.get(AssetModel, asset_id.strip())
         if asset is None:
-            return jsonify({'error': f"asset {data['asset_id']!r} not found"}), 404
+            return jsonify({'error': f"asset {asset_id!r} not found"}), 404
 
         try:
             req_obj, wo_obj = create_breakdown_request(
                 asset=asset,
-                reported_by=str(data['reported_by']),
-                symptom=str(data['symptom']),
-                safety_impact=str(data['safety_impact']),
-                production_impact=str(data['production_impact']),
-                skill_required=str(data.get('skill_required', 'mechanical')),
+                reported_by=data['reported_by'],
+                symptom=data['symptom'],
+                safety_impact=data['safety_impact'],
+                production_impact=data['production_impact'],
+                skill_required=skill_required,
             )
         except ValidationError as exc:
             return jsonify({'error': str(exc)}), 422
