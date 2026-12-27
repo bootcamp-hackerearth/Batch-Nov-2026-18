@@ -3,20 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Student Results | Sprint 3 Hands-on (S3-T11)</title>
+  <title>Student Results | Sprint 3 Hands-on (S3-T14)</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <header class="portal-header">
     <h1>UST Elevate Student Portal</h1>
-    <nav aria-label="Primary">
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="register.html">Register</a></li>
-        <li><a href="results.html" aria-current="page">Results</a></li>
-      </ul>
-    </nav>
+    <span class="portal-badge">Week 6 Lab</span>
+    <div class="header-controls">
+      <nav aria-label="Primary">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="register.html">Register</a></li>
+          <li><a href="results.html" aria-current="page">Results</a></li>
+        </ul>
+      </nav>
+      <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-pressed="false">Dark Theme</button>
+    </div>
   </header>
 
   <main id="main-content" tabindex="-1">
@@ -82,7 +86,20 @@
   </main>
 
   <footer>
-    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T05</p>
+    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T14</p>
   </footer>
+
+  <script>
+    const themeBtn = document.getElementById("theme-toggle");
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const nextTheme = isDark ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", nextTheme);
+        themeBtn.textContent = nextTheme === "dark" ? "Light Theme" : "Dark Theme";
+        themeBtn.setAttribute("aria-pressed", String(nextTheme === "dark"));
+      });
+    }
+  </script>
 </body>
 </html>
