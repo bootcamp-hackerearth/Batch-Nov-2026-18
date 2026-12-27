@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work Orders | MFG-CP-06 Maintenance Portal</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  >
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="navbar navbar-expand-lg container py-2" aria-label="Primary">
+      <a class="navbar-brand" href="index.html">MFG-CP-06 Maintenance</a>
+      <button
+        class="navbar-toggler border-light text-white"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#primaryNav"
+        aria-controls="primaryNav"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        Menu
+      </button>
+      <div class="collapse navbar-collapse" id="primaryNav">
+        <ul class="navbar-nav ms-auto gap-1">
+          <li class="nav-item">
+            <a class="nav-link" href="index.html">Dashboard</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="breakdowns.html">Report Breakdown</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="work-orders.html" aria-current="page">Work Orders</a>
+          </li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="site-main container py-4">
+    <section class="surface-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h1 class="h2 mb-1">Corrective Work Orders</h1>
+          <p class="text-secondary mb-0">
+            Live corrective maintenance queue fetched from the REST API.
+          </p>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span id="wo-count" class="badge text-bg-dark fs-6">0 items</span>
+          <button type="button" id="refresh-wo-btn" class="btn btn-outline-dark">
+            Refresh List
+          </button>
+        </div>
+      </div>
+
+      <search class="mb-3">
+        <form id="wo-filter-form" method="GET" class="row g-2 align-items-end">
+          <div class="col-12 col-sm-4 col-md-3">
+            <label for="filter-status" class="form-label fw-semibold small mb-1">Status</label>
+            <select id="filter-status" name="status" class="form-select">
+              <option value="">All Statuses</option>
+              <option value="new">New</option>
+              <option value="assigned">Assigned</option>
+              <option value="in_progress">In Progress</option>
+              <option value="waiting_parts">Waiting Parts</option>
+              <option value="completed">Completed</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="col-12 col-sm-4 col-md-3">
+            <label for="filter-priority" class="form-label fw-semibold small mb-1">Priority</label>
+            <select id="filter-priority" name="priority" class="form-select">
+              <option value="">All Priorities</option>
+              <option value="P1">P1 (Emergency)</option>
+              <option value="P2">P2 (Urgent)</option>
+              <option value="P3">P3 (Normal)</option>
+              <option value="P4">P4 (Low)</option>
+            </select>
+          </div>
+          <div class="col-12 col-sm-4 col-md-6 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-brand">Apply Filters</button>
+            <button type="button" id="clear-filter-btn" class="btn btn-outline-secondary">Clear</button>
+          </div>
+        </form>
+      </search>
+
+      <div id="wo-status" role="status" aria-live="polite" hidden></div>
+
+      <div
+        tabindex="0"
+        role="region"
+        aria-labelledby="wo-table-caption"
+        class="table-wrapper table-responsive mt-3"
+      >
+        <table class="table table-hover align-middle mb-0" id="work-orders-table">
+          <caption id="wo-table-caption" class="visually-hidden">
+            Corrective maintenance work orders
+          </caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col">WO ID</th>
+              <th scope="col">Asset</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Status</th>
+              <th scope="col">Skill</th>
+              <th scope="col">Technician</th>
+              <th scope="col">LOTO Lock</th>
+              <th scope="col">Due By</th>
+            </tr>
+          </thead>
+          <tbody id="work-orders-body">
+            <tr>
+              <td colspan="8" class="text-center text-secondary py-4">Loading work orders...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer py-3 mt-auto">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span>MFG-CP-06 Manufacturing Maintenance &amp; Asset Management</span>
+      <span>POD 18 &bull; Sprint 3 Web Portal</span>
+    </div>
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script type="module" src="js/work_orders.js"></script>
+</body>
+</html>
