@@ -1,0 +1,138 @@
+/* Base theme CSS variables and layout rules for MFG-CP-06 Sprint 3 */
+
+:root {
+  --brand-primary: #0b4a6f;
+  --brand-primary-hover: #083754;
+  --brand-accent: #0f766e;
+  --brand-bg: #f4f6f9;
+  --brand-surface: #ffffff;
+  --brand-text: #111827;
+  --brand-muted: #4b5563;
+  --brand-border: #d1d5db;
+  --brand-danger: #b91c1c;
+  --brand-danger-bg: #fef2f2;
+  --brand-success: #15803d;
+  --brand-success-bg: #f0fdf4;
+  --focus-ring: #0b57d0;
+  --header-bg: #0f2942;
+  --header-text: #ffffff;
+  --radius-md: 0.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+/* Visually hidden utility that appears when focused (used by skip links) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 2000;
+  padding: 0.625rem 1rem;
+  background-color: var(--brand-primary);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: var(--radius-md);
+  outline: 3px solid #facc15;
+  outline-offset: 2px;
+}
+
+/* High-contrast visible focus rings for keyboard navigation */
+:where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Header and navigation landmarks */
+.site-header {
+  background-color: var(--header-bg);
+  color: var(--header-text);
+  border-block-end: 3px solid var(--brand-accent);
+}
+
+.site-header .navbar-brand {
+  color: var(--header-text);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.site-header .nav-link {
+  color: #e2e8f0;
+  font-weight: 500;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.375rem;
+}
+
+.site-header .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.site-header .nav-link[aria-current="page"] {
+  color: #ffffff;
+  background-color: var(--brand-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Main content landmark */
+.site-main {
+  flex: 1 0 auto;
+}
+
+.surface-card {
+  background-color: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.btn-brand {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #ffffff;
+  min-block-size: 44px;
+}
+
+.btn-brand:hover,
+.btn-brand:focus-visible {
+  background-color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+  color: #ffffff;
+}
+
+/* Footer landmark */
+.site-footer {
+  background-color: var(--brand-surface);
+  border-block-start: 1px solid var(--brand-border);
+  color: var(--brand-muted);
+  font-size: 0.875rem;
+}

@@ -22,7 +22,10 @@ REPEAT_WINDOW_DAYS = int(os.environ.get('REPEAT_WINDOW_DAYS', '30'))
 SLA_ALERT_URL = os.environ.get('SLA_ALERT_URL', 'https://jsonplaceholder.typicode.com/posts')
 
 # Allowed CORS origin(s) for browser client requests
-_raw_origins = os.environ.get('CORS_ORIGINS', 'http://localhost:5001')
+_raw_origins = os.environ.get(
+    'CORS_ORIGINS',
+    'http://localhost:5001,http://127.0.0.1:5001,http://localhost:5500,http://127.0.0.1:5500',
+)
 CORS_ORIGINS = []
 for origin in _raw_origins.split(','):
     clean_origin = origin.strip()
