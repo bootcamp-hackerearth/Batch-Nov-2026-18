@@ -1,4 +1,4 @@
-/* Work orders table rendering, assign action dialog, and API fetch logic */
+/* Work orders table rendering, assign/start action dialogs, and API fetch logic */
 
 import { apiRequest } from "./api.js";
 
@@ -150,6 +150,26 @@ function addSelectField(container, { id, name, label, options, value = "" }) {
   return select;
 }
 
+function addCheckboxField(container, { id, name, label, checked = false }) {
+  const group = document.createElement("div");
+  group.className = "form-check mb-3";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = "form-check-input";
+  input.id = id;
+  input.name = name;
+  input.checked = checked;
+
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-check-label fw-semibold";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  group.append(input, labelEl);
+  container.appendChild(group);
+  return input;
+}
+
 function openAssignModal(wo) {
   openActionModal({
     title: `Assign Technician — ${wo.wo_id}`,
@@ -193,6 +213,40 @@ function openAssignModal(wo) {
   });
 }
 
+function openStartModal(wo) {
+  openActionModal({
+    title: `Start Repair (LOTO) — ${wo.wo_id}`,
+    confirmText: `Confirm Lock-Out / Tag-Out (LOTO) isolation before starting work on ${wo.asset_id}.`,
+    confirmLabel: "Confirm Start",
+    renderFields: (container) => {
+      addCheckboxField(container, {
+        id: "start-loto-confirmed",
+        name: "lock_out_confirmed",
+        label: "Lock-Out / Tag-Out (LOTO) physically applied and verified",
+        checked: false,
+      });
+      addTextField(container, {
+        id: "start-lock-number",
+        name: "lock_number",
+        label: "LOTO Lock Number (required for energized assets)",
+        placeholder: "e.g. LOTO-104",
+      });
+    },
+    onSubmit: async (formData) => {
+      const payload = {
+        lock_out_confirmed: formData.get("lock_out_confirmed") === "on",
+        lock_number: String(formData.get("lock_number") || "").trim(),
+      };
+      const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/start`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      showWoStatus("success", `Work order ${wo.wo_id} started (status: ${result.status}).`);
+      await loadWorkOrders();
+    },
+  });
+}
+
 export function buildActionButtons(wo) {
   const wrapper = document.createElement("div");
   wrapper.className = "d-flex flex-wrap gap-1";
@@ -201,6 +255,13 @@ export function buildActionButtons(wo) {
     wrapper.appendChild(
       createActionButton("Assign", "btn-outline-primary", `Assign technician for ${wo.wo_id}`, () =>
         openAssignModal(wo)
+      )
+    );
+  }
+  if (wo.status === "assigned") {
+    wrapper.appendChild(
+      createActionButton("Start", "btn-outline-success", `Start repair with LOTO for ${wo.wo_id}`, () =>
+        openStartModal(wo)
       )
     );
   }

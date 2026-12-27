@@ -17,6 +17,7 @@
   --header-bg: #0f2942;
   --header-text: #ffffff;
   --radius-md: 0.5rem;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 *,
@@ -32,8 +33,14 @@ body {
   flex-direction: column;
   background-color: var(--brand-bg);
   color: var(--brand-text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.01em;
 }
 
 /* Visually hidden utility that appears when focused (used by skip links) */
@@ -72,6 +79,9 @@ body {
 
 /* Header and navigation landmarks */
 .site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1030;
   background-color: var(--header-bg);
   color: var(--header-text);
   border-block-end: 3px solid var(--brand-accent);
@@ -127,6 +137,18 @@ body {
   background-color: var(--brand-primary-hover);
   border-color: var(--brand-primary-hover);
   color: #ffffff;
+}
+
+.btn,
+.nav-link {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .nav-link {
+    transition: none;
+  }
 }
 
 /* Footer landmark */
