@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 27 - Edit Trainee | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <h1>Trainee Portal — POD 18</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+        <li><a href="batches.html">Batches</a></li>
+        <li><a href="trainee-create.html">Add Trainee</a></li>
+        <li><a href="assignment1_cascade.html">Cascade &amp; Box Lab</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="card">
+      <h2>Edit Trainee</h2>
+      <form action="/api/v1/trainees/1" method="POST">
+        <input type="hidden" name="id" value="1">
+        <fieldset>
+          <legend>Trainee Details</legend>
+          <label for="name">Full Name</label>
+          <input type="text" id="name" name="name" value="Alice" required minlength="2" maxlength="100" autofocus>
+
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" value="alice@ex.com" required autocomplete="email">
+
+          <label for="score">Assessment Score (0-100)</label>
+          <input type="number" id="score" name="score" value="92" required min="0" max="100" step="1">
+
+          <label for="joined">Joined Date</label>
+          <input type="date" id="joined" name="joined" value="2026-11-16" required>
+
+          <label for="batch">Batch</label>
+          <select id="batch" name="batch_id" required>
+            <option value="1">Sprint1-Batch</option>
+            <option value="2" selected>Sprint2-Batch</option>
+          </select>
+        </fieldset>
+        <button type="submit">Save Changes</button>
+        <button type="button" onclick="window.location.href='trainees.html'">Cancel</button>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 UST Elevate — POD 18</p>
+  </footer>
+</body>
+</html>

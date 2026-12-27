@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 27 - Cascade, Box Model &amp; Overflow Lab | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header>
+    <h1>CSS3 Core Lab — Cascade &amp; Box Model</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Dashboard</a></li>
+        <li><a href="trainees.html">Trainees</a></li>
+        <li><a href="trainee-create.html">Add Trainee</a></li>
+        <li><a href="assignment1_cascade.html" aria-current="page">Cascade &amp; Box Lab</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="card">
+      <h2>Assignment 1: Specificity vs Source Order</h2>
+      <!--
+        Prediction before testing:
+        #cascade-target (1,0,0) overrides p.cascade-note (0,1,1) and .cascade-note (0,1,0),
+        even though #cascade-target is written FIRST in styles.css.
+        Confirmed in browser: text renders navy (#1b3a6b), proving specificity beats order.
+
+        Stretch — Specificity ranking of 3 project selectors:
+        1. #main-content -> (1, 0, 0) [highest]
+        2. nav a:hover   -> (0, 1, 2)
+        3. nav > ul      -> (0, 0, 2) [lowest]
+      -->
+      <p id="cascade-target" class="cascade-note">
+        Target paragraph: ID selector wins over class and element rules regardless of source order.
+      </p>
+      <p class="order-first order-second">
+        Same-specificity pair: .order-second wins (#0f6e56) because both classes score (0,1,0) and .order-second appears later.
+      </p>
+      <!--
+        Assignment 1 Reflection:
+        Earlier I would tweak values or move rules blindly. Now I check in 3 steps:
+        (1) verify both rules actually target the element, (2) compare (id, class, element) specificity scores,
+        and (3) check source order only when specificity scores tie.
+      -->
+    </section>
+
+    <section class="card">
+      <h2>Assignment 3: content-box Bug vs border-box Fix</h2>
+      <div class="box-content-demo">
+        Before border-box: 300px width + 40px padding + 4px border = 344px total width.
+      </div>
+      <div class="box-border-demo">
+        After border-box: 300px total rendered width (padding + border stay inside 300px).
+      </div>
+
+      <!-- Stretch: 3 cards inside 600px parent -->
+      <div class="row-600">
+        <span class="mini-card-content">content-box Card 1 (224px)</span><span class="mini-card-content">Card 2</span><span class="mini-card-content">Card 3 (overflows 600px)</span>
+      </div>
+      <div class="row-600">
+        <span class="mini-card-border">border-box Card 1</span><span class="mini-card-border">Card 2</span><span class="mini-card-border">Card 3 (fits cleanly)</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Assignment 4: Margin Collapsing &amp; Overflow Modes</h2>
+      <p class="collapse-a">Paragraph A (margin-bottom: 20px)</p>
+      <p class="collapse-b">Paragraph B (margin-top: 20px) — observed vertical gap = 20px (not 40px).</p>
+
+      <div class="overflow-grid">
+        <div class="overflow-sample ov-visible"><strong>visible:</strong> Long overflow text spills past container box edges.</div>
+        <div class="overflow-sample ov-hidden"><strong>hidden:</strong> Long overflow text is cleanly clipped inside the box.</div>
+        <div class="overflow-sample ov-scroll"><strong>scroll:</strong> Scrollbars always visible even when text is short.</div>
+        <div class="overflow-sample ov-auto"><strong>auto:</strong> Scrollbars appear only when content actually overflows.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 UST Elevate — POD 18 (Day 27 CSS3 Core)</p>
+  </footer>
+</body>
+</html>
