@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 29 - Flexbox Full Page Layout | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <nav class="site-nav" aria-label="Primary">
+      <div class="brand-group">
+        <span class="center-badge" aria-hidden="true">P18</span>
+        <h1>Trainee &amp; Maintenance Portal</h1>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html" aria-current="page">Dashboard</a></li>
+        <li><a href="#modules">Modules</a></li>
+        <li><a href="empty-state.html">Empty State Demo</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="page-shell">
+    <section class="hero-banner" aria-labelledby="hero-title">
+      <h2 id="hero-title">Flexbox-Powered Workspace Layout</h2>
+      <p>
+        Combining a space-between navbar, centered hero, fixed sidebar + flexible main panel, wrapping gap-based
+        cards, and an evenly spaced footer using Day 28 tokens.
+      </p>
+      <div class="hero-actions">
+        <a href="#modules" class="btn-hero">Explore Modules</a>
+        <a href="empty-state.html" class="btn-hero">Open Centered Empty State</a>
+      </div>
+    </section>
+
+    <!-- Assignment 3 & 4: Fixed 250px sidebar + flex:1 main content area -->
+    <div class="workspace-layout">
+      <aside class="sidebar" aria-label="Quick filters">
+        <h2>Sprint Views</h2>
+        <ul>
+          <li><a href="#modules">All Modules (4)</a></li>
+          <li><a href="#modules">Active Sprints</a></li>
+          <li><a href="empty-state.html">No-Data State</a></li>
+        </ul>
+      </aside>
+
+      <section id="modules" class="main-panel" aria-labelledby="modules-heading">
+        <h2 id="modules-heading">Flexbox Card Row (Wraps at 375px / 768px / 1024px)</h2>
+        <div class="card-row">
+          <article class="card">
+            <h3>1. Navbar Pattern</h3>
+            <p>Space-between brand and links with safe vertical centering and zero margin hacks.</p>
+            <a href="index.html" class="card-action">Inspect Header</a>
+          </article>
+          <article class="card">
+            <h3>2. Wrapping Card Row</h3>
+            <p>Uses <code>flex: 1 1 220px</code> and token <code>gap</code> to flow cleanly from 1 to 3 columns.</p>
+            <a href="#modules" class="card-action">Review Cards</a>
+          </article>
+          <article class="card">
+            <h3>3. Sidebar Layout</h3>
+            <p>Fixed <code>250px</code> sidebar paired with a shrinking-safe <code>min-inline-size: 0</code> main panel.</p>
+            <a href="#main-content" class="card-action">Check Sidebar</a>
+          </article>
+          <article class="card">
+            <h3>4. Centered State</h3>
+            <p>Full-viewport <code>100dvh</code> container centered both horizontally and vertically.</p>
+            <a href="empty-state.html" class="card-action">View Empty State</a>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-columns">
+      <span>UST Elevate &bull; POD 18</span>
+      <span>Day 29 Flexbox Layouts</span>
+      <span>&copy; 2026 Anna Mathews</span>
+    </div>
+  </footer>
+
+  <!--
+    Assignment 4 Reflection:
+    1. Navbar: display: flex + space-between aligns brand and links on opposite sides with centered vertical alignment.
+    2. Hero: flex-direction: column + align-items: center centers heading, summary, and buttons symmetrically.
+    3. Sidebar + Main: flex: 0 0 250px keeps navigation fixed while flex: 1 lets content use remaining width.
+    4. Card Row: flex-wrap: wrap + gap creates responsive multi-column cards that wrap without overflowing at 375px.
+  -->
+</body>
+</html>
