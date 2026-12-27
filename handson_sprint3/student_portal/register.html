@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration | Sprint 3 Hands-on (S3-T05)</title>
+</head>
+<body>
+  <header>
+    <h1>UST Elevate Student Portal</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="register.html" aria-current="page">Register</a></li>
+        <li><a href="results.html">Results</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="register-heading">
+      <h2 id="register-heading">Student Registration Form</h2>
+      <p>Complete all required fields. Pattern format for Student Code: <code>STU-1024</code>.</p>
+
+      <form id="student-register-form" action="/api/students" method="POST">
+        <fieldset>
+          <legend>Registration Details</legend>
+
+          <div>
+            <label for="full_name">Full Name</label>
+            <input
+              type="text"
+              id="full_name"
+              name="full_name"
+              placeholder="e.g. Anna Mathews"
+              required
+              minlength="2"
+              maxlength="80"
+              autofocus
+            >
+          </div>
+
+          <div>
+            <label for="student_code">Student Code</label>
+            <input
+              type="text"
+              id="student_code"
+              name="student_code"
+              placeholder="STU-1001"
+              required
+              pattern="STU-[0-9]{4}"
+              aria-describedby="code-hint"
+            >
+            <small id="code-hint">Must match STU- followed by 4 digits (for example STU-1001).</small>
+          </div>
+
+          <div>
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="student@example.com" required autocomplete="email">
+          </div>
+
+          <div>
+            <label for="age">Age (18-65)</label>
+            <input type="number" id="age" name="age" required min="18" max="65" step="1">
+          </div>
+
+          <div>
+            <label for="entry_score">Entry Score (0-100)</label>
+            <input type="number" id="entry_score" name="entry_score" required min="0" max="100" step="1">
+          </div>
+
+          <div>
+            <label for="start_date">Cohort Start Date</label>
+            <input type="date" id="start_date" name="start_date" required>
+          </div>
+
+          <div>
+            <label for="track">Learning Track</label>
+            <select id="track" name="track" required>
+              <option value="python-fullstack">Python Full-Stack</option>
+              <option value="sql-data">MySQL &amp; API Engineering</option>
+              <option value="frontend-ui">HTML5 &amp; CSS3 UI</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <div>
+          <button type="submit">Submit Registration</button>
+          <button type="button" onclick="window.location.href='index.html'">Cancel</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T05</p>
+  </footer>
+
+  <!--
+    Invalid Input Browser Checks (S3-T05):
+    1. Submitting empty Full Name or single letter ("A"): browser blocks submit due to required / minlength="2".
+    2. Entering "1234" in Student Code: browser fails pattern="STU-[0-9]{4}" with format warning.
+    3. Entering 150 in Entry Score: browser blocks submit because max="100".
+  -->
+</body>
+</html>

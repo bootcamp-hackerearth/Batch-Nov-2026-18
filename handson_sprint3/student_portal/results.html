@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Results | Sprint 3 Hands-on (S3-T05)</title>
+</head>
+<body>
+  <header>
+    <h1>UST Elevate Student Portal</h1>
+    <nav aria-label="Primary">
+      <ul>
+        <li><a href="index.html">Home</a></li>
+        <li><a href="register.html">Register</a></li>
+        <li><a href="results.html" aria-current="page">Results</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section aria-labelledby="results-heading">
+      <h2 id="results-heading">Sprint Assessment Results Table</h2>
+
+      <table>
+        <caption>POD 18 Student Results with Grouped Module Headers &amp; Totals</caption>
+        <thead>
+          <tr>
+            <th scope="col" rowspan="2">Student</th>
+            <th scope="col" rowspan="2">Batch</th>
+            <th scope="colgroup" colspan="2">Sprint Scores (%)</th>
+            <th scope="col" rowspan="2">Combined Total</th>
+          </tr>
+          <tr>
+            <th scope="col">Sprint 1 (Python)</th>
+            <th scope="col">Sprint 2 (Flask + SQL)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Anna Mathews</th>
+            <td>POD 18</td>
+            <td>91</td>
+            <td>94</td>
+            <td>185</td>
+          </tr>
+          <tr>
+            <th scope="row">Giritharan A</th>
+            <td>POD 18</td>
+            <td>88</td>
+            <td>91</td>
+            <td>179</td>
+          </tr>
+          <tr>
+            <th scope="row">Jackson Geo Jacob</th>
+            <td>POD 18</td>
+            <td>90</td>
+            <td>92</td>
+            <td>182</td>
+          </tr>
+          <tr>
+            <th scope="row">Riyas Ahamed M</th>
+            <td>POD 18</td>
+            <td>87</td>
+            <td>89</td>
+            <td>176</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colspan="2">Class Totals (4 Students)</th>
+            <td>356</td>
+            <td>366</td>
+            <td>722</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 Student Portal &bull; S3-T05</p>
+  </footer>
+</body>
+</html>

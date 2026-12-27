@@ -5,3 +5,4 @@ User-story guided labs from `MFG-CP-06_UserStory.xlsx` (`Week 6`):
 | User Story | Day | File(s) | Summary |
 | :--- | :--- | :--- | :--- |
 | **S3-T02** | `W6D1` | [student_portal/index.html](student_portal/index.html) | Semantic student portal skeleton, link list, and two images with `alt` text |
+| **S3-T05** | `W6D2` | [register.html](student_portal/register.html), [results.html](student_portal/results.html) | Registration form with HTML5 constraints and results table with grouped headers &amp; totals footer |
