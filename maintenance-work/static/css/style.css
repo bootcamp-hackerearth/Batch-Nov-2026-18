@@ -1,0 +1,73 @@
+/* CSS Variables */
+:root {
+    --primary-color: #1b3a6b;
+    --secondary-color: #142b4f;
+    --background-color: #f4f6f9;
+    --text-color: #333333;
+    --white-color: #ffffff;
+}
+
+/* Body */
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: var(--background-color);
+    color: var(--text-color);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Header */
+header {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    padding: 20px 0;
+}
+
+header h1 {
+    font-size: 28px;
+}
+
+header p {
+    margin: 0;
+}
+
+/* Navigation */
+nav {
+    background-color: var(--secondary-color);
+}
+
+nav .nav-link {
+    color: var(--white-color);
+    padding: 12px 20px;
+}
+
+nav .nav-link.active {
+    background-color: var(--primary-color);
+}
+
+nav .nav-link.disabled {
+    color: #ced4da;
+}
+
+/* Main Content */
+main {
+    flex: 1;
+}
+
+main h2 {
+    color: var(--primary-color);
+}
+
+/* Footer */
+footer {
+    background-color: var(--primary-color);
+    color: var(--white-color);
+    text-align: center;
+    padding: 15px;
+}
+
+footer p {
+    margin: 0;
+}
