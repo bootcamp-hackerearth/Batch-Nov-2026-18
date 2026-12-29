@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 30 - Trainee Detail | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-layout">
+    <header class="site-header">
+      <h1>Trainee Portal — POD 18</h1>
+      <span class="corner-badge">Days 4-7 Lab</span>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="index.html">Dashboard</a></li>
+          <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="site-sidebar" aria-label="Record actions">
+      <h2>Actions</h2>
+      <ul>
+        <li><a href="trainee-edit.html?id=1">Edit Alice</a></li>
+        <li><a href="trainees.html">Back to Roster</a></li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="site-main">
+      <article class="surface-card" aria-labelledby="trainee-name">
+        <h2 id="trainee-name">Alice</h2>
+        <dl>
+          <dt>Email</dt><dd>alice@ex.com</dd>
+          <dt>Batch</dt><dd>Sprint2-Batch</dd>
+          <dt>Score</dt><dd>92%</dd>
+          <dt>Joined</dt><dd>2026-11-16</dd>
+        </dl>
+        <p style="margin-top: 1rem;">
+          <a href="trainee-edit.html?id=1" class="btn-link">Edit this trainee</a>
+          <a href="trainees.html">Back to list</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 UST Elevate — POD 18</p>
+    </footer>
+  </div>
+</body>
+</html>

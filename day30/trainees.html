@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 30 - Trainees List | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-layout">
+    <header class="site-header">
+      <h1>Trainee Portal — POD 18</h1>
+      <span class="corner-badge">Days 4-7 Lab</span>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="index.html">Dashboard</a></li>
+          <li><a href="trainees.html" aria-current="page">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="site-sidebar" aria-label="Actions">
+      <h2>Quick Menu</h2>
+      <ul>
+        <li><a href="trainee-create.html">+ Add New Trainee</a></li>
+        <li><a href="index.html">Back to Dashboard</a></li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="site-main">
+      <section class="surface-card" aria-labelledby="list-heading">
+        <h2 id="list-heading">All Trainees</h2>
+        <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="gradebook-caption">
+          <table>
+            <caption id="gradebook-caption">Sprint 1 &amp; 2 Trainees</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Batch</th>
+                <th scope="col">Score (%)</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Alice</th>
+                <td>Sprint2-Batch</td>
+                <td>92</td>
+                <td><a href="trainee-detail.html?id=1">View</a> | <a href="trainee-edit.html?id=1">Edit</a></td>
+              </tr>
+              <tr>
+                <th scope="row">Bob</th>
+                <td>Sprint1-Batch</td>
+                <td>85</td>
+                <td><a href="trainee-detail.html?id=2">View</a> | <a href="trainee-edit.html?id=2">Edit</a></td>
+              </tr>
+              <tr>
+                <th scope="row">Cara</th>
+                <td>Sprint2-Batch</td>
+                <td>88</td>
+                <td><a href="trainee-detail.html?id=3">View</a> | <a href="trainee-edit.html?id=3">Edit</a></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row" colspan="2">Average Score</th>
+                <td colspan="2">88.3</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 UST Elevate — POD 18</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 30 - CSS Grid &amp; Days 4-7 Lab | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-layout">
+    <header class="site-header">
+      <h1>Trainee Portal — POD 18</h1>
+      <span class="corner-badge">Days 4-7 Lab</span>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="index.html" aria-current="page">Dashboard</a></li>
+          <li><a href="trainees.html">Trainees</a></li>
+          <li><a href="trainee-create.html">Add Trainee</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="site-sidebar" aria-label="Portal sections">
+      <h2>Quick Menu</h2>
+      <ul>
+        <li><a href="trainees.html">View All Trainees</a></li>
+        <li><a href="trainee-detail.html?id=1">Sample Detail View</a></li>
+        <li><a href="trainee-create.html">Register New Trainee</a></li>
+        <li><a href="trainee-edit.html?id=1">Edit Alice Record</a></li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="site-main">
+      <section class="surface-card" aria-labelledby="grid-heading">
+        <h2 id="grid-heading">Responsive CSS Grid Dashboard</h2>
+        <p>
+          This page uses mobile-first <code>grid-template-areas</code> for the outer shell,
+          Flexbox for the header navigation, Day 28 tokens, and targeted CSS transitions.
+        </p>
+
+        <div class="card-grid">
+          <article class="grid-card card--featured">
+            <h3>Featured: Auto-Fit Grid Layout</h3>
+            <p>
+              This featured card spans two grid columns on tablet/desktop screens (<code>&gt;= 768px</code>)
+              and collapses smoothly to a single track at <code>375px</code> with zero overflow.
+            </p>
+          </article>
+          <article class="grid-card">
+            <h3>Trainee Roster</h3>
+            <p>Browse assessment scores across batches with responsive table scrolling.</p>
+            <a href="trainees.html">Open Roster</a>
+          </article>
+          <article class="grid-card">
+            <h3>Validated Forms</h3>
+            <p>Consistent rem-spaced inputs with visible keyboard focus rings.</p>
+            <a href="trainee-create.html">Create Trainee</a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 UST Elevate — POD 18 (Day 30 CSS Grid &amp; Days 4-7 Lab)</p>
+    </footer>
+  </div>
+
+  <!-- Assignment 2: Fixed floating button + centered modal overlay -->
+  <button type="button" id="open-help-modal" class="fab-help" aria-label="Open layout notes modal">Layout Notes</button>
+
+  <div id="help-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-heading" hidden>
+    <div class="modal-box surface-card">
+      <h2 id="modal-heading">Day 30 Positioning Notes</h2>
+      <p>
+        Sticky header stays pinned at top (<code>z-index: 200</code>), floating action button uses
+        <code>position: fixed</code> (<code>z-index: 250</code>), and modal overlay + content use
+        <code>z-index: 900</code> / <code>910</code>.
+      </p>
+      <button type="button" id="close-help-modal">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const openBtn = document.getElementById("open-help-modal");
+    const closeBtn = document.getElementById("close-help-modal");
+    const overlay = document.getElementById("help-modal-overlay");
+    if (openBtn && closeBtn && overlay) {
+      openBtn.addEventListener("click", () => {
+        overlay.hidden = false;
+        closeBtn.focus();
+      });
+      closeBtn.addEventListener("click", () => {
+        overlay.hidden = true;
+        openBtn.focus();
+      });
+    }
+  </script>
+</body>
+</html>

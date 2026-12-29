@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 30 - Create Trainee | POD 18</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="page-layout">
+    <header class="site-header">
+      <h1>Trainee Portal — POD 18</h1>
+      <span class="corner-badge">Days 4-7 Lab</span>
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="index.html">Dashboard</a></li>
+          <li><a href="trainees.html">Trainees</a></li>
+          <li><a href="trainee-create.html" aria-current="page">Add Trainee</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="site-sidebar" aria-label="Form guide">
+      <h2>Validation Rules</h2>
+      <ul>
+        <li>Name: minimum 2 chars</li>
+        <li>Score: 0 to 100</li>
+        <li>Tab test verified</li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="site-main">
+      <section class="surface-card" aria-labelledby="form-heading">
+        <h2 id="form-heading">Add a Trainee</h2>
+        <form action="/api/v1/trainees" method="POST">
+          <fieldset>
+            <legend>Trainee Details</legend>
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" placeholder="e.g. Alice Johnson" required minlength="2" maxlength="100" autofocus>
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="alice@example.com" required autocomplete="email">
+
+            <label for="score">Assessment Score (0-100)</label>
+            <input type="number" id="score" name="score" required min="0" max="100" step="1">
+
+            <label for="joined">Joined Date</label>
+            <input type="date" id="joined" name="joined" required>
+
+            <label for="batch">Batch</label>
+            <select id="batch" name="batch_id" required>
+              <option value="1">Sprint1-Batch</option>
+              <option value="2">Sprint2-Batch</option>
+            </select>
+          </fieldset>
+          <button type="submit">Create Trainee</button>
+          <button type="button" onclick="window.location.href='trainees.html'">Cancel</button>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; 2026 UST Elevate — POD 18</p>
+    </footer>
+  </div>
+</body>
+</html>
