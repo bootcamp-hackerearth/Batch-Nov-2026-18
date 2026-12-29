@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM models for all 6 TDD Section 13 tables."""
+"""SQLAlchemy ORM models for MFG-CP-06 tables (including spare_stock)."""
 
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -142,6 +142,19 @@ class RepairRecordModel(Base):
         }
 
 
+class SpareStockModel(Base):
+    __tablename__ = 'spare_stock'
+    __table_args__ = (CheckConstraint('quantity >= 0', name='chk_spare_stock_qty'),)
+
+    part_no: Mapped[str] = mapped_column(String(50), primary_key=True)
+    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    part_issues: Mapped[list['PartIssueModel']] = relationship(back_populates='spare_stock')
+
+    def to_dict(self) -> dict[str, Any]:
+        return {'part_no': self.part_no, 'quantity': self.quantity}
+
+
 class PartIssueModel(Base):
     __tablename__ = 'part_issue'
     __table_args__ = (
@@ -151,11 +164,12 @@ class PartIssueModel(Base):
 
     id: Mapped[int] = mapped_column(_SQLITE_PK_BIGINT, primary_key=True, autoincrement=True)
     wo_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey('work_order.wo_id', ondelete='RESTRICT'), nullable=False, index=True)
-    part_no: Mapped[str] = mapped_column(String(64), nullable=False)
+    part_no: Mapped[str] = mapped_column(String(50), ForeignKey('spare_stock.part_no', ondelete='RESTRICT'), nullable=False, index=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
     work_order: Mapped['WorkOrderModel'] = relationship(back_populates='part_issues')
+    spare_stock: Mapped['SpareStockModel'] = relationship(back_populates='part_issues')
 
     def to_dict(self) -> dict[str, Any]:
         return {

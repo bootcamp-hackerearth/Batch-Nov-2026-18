@@ -67,12 +67,19 @@ CREATE TABLE IF NOT EXISTS repair_record (
     CONSTRAINT fk_repair_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS spare_stock (
+    part_no VARCHAR(50) PRIMARY KEY,
+    quantity INT NOT NULL CHECK (quantity >= 0)
+);
+
 CREATE TABLE IF NOT EXISTS part_issue (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     wo_id CHAR(36) NOT NULL,
-    part_no VARCHAR(64) NOT NULL,
+    part_no VARCHAR(50) NOT NULL,
     qty INT NOT NULL CHECK (qty >= 1),
     unit_cost DECIMAL(12,2) NOT NULL CHECK (unit_cost >= 0),
     CONSTRAINT fk_part_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT,
-    INDEX idx_part_issue_wo_id (wo_id)
+    CONSTRAINT fk_part_stock FOREIGN KEY (part_no) REFERENCES spare_stock(part_no) ON DELETE RESTRICT,
+    INDEX idx_part_issue_wo_id (wo_id),
+    INDEX idx_part_issue_part_no (part_no)
 );

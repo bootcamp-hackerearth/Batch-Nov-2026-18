@@ -78,12 +78,23 @@ def generate_breakdowns(assets, count=300, seed=42):
 # End of scripts/seed.py: Exports seed_assets(), seed_technicians(), seed_database(), and generate_breakdowns().
 
 
+def seed_spare_stock_items():
+    """Return initial spare_stock rows aligned with POD 18 parts & tests."""
+    items = []
+    for num in range(1, 11):
+        items.append({'part_no': f'PART-{num:03d}', 'quantity': 15})
+    for extra in ('BRG-204', 'BRG-6205', 'SEAL-01', 'BLT-1', 'FUSE-10A'):
+        items.append({'part_no': extra, 'quantity': 20})
+    return items
+
+
 def seed_database(session_factory) -> tuple[int, int]:
-    """Idempotently load the 40 assets and 12 technicians into the configured database."""
-    from db_models import AssetModel, TechnicianModel
+    """Idempotently load the 40 assets, 12 technicians, and spare_stock into the configured database."""
+    from db_models import AssetModel, SpareStockModel, TechnicianModel
 
     assets = seed_assets()
     techs = seed_technicians()
+    parts = seed_spare_stock_items()
     with session_factory() as db:
         for a in assets:
             db.merge(
@@ -107,5 +118,9 @@ def seed_database(session_factory) -> tuple[int, int]:
                     absent=t.absent,
                 )
             )
+        for p in parts:
+            existing = db.get(SpareStockModel, p['part_no'])
+            if existing is None:
+                db.add(SpareStockModel(part_no=p['part_no'], quantity=p['quantity']))
         db.commit()
     return len(assets), len(techs)

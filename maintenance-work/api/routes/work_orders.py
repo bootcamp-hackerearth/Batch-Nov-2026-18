@@ -5,7 +5,14 @@ from decimal import Decimal
 from flask import Blueprint, current_app, jsonify, request
 from sqlalchemy import func, select
 
-from db_models import AssetModel, PartIssueModel, RepairRecordModel, TechnicianModel, WorkOrderModel
+from db_models import (
+    AssetModel,
+    PartIssueModel,
+    RepairRecordModel,
+    SpareStockModel,
+    TechnicianModel,
+    WorkOrderModel,
+)
 from errors import InvalidTransitionError, MaintenanceError, NoTechnicianError
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import transition_status
@@ -168,6 +175,13 @@ def add_work_order_part(wo_id):
         if wo.status not in {'in_progress', 'waiting_parts'}:
             return jsonify({'error': f'cannot issue parts while status is {wo.status!r}'}), 409
 
+        stock = db.get(SpareStockModel, part_no)
+        if stock is None:
+            return jsonify({'error': f'part {part_no!r} not found in spare stock'}), 422
+        if stock.quantity < qty:
+            return jsonify({'error': f'insufficient spare stock for {part_no}: requested {qty}, available {stock.quantity}'}), 422
+
+        stock.quantity = stock.quantity - qty
         part = PartIssueModel(wo_id=wo.wo_id, part_no=part_no, qty=qty, unit_cost=Decimal(str(unit_cost)))
         db.add(part)
         db.commit()

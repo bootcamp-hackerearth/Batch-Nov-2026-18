@@ -12,7 +12,14 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from api import create_app
-from db_models import AssetModel, BreakdownRequestModel, PartIssueModel, TechnicianModel, WorkOrderModel
+from db_models import (
+    AssetModel,
+    BreakdownRequestModel,
+    PartIssueModel,
+    SpareStockModel,
+    TechnicianModel,
+    WorkOrderModel,
+)
 from models import WorkOrder
 from sla.monitor import check_p1_sla
 
@@ -32,6 +39,9 @@ def app():
                 energy_types=[], cause_codes=['WEAR', 'ALIGN'],
             ),
             TechnicianModel(tech_id='TECH-1', skills=['mechanical', 'electrical'], zone='Zone-A', shift='A'),
+            SpareStockModel(part_no='BLT-1', quantity=10),
+            SpareStockModel(part_no='FUSE-10A', quantity=5),
+            SpareStockModel(part_no='BRG-204', quantity=15),
         ])
         db.commit()
     return flask_app
@@ -186,10 +196,21 @@ def test_t03_loto_and_t08_parts_via_api(app, client):
         json={'part_no': 'FUSE-10A', 'qty': 3, 'unit_cost': 12.5},
     )
     assert res.status_code == 201
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/parts',
+        json={'part_no': 'FUSE-10A', 'qty': 10, 'unit_cost': 12.5},
+    ).status_code == 422
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/parts',
+        json={'part_no': 'UNKNOWN-PART', 'qty': 1, 'unit_cost': 5.0},
+    ).status_code == 422
+
     Session = app.extensions['session_factory']
     with Session() as db:
         part = db.get(PartIssueModel, res.get_json()['part_issue_id'])
+        stock = db.get(SpareStockModel, 'FUSE-10A')
         assert part is not None and part.part_no == 'FUSE-10A' and part.qty == 3
+        assert stock is not None and stock.quantity == 2
 
 
 def test_t04_close_guards_and_status_errors(client):
@@ -299,6 +320,8 @@ def test_seed_database_loads_40_assets_and_12_techs(app):
     with Session() as db:
         assert db.get(AssetModel, 'AST-001') is not None
         assert db.get(TechnicianModel, 'TECH-01') is not None
+        assert db.get(SpareStockModel, 'PART-001') is not None
+        assert db.get(SpareStockModel, 'BRG-204') is not None
 
 
 def test_cors_header_on_api_routes(client):

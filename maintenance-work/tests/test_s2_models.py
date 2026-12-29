@@ -18,6 +18,7 @@ from db_models import (
     BreakdownRequestModel,
     PartIssueModel,
     RepairRecordModel,
+    SpareStockModel,
     TechnicianModel,
     WorkOrderModel,
 )
@@ -35,9 +36,10 @@ def _seed_wo(session):
     asset = AssetModel(asset_id='AST-101', zone='Zone-A', criticality='A', asset_class='cnc',
                        energy_types=['electrical'], cause_codes=['MOTOR_FAIL'])
     tech = TechnicianModel(tech_id='TECH-1', skills=['electrical'], zone='Zone-A', shift='A')
+    stock = SpareStockModel(part_no='BRG-204', quantity=10)
     req = BreakdownRequestModel(asset_id='AST-101', reported_by='op1', symptom='Motor trip',
                                 safety_impact='minor', production_impact='partial', priority='P2')
-    session.add_all([asset, tech, req])
+    session.add_all([asset, tech, stock, req])
     session.flush()
     wo = WorkOrderModel(request_id=req.request_id, asset_id='AST-101', status='in_progress',
                         priority='P2', skill_required='electrical', technician_id='TECH-1',
@@ -61,6 +63,7 @@ def test_all_six_models_roundtrip_and_relationships(session):
     assert saved_wo is not None and saved_wo.repair_record.to_dict()['downtime_min'] == 30
     assert saved_wo.part_issues[0].to_dict()['unit_cost'] == 45.0
     assert saved_wo.technician.to_dict()['shift'] == 'A'
+    assert session.get(SpareStockModel, 'BRG-204').to_dict() == {'part_no': 'BRG-204', 'quantity': 10}
 
 
 @pytest.mark.parametrize('bad_factory', [
@@ -70,6 +73,7 @@ def test_all_six_models_roundtrip_and_relationships(session):
     lambda wo: WorkOrderModel(request_id=wo.request_id, asset_id='AST-101', status='bad_state', skill_required='electrical', due_by=datetime.now(timezone.utc)),
     lambda wo: RepairRecordModel(wo_id=wo.wo_id, cause_code='X', action_taken='Y', downtime_min=-1, closed_by='T'),
     lambda wo: PartIssueModel(wo_id=wo.wo_id, part_no='BRG-204', qty=0, unit_cost=Decimal('10.00')),
+    lambda wo: SpareStockModel(part_no='BAD-QTY', quantity=-1),
 ])
 def test_constraints_and_fk_checks(session, bad_factory):
     _, _, _, wo = _seed_wo(session)
@@ -89,5 +93,5 @@ def test_on_delete_restrict_and_schema_sql(session):
     session.rollback()
 
     sql = (ROOT / 'schema.sql').read_text(encoding='utf-8')
-    for table in ('asset', 'breakdown_request', 'technician', 'work_order', 'repair_record', 'part_issue'):
+    for table in ('asset', 'breakdown_request', 'technician', 'work_order', 'repair_record', 'spare_stock', 'part_issue'):
         assert f'CREATE TABLE IF NOT EXISTS {table}' in sql
