@@ -9,6 +9,7 @@ User-story guided labs from `MFG-CP-06_UserStory.xlsx` (`Week 6`):
 | **S3-T08** | `W6D3` | [audit_report.md](audit_report.md) | Skip links, contrast fixes, ARIA labels, focusable table region, and before/after audit report |
 | **S3-T11** | `W6D4` | [student_portal/style.css](student_portal/style.css) | Global `border-box`, card box model in `rem`, input styling, and `.success-banner` display toggle |
 | **S3-T14** | `W6D5` | [student_portal/style.css](student_portal/style.css) | Font stack, light/dark CSS theme variables, sticky header, positioned badge, and hover/focus transitions |
+| **S3-T17** | `W7D1` | [flexbox_showcase/index.html](flexbox_showcase/index.html) | Flexbox navbar (`space-between`), wrapping card row (`flex-wrap`/`gap`), and 3-column `flex-grow: 2` middle card |
 
 ## Run Locally
 

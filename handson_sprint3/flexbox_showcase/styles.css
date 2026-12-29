@@ -1,0 +1,163 @@
+/* S3-T17: Flexbox Navbar, Wrapping Product Card Row & 3-Column Double-Width Middle Card */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+  background-color: #f8fafc;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 1000;
+  background-color: #1b3a6b;
+  color: #ffffff;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.25rem;
+}
+
+:where(a, button):focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* 1. Navbar with justify-content: space-between */
+.flex-header {
+  background-color: #1b3a6b;
+  color: #ffffff;
+  padding: 1rem 1.5rem;
+}
+
+.flex-navbar {
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: safe center;
+  gap: 1rem;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.nav-links a {
+  color: #ffffff;
+  text-decoration: none;
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.25rem;
+  font-weight: 600;
+}
+
+.nav-links a:hover,
+.nav-links a[aria-current="page"] {
+  background-color: #0f766e;
+}
+
+main {
+  max-inline-size: 1120px;
+  margin: 1.5rem auto;
+  padding-inline: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+section h2 {
+  color: #1b3a6b;
+  margin-block-end: 0.75rem;
+}
+
+/* 2. Wrapping row of product cards using flex-wrap and gap */
+.product-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.product-card {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.product-card h3 {
+  color: #1b3a6b;
+  font-size: 1.05rem;
+}
+
+.price {
+  margin-block-start: auto;
+  font-weight: 700;
+  color: #0f6e56;
+}
+
+/* 3. Three-column layout with a double-width middle card using flex-grow */
+.three-col-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.col-side {
+  flex: 1 1 180px;
+  min-inline-size: 0;
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.col-middle {
+  flex: 2 1 320px;
+  min-inline-size: 0;
+  background-color: #ffffff;
+  border: 2px solid #0f6e56;
+  border-radius: 0.5rem;
+  padding: 1.25rem;
+}
+
+.col-side h3,
+.col-middle h3 {
+  color: #1b3a6b;
+  margin-block-end: 0.5rem;
+}
+
+footer {
+  border-top: 1px solid #cbd5e1;
+  padding: 1rem;
+  text-align: center;
+  color: #4b5563;
+  font-size: 0.9rem;
+}

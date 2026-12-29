@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flexbox Layouts Lab | Sprint 3 Hands-on (S3-T17)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- 1. Navbar with justify-content: space-between -->
+  <header class="flex-header">
+    <nav class="flex-navbar" aria-label="Primary">
+      <span class="brand">POD 18 Catalog (S3-T17)</span>
+      <ul class="nav-links">
+        <li><a href="index.html" aria-current="page">Flexbox Demo</a></li>
+        <li><a href="#products">Products</a></li>
+        <li><a href="#three-col">3-Column Layout</a></li>
+        <li><a href="../student_portal/index.html">Student Portal</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <!-- 2. Wrapping row of product cards using flex-wrap and gap -->
+    <section id="products" aria-labelledby="products-heading">
+      <h2 id="products-heading">Spare Parts Product Row (<code>flex-wrap: wrap</code> + <code>gap</code>)</h2>
+      <div class="product-row">
+        <article class="product-card">
+          <h3>Ball Bearing BRG-204</h3>
+          <p>High-load spindle replacement bearing for CNC mills.</p>
+          <span class="price">$45.00</span>
+        </article>
+        <article class="product-card">
+          <h3>Relay Switch RLY-112</h3>
+          <p>24V industrial safety interlock relay module.</p>
+          <span class="price">$28.50</span>
+        </article>
+        <article class="product-card">
+          <h3>Hydraulic Seal SL-089</h3>
+          <p>Pressure-rated O-ring seal kit for hydraulic presses.</p>
+          <span class="price">$19.75</span>
+        </article>
+        <article class="product-card">
+          <h3>Drive Belt BLT-310</h3>
+          <p>Reinforced timing belt for conveyor assembly motors.</p>
+          <span class="price">$62.00</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. Three-column layout with double-width middle card using flex-grow -->
+    <section id="three-col" aria-labelledby="three-col-heading">
+      <h2 id="three-col-heading">Three-Column Layout (<code>flex-grow: 1 / 2 / 1</code>)</h2>
+      <div class="three-col-layout">
+        <aside class="col-side">
+          <h3>Filters (<code>flex-grow: 1</code>)</h3>
+          <p>Zone, Criticality (A/B/C), and Priority categories.</p>
+        </aside>
+        <article class="col-middle">
+          <h3>Active Maintenance Queue (<code>flex-grow: 2</code>)</h3>
+          <p>
+            This center card uses <code>flex: 2 1 320px</code> (<code>flex-grow: 2</code>) so it takes twice as much
+            available horizontal space as either side column when extra width is available.
+          </p>
+        </article>
+        <aside class="col-side">
+          <h3>SLA Summary (<code>flex-grow: 1</code>)</h3>
+          <p>P1 targets: 30 min response time; P2 targets: 2 hours.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 POD 18 &bull; S3-T17 Flexbox Guided Hands-on</p>
+  </footer>
+</body>
+</html>
