@@ -1,6 +1,7 @@
 """Tests for S2-T12, S2-T15, S2-T18 Flask API endpoints."""
 
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 import sys
 from unittest.mock import MagicMock
@@ -39,9 +40,9 @@ def app():
                 energy_types=[], cause_codes=['WEAR', 'ALIGN'],
             ),
             TechnicianModel(tech_id='TECH-1', skills=['mechanical', 'electrical'], zone='Zone-A', shift='A'),
-            SpareStockModel(part_no='BLT-1', quantity=10),
-            SpareStockModel(part_no='FUSE-10A', quantity=5),
-            SpareStockModel(part_no='BRG-204', quantity=15),
+            SpareStockModel(part_no='BLT-1', stock_qty=10, unit_cost=Decimal('28.50')),
+            SpareStockModel(part_no='FUSE-10A', stock_qty=5, unit_cost=Decimal('12.50')),
+            SpareStockModel(part_no='BRG-204', stock_qty=15, unit_cost=Decimal('45.50')),
         ])
         db.commit()
     return flask_app
@@ -193,9 +194,13 @@ def test_t03_loto_and_t08_parts_via_api(app, client):
 
     res = client.post(
         f'/api/v1/work-orders/{wo_id}/parts',
-        json={'part_no': 'FUSE-10A', 'qty': 3, 'unit_cost': 12.5},
+        json={'part_no': 'FUSE-10A', 'qty': 3},
     )
     assert res.status_code == 201
+    assert client.post(
+        f'/api/v1/work-orders/{wo_id}/parts',
+        json={'part_no': 'FUSE-10A', 'qty': 1, 'unit_cost': 99.0},
+    ).status_code == 422
     assert client.post(
         f'/api/v1/work-orders/{wo_id}/parts',
         json={'part_no': 'FUSE-10A', 'qty': 10, 'unit_cost': 12.5},
@@ -209,8 +214,8 @@ def test_t03_loto_and_t08_parts_via_api(app, client):
     with Session() as db:
         part = db.get(PartIssueModel, res.get_json()['part_issue_id'])
         stock = db.get(SpareStockModel, 'FUSE-10A')
-        assert part is not None and part.part_no == 'FUSE-10A' and part.qty == 3
-        assert stock is not None and stock.quantity == 2
+        assert part is not None and part.part_no == 'FUSE-10A' and part.qty == 3 and part.unit_cost == Decimal('12.50')
+        assert stock is not None and stock.stock_qty == 2
 
 
 def test_t04_close_guards_and_status_errors(client):

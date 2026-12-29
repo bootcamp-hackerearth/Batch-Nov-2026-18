@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 import uuid
 
-from sqlalchemy import BigInteger, Boolean, CHAR, CheckConstraint, DateTime, ForeignKey, Integer, JSON, Numeric, String, Text
+from sqlalchemy import BigInteger, Boolean, CHAR, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Integer, JSON, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db import Base
@@ -144,15 +144,23 @@ class RepairRecordModel(Base):
 
 class SpareStockModel(Base):
     __tablename__ = 'spare_stock'
-    __table_args__ = (CheckConstraint('quantity >= 0', name='chk_spare_stock_qty'),)
+    __table_args__ = (
+        CheckConstraint('stock_qty >= 0', name='chk_spare_stock_qty'),
+        CheckConstraint('unit_cost >= 0', name='chk_spare_stock_cost'),
+        UniqueConstraint('part_no', 'unit_cost', name='uq_spare_stock_part_cost'),
+    )
 
     part_no: Mapped[str] = mapped_column(String(50), primary_key=True)
-    quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    stock_qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
-    part_issues: Mapped[list['PartIssueModel']] = relationship(back_populates='spare_stock')
+    part_issues: Mapped[list['PartIssueModel']] = relationship(
+        back_populates='spare_stock',
+        foreign_keys='PartIssueModel.part_no',
+    )
 
     def to_dict(self) -> dict[str, Any]:
-        return {'part_no': self.part_no, 'quantity': self.quantity}
+        return {'part_no': self.part_no, 'stock_qty': self.stock_qty, 'unit_cost': float(self.unit_cost)}
 
 
 class PartIssueModel(Base):
@@ -160,16 +168,25 @@ class PartIssueModel(Base):
     __table_args__ = (
         CheckConstraint('qty >= 1', name='chk_part_qty'),
         CheckConstraint('unit_cost >= 0', name='chk_part_cost'),
+        ForeignKeyConstraint(
+            ['part_no', 'unit_cost'],
+            ['spare_stock.part_no', 'spare_stock.unit_cost'],
+            name='fk_part_stock_cost',
+            ondelete='RESTRICT',
+        ),
     )
 
     id: Mapped[int] = mapped_column(_SQLITE_PK_BIGINT, primary_key=True, autoincrement=True)
     wo_id: Mapped[str] = mapped_column(CHAR(36), ForeignKey('work_order.wo_id', ondelete='RESTRICT'), nullable=False, index=True)
-    part_no: Mapped[str] = mapped_column(String(50), ForeignKey('spare_stock.part_no', ondelete='RESTRICT'), nullable=False, index=True)
+    part_no: Mapped[str] = mapped_column(String(50), ForeignKey('spare_stock.part_no', name='fk_part_stock', ondelete='RESTRICT'), nullable=False, index=True)
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
     work_order: Mapped['WorkOrderModel'] = relationship(back_populates='part_issues')
-    spare_stock: Mapped['SpareStockModel'] = relationship(back_populates='part_issues')
+    spare_stock: Mapped['SpareStockModel'] = relationship(
+        back_populates='part_issues',
+        foreign_keys=[part_no],
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {

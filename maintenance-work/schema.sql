@@ -69,7 +69,9 @@ CREATE TABLE IF NOT EXISTS repair_record (
 
 CREATE TABLE IF NOT EXISTS spare_stock (
     part_no VARCHAR(50) PRIMARY KEY,
-    quantity INT NOT NULL CHECK (quantity >= 0)
+    stock_qty INT NOT NULL CHECK (stock_qty >= 0),
+    unit_cost DECIMAL(12,2) NOT NULL CHECK (unit_cost >= 0),
+    UNIQUE KEY uq_spare_stock_part_cost (part_no, unit_cost)
 );
 
 CREATE TABLE IF NOT EXISTS part_issue (
@@ -80,6 +82,7 @@ CREATE TABLE IF NOT EXISTS part_issue (
     unit_cost DECIMAL(12,2) NOT NULL CHECK (unit_cost >= 0),
     CONSTRAINT fk_part_wo FOREIGN KEY (wo_id) REFERENCES work_order(wo_id) ON DELETE RESTRICT,
     CONSTRAINT fk_part_stock FOREIGN KEY (part_no) REFERENCES spare_stock(part_no) ON DELETE RESTRICT,
+    CONSTRAINT fk_part_stock_cost FOREIGN KEY (part_no, unit_cost) REFERENCES spare_stock(part_no, unit_cost) ON DELETE RESTRICT,
     INDEX idx_part_issue_wo_id (wo_id),
     INDEX idx_part_issue_part_no (part_no)
 );

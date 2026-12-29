@@ -150,7 +150,7 @@ def start_work_order(wo_id):
 
 @work_orders_bp.route('/<wo_id>/parts', methods=['POST'])
 def add_work_order_part(wo_id):
-    body, err = _json_body('part_no', 'qty', 'unit_cost')
+    body, err = _json_body('part_no', 'qty')
     if err is not None:
         return err
 
@@ -159,14 +159,15 @@ def add_work_order_part(wo_id):
         return str_err
 
     qty = body['qty']
-    unit_cost = body['unit_cost']
+    unit_cost = body.get('unit_cost')
     part_no = body['part_no'].strip()
     if not part_no:
         return jsonify({'error': 'part_no cannot be empty'}), 422
     if isinstance(qty, bool) or not isinstance(qty, int) or qty < 1:
         return jsonify({'error': 'qty must be a whole integer of 1 or more'}), 422
-    if isinstance(unit_cost, bool) or not isinstance(unit_cost, (int, float)) or unit_cost < 0:
-        return jsonify({'error': 'unit_cost must be 0 or more'}), 422
+    if unit_cost is not None:
+        if isinstance(unit_cost, bool) or not isinstance(unit_cost, (int, float)) or unit_cost < 0:
+            return jsonify({'error': 'unit_cost must be 0 or more'}), 422
 
     with _db() as db:
         wo, wo_err = _get_wo_or_404(db, wo_id)
@@ -178,11 +179,18 @@ def add_work_order_part(wo_id):
         stock = db.get(SpareStockModel, part_no)
         if stock is None:
             return jsonify({'error': f'part {part_no!r} not found in spare stock'}), 422
-        if stock.quantity < qty:
-            return jsonify({'error': f'insufficient spare stock for {part_no}: requested {qty}, available {stock.quantity}'}), 422
+        if stock.stock_qty < qty:
+            return jsonify({'error': f'insufficient spare stock for {part_no}: requested {qty}, available {stock.stock_qty}'}), 422
 
-        stock.quantity = stock.quantity - qty
-        part = PartIssueModel(wo_id=wo.wo_id, part_no=part_no, qty=qty, unit_cost=Decimal(str(unit_cost)))
+        if unit_cost is None:
+            resolved_cost = stock.unit_cost
+        else:
+            resolved_cost = Decimal(str(unit_cost)).quantize(Decimal('0.01'))
+            if resolved_cost != stock.unit_cost:
+                return jsonify({'error': f'unit_cost for {part_no} must match spare stock price {stock.unit_cost}'}), 422
+
+        stock.stock_qty = stock.stock_qty - qty
+        part = PartIssueModel(wo_id=wo.wo_id, part_no=part_no, qty=qty, unit_cost=resolved_cost)
         db.add(part)
         db.commit()
         return jsonify({'part_issue_id': part.id}), 201

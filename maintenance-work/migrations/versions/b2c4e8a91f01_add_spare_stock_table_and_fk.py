@@ -20,9 +20,12 @@ def upgrade():
     op.create_table(
         'spare_stock',
         sa.Column('part_no', sa.String(length=50), nullable=False),
-        sa.Column('quantity', sa.Integer(), nullable=False),
-        sa.CheckConstraint('quantity >= 0', name='chk_spare_stock_qty'),
+        sa.Column('stock_qty', sa.Integer(), nullable=False),
+        sa.Column('unit_cost', sa.Numeric(precision=12, scale=2), nullable=False),
+        sa.CheckConstraint('stock_qty >= 0', name='chk_spare_stock_qty'),
+        sa.CheckConstraint('unit_cost >= 0', name='chk_spare_stock_cost'),
         sa.PrimaryKeyConstraint('part_no'),
+        sa.UniqueConstraint('part_no', 'unit_cost', name='uq_spare_stock_part_cost'),
     )
     with op.batch_alter_table('part_issue', schema=None) as batch_op:
         batch_op.alter_column(
@@ -39,10 +42,18 @@ def upgrade():
             ['part_no'],
             ondelete='RESTRICT',
         )
+        batch_op.create_foreign_key(
+            'fk_part_stock_cost',
+            'spare_stock',
+            ['part_no', 'unit_cost'],
+            ['part_no', 'unit_cost'],
+            ondelete='RESTRICT',
+        )
 
 
 def downgrade():
     with op.batch_alter_table('part_issue', schema=None) as batch_op:
+        batch_op.drop_constraint('fk_part_stock_cost', type_='foreignkey')
         batch_op.drop_constraint('fk_part_stock', type_='foreignkey')
         batch_op.drop_index(batch_op.f('ix_part_issue_part_no'))
         batch_op.alter_column(

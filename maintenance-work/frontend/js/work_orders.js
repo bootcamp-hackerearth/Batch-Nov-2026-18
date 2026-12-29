@@ -296,23 +296,25 @@ function openPartsModal(wo) {
       addNumberField(container, {
         id: "parts-unit-cost",
         name: "unit_cost",
-        label: "Unit Cost *",
+        label: "Unit Cost (optional - defaults to spare stock price)",
         min: "0",
         step: "0.01",
-        placeholder: "e.g. 45.50",
-        required: true,
+        placeholder: "Leave blank to use stock unit cost",
+        required: false,
       });
     },
     onSubmit: async (formData) => {
       const partNo = String(formData.get("part_no") || "").trim();
       const qty = Number.parseInt(String(formData.get("qty") || ""), 10);
-      const unitCost = Number.parseFloat(String(formData.get("unit_cost") || ""));
+      const rawUnitCost = String(formData.get("unit_cost") || "").trim();
 
       const payload = {
         part_no: partNo,
         qty: qty,
-        unit_cost: unitCost,
       };
+      if (rawUnitCost !== "") {
+        payload.unit_cost = Number.parseFloat(rawUnitCost);
+      }
       const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/parts`, {
         method: "POST",
         body: JSON.stringify(payload),

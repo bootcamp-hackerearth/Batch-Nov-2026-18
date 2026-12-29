@@ -79,12 +79,25 @@ def generate_breakdowns(assets, count=300, seed=42):
 
 
 def seed_spare_stock_items():
-    """Return initial spare_stock rows aligned with POD 18 parts & tests."""
+    """Return initial spare_stock rows aligned with POD 18 schema & tests."""
+    from decimal import Decimal
+
     items = []
     for num in range(1, 11):
-        items.append({'part_no': f'PART-{num:03d}', 'quantity': 15})
-    for extra in ('BRG-204', 'BRG-6205', 'SEAL-01', 'BLT-1', 'FUSE-10A'):
-        items.append({'part_no': extra, 'quantity': 20})
+        items.append({
+            'part_no': f'PART-{num:03d}',
+            'stock_qty': 15,
+            'unit_cost': Decimal(f'{15 + num * 2}.50'),
+        })
+    fixed_parts = [
+        ('BRG-204', 20, Decimal('45.50')),
+        ('BRG-6205', 20, Decimal('60.00')),
+        ('SEAL-01', 20, Decimal('18.00')),
+        ('BLT-1', 20, Decimal('28.50')),
+        ('FUSE-10A', 20, Decimal('12.50')),
+    ]
+    for part_no, stock_qty, unit_cost in fixed_parts:
+        items.append({'part_no': part_no, 'stock_qty': stock_qty, 'unit_cost': unit_cost})
     return items
 
 
@@ -121,6 +134,12 @@ def seed_database(session_factory) -> tuple[int, int]:
         for p in parts:
             existing = db.get(SpareStockModel, p['part_no'])
             if existing is None:
-                db.add(SpareStockModel(part_no=p['part_no'], quantity=p['quantity']))
+                db.add(
+                    SpareStockModel(
+                        part_no=p['part_no'],
+                        stock_qty=p['stock_qty'],
+                        unit_cost=p['unit_cost'],
+                    )
+                )
         db.commit()
     return len(assets), len(techs)

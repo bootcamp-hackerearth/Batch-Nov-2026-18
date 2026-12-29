@@ -36,7 +36,7 @@ def _seed_wo(session):
     asset = AssetModel(asset_id='AST-101', zone='Zone-A', criticality='A', asset_class='cnc',
                        energy_types=['electrical'], cause_codes=['MOTOR_FAIL'])
     tech = TechnicianModel(tech_id='TECH-1', skills=['electrical'], zone='Zone-A', shift='A')
-    stock = SpareStockModel(part_no='BRG-204', quantity=10)
+    stock = SpareStockModel(part_no='BRG-204', stock_qty=10, unit_cost=Decimal('45.00'))
     req = BreakdownRequestModel(asset_id='AST-101', reported_by='op1', symptom='Motor trip',
                                 safety_impact='minor', production_impact='partial', priority='P2')
     session.add_all([asset, tech, stock, req])
@@ -63,7 +63,11 @@ def test_all_six_models_roundtrip_and_relationships(session):
     assert saved_wo is not None and saved_wo.repair_record.to_dict()['downtime_min'] == 30
     assert saved_wo.part_issues[0].to_dict()['unit_cost'] == 45.0
     assert saved_wo.technician.to_dict()['shift'] == 'A'
-    assert session.get(SpareStockModel, 'BRG-204').to_dict() == {'part_no': 'BRG-204', 'quantity': 10}
+    assert session.get(SpareStockModel, 'BRG-204').to_dict() == {
+        'part_no': 'BRG-204',
+        'stock_qty': 10,
+        'unit_cost': 45.0,
+    }
 
 
 @pytest.mark.parametrize('bad_factory', [
@@ -73,7 +77,8 @@ def test_all_six_models_roundtrip_and_relationships(session):
     lambda wo: WorkOrderModel(request_id=wo.request_id, asset_id='AST-101', status='bad_state', skill_required='electrical', due_by=datetime.now(timezone.utc)),
     lambda wo: RepairRecordModel(wo_id=wo.wo_id, cause_code='X', action_taken='Y', downtime_min=-1, closed_by='T'),
     lambda wo: PartIssueModel(wo_id=wo.wo_id, part_no='BRG-204', qty=0, unit_cost=Decimal('10.00')),
-    lambda wo: SpareStockModel(part_no='BAD-QTY', quantity=-1),
+    lambda wo: SpareStockModel(part_no='BAD-QTY', stock_qty=-1, unit_cost=Decimal('10.00')),
+    lambda wo: SpareStockModel(part_no='BAD-COST', stock_qty=5, unit_cost=Decimal('-1.00')),
 ])
 def test_constraints_and_fk_checks(session, bad_factory):
     _, _, _, wo = _seed_wo(session)
