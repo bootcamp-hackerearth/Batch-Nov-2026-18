@@ -218,3 +218,11 @@ dialog.action-dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Flexbox action button group inside work orders table rows */
+.wo-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}

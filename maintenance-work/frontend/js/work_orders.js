@@ -1,4 +1,4 @@
-/* Work orders table rendering, assign/start action dialogs, and API fetch logic */
+/* Work orders table rendering, lifecycle action dialogs (assign/start/parts), and API fetch logic */
 
 import { apiRequest } from "./api.js";
 
@@ -170,6 +170,30 @@ function addCheckboxField(container, { id, name, label, checked = false }) {
   return input;
 }
 
+function addNumberField(container, { id, name, label, min = "0", step = "1", placeholder = "", required = false, value = "" }) {
+  const group = document.createElement("div");
+  group.className = "mb-3";
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-label fw-semibold";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "form-control";
+  input.id = id;
+  input.name = name;
+  input.min = min;
+  input.step = step;
+  input.value = value;
+  if (placeholder) input.placeholder = placeholder;
+  if (required) input.required = true;
+
+  group.append(labelEl, input);
+  container.appendChild(group);
+  return input;
+}
+
 function openAssignModal(wo) {
   openActionModal({
     title: `Assign Technician — ${wo.wo_id}`,
@@ -247,9 +271,64 @@ function openStartModal(wo) {
   });
 }
 
+function openPartsModal(wo) {
+  openActionModal({
+    title: `Issue Spare Part — ${wo.wo_id}`,
+    confirmText: `Confirm issuing spare parts to active work order ${wo.wo_id} (${wo.asset_id}).`,
+    confirmLabel: "Confirm Issue Part",
+    renderFields: (container) => {
+      addTextField(container, {
+        id: "parts-part-no",
+        name: "part_no",
+        label: "Part Number *",
+        placeholder: "e.g. BRG-204",
+        required: true,
+      });
+      addNumberField(container, {
+        id: "parts-qty",
+        name: "qty",
+        label: "Quantity *",
+        min: "1",
+        step: "1",
+        value: "1",
+        required: true,
+      });
+      addNumberField(container, {
+        id: "parts-unit-cost",
+        name: "unit_cost",
+        label: "Unit Cost *",
+        min: "0",
+        step: "0.01",
+        placeholder: "e.g. 45.50",
+        required: true,
+      });
+    },
+    onSubmit: async (formData) => {
+      const partNo = String(formData.get("part_no") || "").trim();
+      const qty = Number.parseInt(String(formData.get("qty") || ""), 10);
+      const unitCost = Number.parseFloat(String(formData.get("unit_cost") || ""));
+
+      const payload = {
+        part_no: partNo,
+        qty: qty,
+        unit_cost: unitCost,
+      };
+      const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/parts`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      showWoStatus(
+        "success",
+        `Issued ${qty} x ${partNo} for ${wo.wo_id} (part issue ID: ${result.part_issue_id}).`
+      );
+      await loadWorkOrders();
+    },
+  });
+}
+
 export function buildActionButtons(wo) {
   const wrapper = document.createElement("div");
-  wrapper.className = "d-flex flex-wrap gap-1";
+  wrapper.className = "wo-action-group";
 
   if (wo.status === "new" || wo.status === "assigned") {
     wrapper.appendChild(
@@ -262,6 +341,13 @@ export function buildActionButtons(wo) {
     wrapper.appendChild(
       createActionButton("Start", "btn-outline-success", `Start repair with LOTO for ${wo.wo_id}`, () =>
         openStartModal(wo)
+      )
+    );
+  }
+  if (wo.status === "in_progress" || wo.status === "waiting_parts") {
+    wrapper.appendChild(
+      createActionButton("Issue Part", "btn-outline-dark", `Issue spare parts for ${wo.wo_id}`, () =>
+        openPartsModal(wo)
       )
     );
   }
