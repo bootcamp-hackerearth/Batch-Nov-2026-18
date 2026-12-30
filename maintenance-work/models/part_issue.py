@@ -5,25 +5,31 @@ from sqlalchemy import (
     String,
     Text,
     Numeric,
+    CheckConstraint,
     ForeignKey
 )
-from sqlalchemy.dialects.mysql import BIGINT
 from .base import Base
+
 
 class PartIssue(Base):
     __tablename__ = "part_issue"
 
     id = Column(
-    BigInteger().with_variant(Integer, "sqlite"),
-    primary_key=True,
-    autoincrement=True
-)
-    wo_id = Column(
-        String(36),
-        ForeignKey("work_order.wo_id"),
-        nullable=False
+        BigInteger().with_variant(Integer, "sqlite"),
+        primary_key=True,
+        autoincrement=True
     )
 
+    wo_id = Column(
+    String(36),
+    ForeignKey("work_order.wo_id"),
+    nullable=False
+    )
     part_no = Column(Text, nullable=False)
     qty = Column(Integer, nullable=False)
     unit_cost = Column(Numeric(12, 2), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("qty >= 1", name="check_part_qty"),
+        CheckConstraint("unit_cost >= 0", name="check_part_unit_cost"),
+    )

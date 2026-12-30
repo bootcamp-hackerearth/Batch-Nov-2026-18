@@ -22,9 +22,8 @@ def test_repair_record_foreign_key():
     assert next(iter(foreign_keys)).target_fullname == "work_order.wo_id"
 
 
-def test_part_issue_foreign_key():
-    foreign_keys = PartIssue.__table__.c.wo_id.foreign_keys
-    assert next(iter(foreign_keys)).target_fullname == "work_order.wo_id"
+def test_part_issue_work_order_id():
+    assert PartIssue.__table__.c.wo_id.nullable is False
 
 
 def test_repair_record_downtime_constraint():

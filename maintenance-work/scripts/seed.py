@@ -9,21 +9,21 @@ def seed_assets():
     assets = [
         Asset(
             asset_id="AST001",
-            zone="Production",
+            zone="Zone-1",
             criticality="A",
             energy_types=["electrical"],
             cause_codes=["MOTOR_FAILURE"]
         ),
         Asset(
             asset_id="AST002",
-            zone="Assembly",
+            zone="Zone-2",
             criticality="B",
             energy_types=["mechanical"],
             cause_codes=["BEARING_FAILURE"]
         ),
         Asset(
             asset_id="AST003",
-            zone="Packaging",
+            zone="Zone-3",
             criticality="C",
             energy_types=["hydraulic"],
             cause_codes=["PRESSURE_FAILURE"]
@@ -34,21 +34,21 @@ def seed_assets():
         Technician(
             tech_id="TECH001",
             skills=["electrical"],
-            zone="Production",
+            zone="Zone-1",
             shift="A",
             on_call=False
         ),
         Technician(
             tech_id="TECH002",
             skills=["mechanical"],
-            zone="Assembly",
+            zone="Zone-2",
             shift="A",
             on_call=False
         ),
         Technician(
             tech_id="TECH003",
             skills=["electrical"],
-            zone="Packaging",
+            zone="Zone-3",
             shift="B",
             on_call=True
         )
@@ -56,15 +56,23 @@ def seed_assets():
 
     try:
         for asset in assets:
-            if db.get(Asset, asset.asset_id) is None:
+            existing = db.get(Asset, asset.asset_id)
+
+            if existing is None:
                 db.add(asset)
+            else:
+                existing.zone = asset.zone
 
         for technician in technicians:
-            if db.get(Technician, technician.tech_id) is None:
+            existing = db.get(Technician, technician.tech_id)
+
+            if existing is None:
                 db.add(technician)
+            else:
+                existing.zone = technician.zone
 
         db.commit()
-        print("Asset and technician seed data inserted successfully!")
+        print("Asset and technician seed data inserted/updated successfully!")
 
     except Exception:
         db.rollback()
