@@ -36,6 +36,6 @@ def test_priority_P3_when_asset_criticality_B():
     assert result == "P3"
 
 
-def test_priority_P3_when_asset_criticality_C():
+def test_priority_P4_when_asset_criticality_C():
     result = calculate_priority("none", "none", "C")
-    assert result == "P3"
+    assert result == "P4"
