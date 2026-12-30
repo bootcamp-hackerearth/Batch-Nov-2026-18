@@ -64,14 +64,18 @@ def raise_breakdown():
         result["due_by"] = result["due_by"].isoformat()
 
         return jsonify(result), 201
-
     except ValueError as error:
-        return jsonify({"error": str(error)}), 404
+        message = str(error)
+
+        if message == "Asset not found":
+            return jsonify({"error": message}), 404
+
+        return jsonify({"error": message}), 422
 
     finally:
         db.close()
-
-
+        
+        
 @api.route("/work-orders", methods=["GET"])
 def get_work_orders():
     status = request.args.get("status")
@@ -276,11 +280,13 @@ def record_part_issue(wo_id):
     except LookupError as error:
         return jsonify({"error": str(error)}), 404
 
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 422
+
     finally:
         db.close()
-
-
-
+        
+        
 @api.route("/work-orders/<wo_id>/complete", methods=["POST"])
 def complete_work_order(wo_id):
     data = request.get_json(silent=True)
@@ -378,8 +384,7 @@ def mttr_report():
     from_date = request.args.get("from")
     to_date = request.args.get("to")
 
-    if asset_class and asset_class not in ["A", "B", "C"]:
-        return jsonify({"error": "Invalid asset_class"}), 400
+
 
     db = SessionLocal()
 

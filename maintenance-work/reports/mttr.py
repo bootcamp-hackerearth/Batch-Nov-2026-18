@@ -1,4 +1,3 @@
-
 from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import func
@@ -17,9 +16,8 @@ def get_mttr(db, asset_class=None, from_date=None, to_date=None):
         .filter(WorkOrder.status == "closed")
     )
 
-    # asset_class is mapped to Asset.criticality (A, B, or C)
     if asset_class:
-        query = query.filter(Asset.criticality == asset_class)
+        query = query.filter(Asset.asset_class == asset_class)
 
     if from_date:
         start_date = date.fromisoformat(from_date)

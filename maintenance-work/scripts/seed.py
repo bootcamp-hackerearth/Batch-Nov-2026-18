@@ -12,21 +12,24 @@ def seed_assets():
             zone="Zone-1",
             criticality="A",
             energy_types=["electrical"],
-            cause_codes=["MOTOR_FAILURE"]
+            cause_codes=["MOTOR_FAILURE"],
+            asset_class="Motor"
         ),
         Asset(
             asset_id="AST002",
             zone="Zone-2",
             criticality="B",
             energy_types=["mechanical"],
-            cause_codes=["BEARING_FAILURE"]
+            cause_codes=["BEARING_FAILURE"],
+            asset_class="Motor"
         ),
         Asset(
             asset_id="AST003",
             zone="Zone-3",
             criticality="C",
             energy_types=["hydraulic"],
-            cause_codes=["PRESSURE_FAILURE"]
+            cause_codes=["PRESSURE_FAILURE"],
+            asset_class="Motor"
         )
     ]
 

@@ -36,6 +36,11 @@ def create_breakdown_request(
     if asset is None:
         raise ValueError("Asset not found")
 
+    energy_types = asset.energy_types
+
+    if not energy_types:
+       raise ValueError("Asset has no energy types configured")
+
     priority = calculate_priority(
         safety_impact,
         production_impact,
@@ -60,7 +65,6 @@ def create_breakdown_request(
         created_at=created_at
     )
 
-    energy_types = asset.energy_types
 
     work_order = WorkOrder(
         wo_id=str(uuid.uuid4()),
