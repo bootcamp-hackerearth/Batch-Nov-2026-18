@@ -14,6 +14,14 @@ RESPONSE_TARGETS = {
     "P4": timedelta(days=3),
 }
 
+def add_working_days(start_date, days):
+    while days > 0:
+        start_date += timedelta(days=1)
+
+        if start_date.weekday() < 5:
+            days -= 1
+
+    return start_date
 
 def create_breakdown_request(
     db,
@@ -35,7 +43,11 @@ def create_breakdown_request(
     )
 
     created_at = datetime.now(timezone.utc)
-    due_by = created_at + RESPONSE_TARGETS[priority]
+
+    if priority == "P4":
+        due_by = add_working_days(created_at, 3)
+    else:
+        due_by = created_at + RESPONSE_TARGETS[priority]
 
     request = BreakdownRequest(
         request_id=str(uuid.uuid4()),

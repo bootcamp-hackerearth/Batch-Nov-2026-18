@@ -18,6 +18,9 @@ def assign_technician(db, wo_id, current_shift):
     if work_order is None:
         raise ValueError("Work order not found")
 
+    if work_order.status != "new":
+        raise ValueError("Only new work orders can be assigned")
+
     asset = db.get(Asset, work_order.asset_id)
 
     technicians = db.execute(

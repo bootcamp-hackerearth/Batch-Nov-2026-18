@@ -177,7 +177,10 @@ def assign_work_order(wo_id):
         }), 200
 
     except ValueError as error:
-        return jsonify({"error": str(error)}), 404
+        if str(error) == "Work order not found":
+           return jsonify({"error": str(error)}), 404
+
+        return jsonify({"error": str(error)}), 409
 
     finally:
         db.close()
@@ -198,8 +201,8 @@ def start_work_order(wo_id):
         return jsonify({
             "error": "lock_out_confirmed must be a Boolean"
         }), 422
-
-    if not isinstance(data["lock_number"], str) or not data["lock_number"].strip():
+        
+    if not isinstance(data["lock_number"], str):
         return jsonify({"error": "Invalid lock_number"}), 422
 
     db = SessionLocal()
