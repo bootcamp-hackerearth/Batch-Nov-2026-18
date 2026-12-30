@@ -1,8 +1,6 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
-
-
 from models import Asset, BreakdownRequest, WorkOrder
 from .priority import calculate_priority
 
@@ -28,6 +26,12 @@ def create_breakdown_request(
     if asset is None:
         raise ValueError("Asset not found")
 
+    # BUG-003: Validate asset energy types
+    energy_types = asset.energy_types
+
+    if not energy_types:
+        raise ValueError("Asset has no energy types configured")
+
     priority = calculate_priority(
         safety_impact,
         production_impact,
@@ -48,8 +52,6 @@ def create_breakdown_request(
         created_at=created_at
     )
 
-    energy_types = asset.energy_types
-
     work_order = WorkOrder(
         wo_id=str(uuid.uuid4()),
         request_id=request.request_id,
@@ -65,6 +67,7 @@ def create_breakdown_request(
         db.commit()
         db.refresh(request)
         db.refresh(work_order)
+
     except Exception:
         db.rollback()
         raise

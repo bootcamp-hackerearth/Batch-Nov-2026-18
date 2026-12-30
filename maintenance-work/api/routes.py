@@ -66,7 +66,12 @@ def raise_breakdown():
         return jsonify(result), 201
 
     except ValueError as error:
-        return jsonify({"error": str(error)}), 404
+        message = str(error)
+
+        if message == "Asset not found":
+            return jsonify({"error": message}), 404
+
+        return jsonify({"error": message}), 422
 
     finally:
         db.close()
