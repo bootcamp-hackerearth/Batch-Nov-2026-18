@@ -273,10 +273,11 @@ def record_part_issue(wo_id):
     except LookupError as error:
         return jsonify({"error": str(error)}), 404
 
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 409
+
     finally:
         db.close()
-
-
 
 @api.route("/work-orders/<wo_id>/complete", methods=["POST"])
 def complete_work_order(wo_id):

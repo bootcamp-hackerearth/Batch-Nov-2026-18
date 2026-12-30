@@ -296,7 +296,7 @@ def test_T08_parts_issue():
         wo_id="PART-WO-001",
         request_id="PART-REQ-001",
         asset_id="PART-ASSET-001",
-        status="assigned",
+        status="in_progress",
         skill_required="mechanical",
         due_by=now
     )
