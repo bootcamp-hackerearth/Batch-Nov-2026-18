@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 31 - Bootstrap 5 Grid &amp; Utilities | POD 18</title>
+  <!-- Assignment 1: Custom styles.css loaded FIRST, Bootstrap 5 CDN loaded SECOND -->
+  <link rel="stylesheet" href="styles.css">
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  >
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden-focusable">Skip to main content</a>
+
+  <!-- Assignment 4: Navbar rebuilt with Bootstrap flex utilities instead of custom CSS -->
+  <!-- Original Day 29 CSS: nav { display: flex; justify-content: space-between; align-items: center; } -->
+  <header>
+    <nav
+      class="d-flex justify-content-between align-items-center p-3 portal-banner-custom text-white"
+      aria-label="Primary"
+    >
+      <span class="h4 mb-0">Trainee Portal &mdash; POD 18</span>
+      <!-- Assignment 3: ms-auto pushes links to the right inside the flex container -->
+      <ul class="list-unstyled d-flex gap-3 mb-0 ms-auto">
+        <li><a href="index.html" class="text-white text-decoration-none fw-semibold">Dashboard</a></li>
+        <li><a href="#grid-section" class="text-white text-decoration-none">Grid Lab</a></li>
+        <li><a href="#utilities-section" class="text-white text-decoration-none">Utilities</a></li>
+      </ul>
+      <!-- Assignment 4.2: Hidden on mobile (< 768px), visible as flex from md up -->
+      <div class="d-none d-md-flex align-items-center ms-3">
+        <span class="badge bg-light text-dark">Sprint 3 · Week 7</span>
+      </div>
+    </nav>
+    <!-- Assignment 4 Reflection: DevTools confirmed computed display:flex, justify-content:space-between,
+         and align-items:center match Day 29 identically — Bootstrap utility classes ARE pre-built single-purpose CSS declarations. -->
+  </header>
+
+  <!-- Assignment 4.3: min-vh-100 hero section + w-100 responsive banner image -->
+  <main id="main-content" tabindex="-1" class="container py-4 min-vh-100">
+    <!-- Assignment 2: Real .display-* hero <h1> + .lead intro + heading utility <p class="h4"> -->
+    <section class="bg-white border rounded p-4 mb-4">
+      <h1 class="display-5 fw-bold text-dark">Bootstrap 5 Foundation</h1>
+      <p class="lead text-secondary">
+        Translating Day 27&ndash;30 hand-written CSS tokens, Flexbox navbars, and media queries into Bootstrap utilities.
+      </p>
+      <img
+        src="banner.svg"
+        alt="Trainee Portal architecture overview"
+        class="w-100 rounded border mb-3"
+      >
+      <!-- Assignment 2.2: Visual heading size without altering the document outline -->
+      <p class="h4 text-primary">Recent Portal Notice</p>
+      <!-- Assignment 2 Reflection: Using <p class="h4"> separates visual scale from semantic outline so screen-reader
+           heading navigation stays strictly h1 -> h2 -> h3 without fake heading levels. -->
+
+      <!-- Assignment 2.3: .list-unstyled and .text-uppercase replacing hand-written rules -->
+      <p class="text-uppercase small fw-bold text-secondary mb-1">Active Modules</p>
+      <ul class="list-unstyled mb-3">
+        <li>Grid System (.container / .row / .col-*)</li>
+        <li>Spacing &amp; Colour Tokens (.p-* / .text-*)</li>
+      </ul>
+
+      <!-- Assignment 2 Stretch: .blockquote and .blockquote-footer -->
+      <figure class="mb-0">
+        <blockquote class="blockquote fs-6">
+          <p class="mb-1">Separate visual size from semantic HTML heading levels for reliable accessibility.</p>
+        </blockquote>
+        <figcaption class="blockquote-footer mb-0">
+          Day 31 Study Notes, <cite title="UST Elevate">Section 4 Typography</cite>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- Assignment 1: Responsive sidebar + main grid + offset-md-2 + Stretch order-md-* -->
+    <!-- Reflection side-by-side CSS equivalence:
+         .container       == max-width container with horizontal padding
+         .row             == display: flex; flex-wrap: wrap;
+         .col-12.col-md-4 == flex: 0 0 100% on mobile -> flex: 0 0 33.33% at >= 768px (Day 29 flex-basis)
+         .col-12.col-md-8 == flex: 0 0 100% on mobile -> flex: 0 0 66.67% at >= 768px -->
+    <section id="grid-section" class="mb-4">
+      <h2 class="h4 mb-3">1. Responsive Sidebar &amp; Centered Offset Grid</h2>
+      <div class="row g-3 mb-3">
+        <aside class="col-12 col-md-4">
+          <div class="bg-white border rounded p-3 h-100">
+            <h3 class="h5">Sidebar (col-md-4)</h3>
+            <p class="text-muted mb-0">Stacks full width below 768px and docks beside main above 768px.</p>
+          </div>
+        </aside>
+        <div class="col-12 col-md-8">
+          <div class="bg-white border rounded p-3 h-100">
+            <h3 class="h5">Main Content (col-md-8)</h3>
+            <p class="text-muted mb-0">12-column Flexbox layout: 4 + 8 = 12.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-12 col-md-8 offset-md-2">
+          <div class="bg-white border rounded p-3 text-center">
+            Centered Card using <code>offset-md-2</code> (no empty spacer columns needed)
+          </div>
+        </div>
+      </div>
+
+      <!-- Assignment 1 Stretch: order-md-first / order-md-last -->
+      <!-- Accessibility caution: CSS order changes visual sequence only; Tab/screen-reader order follows DOM order. -->
+      <div class="row g-3">
+        <div class="col-12 col-md-4 order-md-last">
+          <div class="bg-light border rounded p-3">Column A in DOM (Visual Last on md+)</div>
+        </div>
+        <div class="col-12 col-md-4">
+          <div class="bg-light border rounded p-3">Column B in DOM (Middle)</div>
+        </div>
+        <div class="col-12 col-md-4 order-md-first">
+          <div class="bg-light border rounded p-3">Column C in DOM (Visual First on md+)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Assignment 3: Day 28 tokens replaced by contextual utilities -->
+    <section id="utilities-section" class="bg-white border rounded p-4">
+      <h2 class="h4 mb-3">2. Colour, Border &amp; Spacing Utilities</h2>
+
+      <!-- Original CSS 1: .error-box { color: var(--color-danger); padding: var(--space-md); border: 1px solid var(--color-danger); } -->
+      <div class="text-danger p-3 border border-danger rounded mb-3">
+        Validation message using <code>text-danger border border-danger p-3 rounded</code> (pre-Day 32 alert pattern).
+      </div>
+
+      <!-- Original CSS 2: .success-box { color: var(--color-teal); padding: var(--space-md); border: 1px solid var(--color-teal); } -->
+      <div class="text-success p-3 border border-success rounded mb-3">
+        Saved trainee record using <code>text-success border border-success p-3 rounded</code>.
+      </div>
+
+      <!-- Original CSS 3: .promo-box { background-color: var(--color-navy); color: #ffffff; padding: 1.5rem; } -->
+      <div class="bg-primary text-white p-4 rounded mb-3">
+        Banner card styled with <code>bg-primary text-white p-4 rounded</code>.
+      </div>
+
+      <!-- Assignment 3 Stretch: Token mapping table -->
+      <!-- --color-danger -> text-danger / border-danger | --space-md -> p-3 / m-3 | --color-navy -> bg-primary -->
+      <!-- Assignment 3 Reflection: Utility classes speed up layout prototyping without jumping between files,
+           though long class lists can reduce HTML readability unless shared styles stay in custom classes. -->
+      <!-- Assignment 4 Stretch (.row/.col vs CSS Grid): Use Bootstrap .row/.col for linear 1D rows & forms;
+           use Day 30 CSS Grid when coordinating true 2D page areas (header/sidebar/main/footer). -->
+    </section>
+  </main>
+
+  <footer class="container pb-4 text-muted small">
+    &copy; 2026 UST Elevate &mdash; POD 18 (Day 31 Bootstrap 5 Grid &amp; Utilities)
+  </footer>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    crossorigin="anonymous"
+  ></script>
+</body>
+</html>

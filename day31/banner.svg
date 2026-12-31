@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" width="960" height="200">
+  <rect width="960" height="200" rx="8" fill="#1b3a6b"/>
+  <rect x="40" y="36" width="240" height="128" rx="8" fill="#0f6e56"/>
+  <text x="160" y="108" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="bold" text-anchor="middle">BOOTSTRAP 5</text>
+  <text x="600" y="95" fill="#ffffff" font-family="sans-serif" font-size="26" font-weight="bold" text-anchor="middle">12-Column Responsive Grid + Utilities</text>
+  <text x="600" y="132" fill="#cbd5e1" font-family="sans-serif" font-size="16" text-anchor="middle">POD 18 · Day 31 Lab</text>
+</svg>

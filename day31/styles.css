@@ -1,0 +1,22 @@
+/* Day 31: Hand-written Day 28 custom-property tokens loaded BEFORE Bootstrap CSS */
+:root {
+  --color-navy: #1b3a6b;
+  --color-teal: #0f6e56;
+  --color-danger: #b91c1c;
+  --space-md: 1rem;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+}
+
+.portal-banner-custom {
+  background-color: var(--color-navy);
+}
+
+:where(a, button):focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
