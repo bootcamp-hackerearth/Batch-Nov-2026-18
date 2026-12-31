@@ -81,7 +81,6 @@ def get_work_orders():
     status = request.args.get("status")
     priority = request.args.get("priority")
 
-    
     valid_statuses = [
         "new",
         "assigned",
@@ -91,51 +90,44 @@ def get_work_orders():
         "closed"
     ]
 
-    
     valid_priorities = ["P1", "P2", "P3", "P4"]
 
-    
     if status and status not in valid_statuses:
         return jsonify({"error": "Invalid status"}), 422
 
-    
     if priority and priority not in valid_priorities:
         return jsonify({"error": "Invalid priority"}), 422
 
     db = SessionLocal()
 
     try:
-        query = select(WorkOrder)
+        query = select(
+            WorkOrder,
+            BreakdownRequest.priority
+        ).join(
+            BreakdownRequest,
+            WorkOrder.request_id == BreakdownRequest.request_id
+        )
 
-        
         if status:
-            query = query.where(
-                WorkOrder.status == status
-            )
+            query = query.where(WorkOrder.status == status)
 
-        
         if priority:
-            query = (
-                query
-                .join(
-                    BreakdownRequest,
-                    WorkOrder.request_id == BreakdownRequest.request_id
-                )
-                .where(
-                    BreakdownRequest.priority == priority
-                )
+            query = query.where(
+                BreakdownRequest.priority == priority
             )
 
-        work_orders = db.execute(query).scalars().all()
+        work_orders = db.execute(query).all()
 
         result = []
 
-        for order in work_orders:
+        for order, order_priority in work_orders:
             result.append({
                 "wo_id": order.wo_id,
                 "request_id": order.request_id,
                 "asset_id": order.asset_id,
                 "status": order.status,
+                "priority": order_priority,
                 "skill_required": order.skill_required,
                 "technician_id": order.technician_id,
                 "due_by": order.due_by.isoformat()
@@ -145,7 +137,6 @@ def get_work_orders():
 
     finally:
         db.close()
-
 
 
 @api.route("/work-orders/<wo_id>/assign", methods=["POST"])
@@ -233,7 +224,6 @@ def start_work_order(wo_id):
         db.close()
 
 
-
 @api.route("/work-orders/<wo_id>/parts", methods=["POST"])
 def record_part_issue(wo_id):
     data = request.get_json(silent=True)
@@ -241,7 +231,7 @@ def record_part_issue(wo_id):
     if not isinstance(data, dict):
         return jsonify({"error": "Invalid JSON request"}), 400
 
-    required_fields = ["part_no", "qty", "unit_cost"]
+    required_fields = ["part_no", "qty"]
 
     if any(field not in data for field in required_fields):
         return jsonify({"error": "Missing required fields"}), 400
@@ -255,15 +245,6 @@ def record_part_issue(wo_id):
     if data["qty"] < 1:
         return jsonify({"error": "Quantity must be at least 1"}), 422
 
-    unit_cost = data["unit_cost"]
-
-    if (
-        not isinstance(unit_cost, (int, float))
-        or isinstance(unit_cost, bool)
-        or unit_cost < 0
-    ):
-        return jsonify({"error": "Invalid unit_cost"}), 422
-
     db = SessionLocal()
 
     try:
@@ -272,7 +253,7 @@ def record_part_issue(wo_id):
             wo_id,
             data["part_no"].strip(),
             data["qty"],
-            unit_cost
+            0
         )
 
         return jsonify(result), 201

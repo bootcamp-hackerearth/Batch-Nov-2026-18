@@ -1,6 +1,5 @@
-
 from database import SessionLocal
-from models import Asset, Technician
+from models import Asset, Technician, SpareStock
 
 
 def seed_assets():
@@ -57,7 +56,26 @@ def seed_assets():
         )
     ]
 
+    spare_parts = [
+        SpareStock(
+            part_no="PART001",
+            stock_qty=100,
+            unit_cost=250.00
+        ),
+        SpareStock(
+            part_no="PART002",
+            stock_qty=50,
+            unit_cost=500.00
+        ),
+        SpareStock(
+            part_no="PART003",
+            stock_qty=75,
+            unit_cost=150.00
+        )
+    ]
+
     try:
+        # Insert or update assets
         for asset in assets:
             existing = db.get(Asset, asset.asset_id)
 
@@ -65,7 +83,9 @@ def seed_assets():
                 db.add(asset)
             else:
                 existing.zone = asset.zone
+                existing.asset_class = asset.asset_class
 
+        # Insert or update technicians
         for technician in technicians:
             existing = db.get(Technician, technician.tech_id)
 
@@ -74,8 +94,16 @@ def seed_assets():
             else:
                 existing.zone = technician.zone
 
+        # Insert spare parts
+        for spare in spare_parts:
+            existing = db.get(SpareStock, spare.part_no)
+
+            if existing is None:
+                db.add(spare)
+
         db.commit()
-        print("Asset and technician seed data inserted/updated successfully!")
+
+        print("Asset, technician and spare stock seed data saved successfully!")
 
     except Exception:
         db.rollback()

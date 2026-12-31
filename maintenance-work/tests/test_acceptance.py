@@ -2,6 +2,7 @@
 import api.routes as routes
 from api import create_app
 from datetime import datetime, timezone, timedelta
+import pytest
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -12,6 +13,7 @@ from reports.repeats import get_repeat_failures
 from sla.monitor import check_sla
 
 from models import PartIssue
+from models import SpareStock
 from workorders.parts import issue_part
 
 class FakeAsset:
@@ -301,6 +303,14 @@ def test_T08_parts_issue():
         due_by=now
     )
     db.add(work_order)
+
+    spare = SpareStock(
+        part_no="BEARING-001",
+        stock_qty=10,
+        unit_cost=500
+    )
+    db.add(spare)
+
     db.commit()
 
     result = issue_part(
@@ -311,15 +321,34 @@ def test_T08_parts_issue():
         unit_cost=500
     )
 
-    part_issue = db.query(PartIssue).filter_by(
-        wo_id="PART-WO-001"
-    ).first()
+    # Verify part issue
+    assert "part_issue_id" in result
+
+    part_issue = db.get(PartIssue, result["part_issue_id"])
 
     assert part_issue is not None
+    assert part_issue.wo_id == "PART-WO-001"
     assert part_issue.part_no == "BEARING-001"
     assert part_issue.qty == 2
     assert part_issue.unit_cost == 500
-    assert result["part_issue_id"] == part_issue.id
+
+    # Verify stock reduction
+    db.refresh(spare)
+
+    assert spare.stock_qty == 8
+        # Verify insufficient stock validation
+    with pytest.raises(ValueError, match="Insufficient spare stock"):
+        issue_part(
+            db,
+            wo_id="PART-WO-001",
+            part_no="BEARING-001",
+            qty=20,
+            unit_cost=500
+        )
+
+    # Verify stock remains unchanged
+    db.refresh(spare)
+    assert spare.stock_qty == 8
 
     db.close()
     engine.dispose()

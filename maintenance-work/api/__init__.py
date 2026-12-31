@@ -6,6 +6,7 @@ from flask_sqlalchemy import SQLAlchemy
 from database import database_url
 from models import Base
 from flask_cors import CORS
+import os
 
 db = SQLAlchemy(metadata=Base.metadata)
 migrate = Migrate()
@@ -13,6 +14,7 @@ migrate = Migrate()
 
 def create_app():
     app = Flask(__name__)
+    app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 
     CORS(app)
     app.config["SQLALCHEMY_DATABASE_URI"] = (

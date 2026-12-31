@@ -1,0 +1,9 @@
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-Cors
+SQLAlchemy
+PyMySQL
+python-dotenv
+alembic
+pytest

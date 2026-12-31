@@ -3,7 +3,6 @@ from sqlalchemy import (
     BigInteger,
     Integer,
     String,
-    Text,
     Numeric,
     CheckConstraint,
     ForeignKey
@@ -21,11 +20,17 @@ class PartIssue(Base):
     )
 
     wo_id = Column(
-    String(36),
-    ForeignKey("work_order.wo_id"),
-    nullable=False
+        String(36),
+        ForeignKey("work_order.wo_id"),
+        nullable=False
     )
-    part_no = Column(Text, nullable=False)
+
+    part_no = Column(
+        String(50),
+        ForeignKey("spare_stock.part_no"),
+        nullable=False
+    )
+
     qty = Column(Integer, nullable=False)
     unit_cost = Column(Numeric(12, 2), nullable=False)
 
