@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S3-T20 — CSS Grid Dashboard &amp; Gallery</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="dashboard-shell">
+    <header class="grid-header">
+      <h1>Pod 18 Operations Board — CSS Grid</h1>
+      <nav aria-label="Grid lab sections">
+        <ul class="nav-inline">
+          <li><a href="#three-col-section">1fr 2fr 1fr Grid</a></li>
+          <li><a href="#gallery-section">Auto-Fit Gallery</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="grid-sidebar" aria-label="Sidebar summary">
+      <h2>Sidebar Navigation</h2>
+      <ul>
+        <li>Active Line: Zone-A</li>
+        <li>Open Orders: 4</li>
+        <li>Shift: Morning (A)</li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="grid-main">
+      <section id="three-col-section" aria-labelledby="three-col-heading" class="panel">
+        <h2 id="three-col-heading">1. Three-Column Proportional Grid (1fr 2fr 1fr)</h2>
+        <div class="three-col-grid">
+          <article class="grid-box">
+            <h3>Left Rail (1fr)</h3>
+            <p>Quick asset filters and shift summary.</p>
+          </article>
+          <article class="grid-box highlight-box">
+            <h3>Primary Focus (2fr)</h3>
+            <p>Double-width center track dedicated to live maintenance tasks and status notes.</p>
+          </article>
+          <article class="grid-box">
+            <h3>Right Rail (1fr)</h3>
+            <p>Recent alerts and SLA timer reminders.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="gallery-section" aria-labelledby="gallery-heading" class="panel">
+        <h2 id="gallery-heading">2. Auto-Fit Image Gallery (auto-fit + minmax)</h2>
+        <div class="auto-gallery">
+          <figure class="gallery-card">
+            <img src="assets/asset-press.svg" alt="Hydraulic press unit schematic">
+            <figcaption>Hydraulic Press Line</figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img src="assets/asset-conveyor.svg" alt="Motorized conveyor belt unit schematic">
+            <figcaption>Conveyor Belt Drive</figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img src="assets/asset-pump.svg" alt="Coolant circulation pump schematic">
+            <figcaption>Coolant Pump Station</figcaption>
+          </figure>
+          <figure class="gallery-card">
+            <img src="assets/asset-panel.svg" alt="Electrical control cabinet schematic">
+            <figcaption>Control Panel Switchgear</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+
+    <footer class="grid-footer">
+      <p>S3-T20 Guided Hands-on &bull; CSS Grid Layouts (grid-template-areas, 1fr 2fr 1fr, auto-fit)</p>
+    </footer>
+  </div>
+</body>
+</html>

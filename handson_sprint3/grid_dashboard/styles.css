@@ -1,0 +1,204 @@
+/* S3-T20: CSS Grid Layouts (1fr 2fr 1fr, grid-template-areas, and auto-fit/minmax) */
+
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --primary: #1b3a6b;
+  --accent: #0f6e56;
+  --border: #cbd5e1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  background: var(--primary);
+  color: #ffffff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 4px;
+}
+
+:where(a, button, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Dashboard outer shell using named grid areas */
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas:
+    "header  header"
+    "sidebar main"
+    "footer  footer";
+  gap: 1rem;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+.grid-header {
+  grid-area: header;
+  background-color: var(--primary);
+  color: #ffffff;
+  padding: 1rem 1.25rem;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.nav-inline {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+}
+
+.nav-inline a {
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-inline a:hover {
+  text-decoration: underline;
+}
+
+.grid-sidebar {
+  grid-area: sidebar;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+}
+
+.grid-sidebar h2 {
+  font-size: 1.05rem;
+  color: var(--primary);
+  margin-bottom: 0.75rem;
+}
+
+.grid-sidebar ul {
+  padding-left: 1.15rem;
+  color: var(--muted);
+}
+
+.grid-main {
+  grid-area: main;
+  display: grid;
+  gap: 1rem;
+}
+
+.panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.panel h2 {
+  font-size: 1.15rem;
+  color: var(--primary);
+  margin-bottom: 0.9rem;
+}
+
+/* Task 1: 3-column grid with 1fr 2fr 1fr */
+.three-col-grid {
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+  gap: 1rem;
+}
+
+.grid-box {
+  background-color: #f1f5f9;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+}
+
+.highlight-box {
+  border-left: 4px solid var(--accent);
+  background-color: #ecfdf5;
+}
+
+.grid-box h3 {
+  font-size: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+/* Task 3: Responsive image gallery with auto-fit + minmax */
+.auto-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+}
+
+.gallery-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--surface);
+}
+
+.gallery-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gallery-card figcaption {
+  padding: 0.65rem 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  border-top: 1px solid var(--border);
+}
+
+.grid-footer {
+  grid-area: footer;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+  .dashboard-shell {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "header"
+      "main"
+      "sidebar"
+      "footer";
+  }
+
+  .three-col-grid {
+    grid-template-columns: 1fr;
+  }
+}
