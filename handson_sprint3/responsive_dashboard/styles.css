@@ -24,7 +24,6 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   line-height: 1.5;
-  overflow-x: hidden;
 }
 
 .skip-link {
@@ -121,6 +120,7 @@ body {
 .content-area {
   grid-area: content;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   min-width: 0;
 }
