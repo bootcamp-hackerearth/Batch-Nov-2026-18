@@ -483,6 +483,69 @@ function openCompletePanel(wo) {
   });
 }
 
+function openClosePanel(wo) {
+  const needsRootCause = wo.priority === "P1" || wo.priority === "P2";
+  openSideAction(wo, {
+    title: "Close Work Order",
+    subtitle: `${shortUuid(wo.wo_id)} | ${wo.asset_id} | Priority ${wo.priority}`,
+    confirmLabel: "Confirm Close",
+    renderFields: (container) => {
+      addTextField(container, {
+        id: "close-cause-code",
+        name: "cause_code",
+        label: "Cause code *",
+        placeholder: "e.g. BEARING_WEAR, OVERHEAT, SHORT",
+        required: true,
+        listId: "cause-code-suggestions",
+      });
+      addNumberField(container, {
+        id: "close-downtime",
+        name: "downtime_min",
+        label: "Downtime (minutes) *",
+        min: "0",
+        step: "1",
+        value: "30",
+        required: true,
+      });
+      addTextareaField(container, {
+        id: "close-root-cause",
+        name: "root_cause_text",
+        label: needsRootCause ? "Root cause * (required for P1/P2)" : "Root cause (optional for P3/P4)",
+        placeholder: "Describe root cause of the breakdown...",
+        required: needsRootCause,
+        rows: 3,
+      });
+      addRuleNote(
+        container,
+        needsRootCause
+          ? "R-05 / R-06: Cause code must belong to the asset's valid cause list; root cause is required for P1 and P2."
+          : "R-05 / R-06: Cause code must belong to the asset's valid cause list; downtime must be whole minutes >= 0."
+      );
+    },
+    onSubmit: async (formData) => {
+      const causeCode = String(formData.get("cause_code") || "").trim();
+      const downtimeMin = Number.parseInt(String(formData.get("downtime_min") || ""), 10);
+      const rootCauseText = String(formData.get("root_cause_text") || "").trim();
+
+      const payload = {
+        cause_code: causeCode,
+        downtime_min: downtimeMin,
+      };
+      if (rootCauseText) {
+        payload.root_cause_text = rootCauseText;
+      }
+
+      const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/close`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      showBanner("success", `Work order ${shortUuid(wo.wo_id)} ${statusLabel(result.status)}.`);
+      closeActionPanel();
+      await loadWorkOrders();
+    },
+  });
+}
+
 function buildActionButtons(wo) {
   const wrapper = document.createElement("div");
   wrapper.className = "wo-action-group";
@@ -503,6 +566,11 @@ function buildActionButtons(wo) {
     );
     wrapper.appendChild(
       createActionButton("Complete", "btn-outline-primary", `Complete work order ${wo.wo_id}`, () => openCompletePanel(wo))
+    );
+  }
+  if (wo.status === "completed") {
+    wrapper.appendChild(
+      createActionButton("Close", "btn-outline-danger", `Close work order ${wo.wo_id}`, () => openClosePanel(wo))
     );
   }
 

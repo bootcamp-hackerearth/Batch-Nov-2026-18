@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard | MFG-CP-06 Maintenance Portal</title>
+  <title>Home | Breakdown &amp; Corrective Work Order Management</title>
   <link
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
     rel="stylesheet"
@@ -15,83 +15,111 @@
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <header class="site-header">
-    <nav class="navbar navbar-expand-lg container py-2" aria-label="Primary">
-      <a class="navbar-brand" href="index.html">MFG-CP-06 Maintenance</a>
-      <button
-        class="navbar-toggler border-light text-white"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#primaryNav"
-        aria-controls="primaryNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        Menu
-      </button>
-      <div class="collapse navbar-collapse" id="primaryNav">
-        <ul class="navbar-nav ms-auto gap-1">
-          <li class="nav-item">
-            <a class="nav-link" href="index.html" aria-current="page">Dashboard</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="breakdowns.html">Report Breakdown</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="work-orders.html">Work Orders</a>
-          </li>
+    <div class="container py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <div class="header-title">Breakdown &amp; Corrective Work Order Management</div>
+        <p class="header-sub">MFG-CP-06 &bull; Maintenance &amp; Asset Management</p>
+      </div>
+      <a href="breakdowns.html" class="btn btn-action btn-sm px-3">+ Report Breakdown</a>
+    </div>
+    <nav class="site-nav-strip" aria-label="Primary">
+      <div class="container">
+        <ul class="nav-pill-list">
+          <li><a class="site-nav-link" href="index.html" aria-current="page">Home</a></li>
+          <li><a class="site-nav-link" href="breakdowns.html">Breakdowns</a></li>
+          <li><a class="site-nav-link" href="work-orders.html">Work Orders</a></li>
+          <li><a class="site-nav-link" href="reports.html">Reports</a></li>
         </ul>
       </div>
     </nav>
   </header>
 
-  <main id="main-content" tabindex="-1" class="site-main container py-4">
-    <section class="surface-card p-4 mb-4">
-      <h1 class="h2 mb-2">Breakdown &amp; Corrective Work Order Management</h1>
-      <p class="text-secondary mb-3">
-        Log machine breakdowns, auto-assign qualified technicians, and verify LOTO safety
-        before starting corrective maintenance repairs.
+  <main id="main-content" tabindex="-1" class="site-main container">
+    <div class="mb-3">
+      <h1 class="h2 mb-1">Maintenance Dashboard</h1>
+      <p class="text-secondary mb-0">
+        Real-time visibility for operators, maintenance technicians, and plant managers.
       </p>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="breakdowns.html" class="btn btn-brand">Log New Breakdown</a>
-        <a href="work-orders.html" class="btn btn-outline-dark">View Work Orders</a>
+    </div>
+
+    <div id="p1-alert-strip" class="p1-alert-strip mb-4" role="alert" aria-live="polite" hidden>
+      <span id="p1-alert-text" class="fw-semibold"></span>
+      <a href="work-orders.html" class="btn btn-danger btn-sm fw-semibold">View Work Orders</a>
+    </div>
+
+    <section aria-label="Key metrics" class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-dark">
+          <div class="stat-label">Registered Assets</div>
+          <div class="stat-value" id="kpi-assets">40</div>
+          <small class="text-secondary">Zones A, B &amp; C</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Open Work Orders</div>
+          <div class="stat-value" id="kpi-open-wos">0</div>
+          <small class="text-secondary">Active repair queue</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-danger">
+          <div class="stat-label">Open P1 Critical</div>
+          <div class="stat-value text-danger" id="kpi-open-p1">0</div>
+          <small class="text-secondary">30-min SLA target</small>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-success">
+          <div class="stat-label">Total Work Orders</div>
+          <div class="stat-value" id="kpi-total-wos">0</div>
+          <small class="text-secondary">12 Technicians (A/B/C)</small>
+        </div>
       </div>
     </section>
 
-    <section aria-labelledby="overview-heading" class="surface-card p-4">
-      <h2 id="overview-heading" class="h4 mb-3">Maintenance Portal Workflow</h2>
-      <div class="row g-3">
-        <div class="col-12 col-md-4">
-          <div class="p-3 border rounded h-100">
-            <h3 class="h6 fw-bold">1. Breakdown Intake</h3>
-            <p class="mb-0 small text-secondary">
-              Submit asset symptoms with safety and production impact to compute P1-P4 priority and SLA due times.
-            </p>
-          </div>
+    <div class="row g-4">
+      <section aria-labelledby="status-breakdown-heading" class="col-12 col-lg-7">
+        <div class="surface-card p-4 h-100">
+          <h2 id="status-breakdown-heading" class="h5 mb-3">Work orders by status</h2>
+          <div id="status-bars-container"></div>
+          <div id="dashboard-alert" role="status" aria-live="polite" hidden></div>
         </div>
-        <div class="col-12 col-md-4">
-          <div class="p-3 border rounded h-100">
-            <h3 class="h6 fw-bold">2. Technician Dispatch</h3>
-            <p class="mb-0 small text-secondary">
-              Review open work orders and assign available skill-matched technicians by plant shift.
-            </p>
-          </div>
+      </section>
+
+      <section aria-labelledby="quick-access-heading" class="col-12 col-lg-5">
+        <div class="surface-card p-4 h-100">
+          <h2 id="quick-access-heading" class="h5 mb-3">Stakeholder Shortcuts</h2>
+          <a href="breakdowns.html" class="quick-link-tile">
+            <div>
+              <span class="quick-link-title">Operators: Log Breakdown (FR-01)</span>
+              <span class="small text-secondary">Report machine fault &amp; compute P1-P4 priority</span>
+            </div>
+            <span aria-hidden="true" class="fw-bold">&rsaquo;</span>
+          </a>
+          <a href="work-orders.html" class="quick-link-tile">
+            <div>
+              <span class="quick-link-title">Technicians: Queue &amp; LOTO (FR-02/03)</span>
+              <span class="small text-secondary">Assign shift, verify LOTO, issue spare_stock &amp; close</span>
+            </div>
+            <span aria-hidden="true" class="fw-bold">&rsaquo;</span>
+          </a>
+          <a href="reports.html" class="quick-link-tile mb-0">
+            <div>
+              <span class="quick-link-title">Plant Manager: Reports (FR-04)</span>
+              <span class="small text-secondary">Track MTTR downtime &amp; 30-day repeat failures</span>
+            </div>
+            <span aria-hidden="true" class="fw-bold">&rsaquo;</span>
+          </a>
         </div>
-        <div class="col-12 col-md-4">
-          <div class="p-3 border rounded h-100">
-            <h3 class="h6 fw-bold">3. LOTO &amp; Start</h3>
-            <p class="mb-0 small text-secondary">
-              Enforce Lock-Out / Tag-Out isolation checks for energized assets before moving repairs to in progress.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer class="site-footer py-3 mt-auto">
+  <footer class="site-footer mt-auto">
     <div class="container d-flex flex-wrap justify-content-between gap-2">
-      <span>MFG-CP-06 Manufacturing Maintenance &amp; Asset Management</span>
-      <span>POD 18 &bull; Sprint 3 Web Portal</span>
+      <span>MFG-CP-06 &bull; Breakdown &amp; Corrective Work Order Management</span>
+      <span>POD 18 &bull; Sprint 3</span>
     </div>
   </footer>
 
@@ -99,5 +127,6 @@
     src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
     crossorigin="anonymous"
   ></script>
+  <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>
