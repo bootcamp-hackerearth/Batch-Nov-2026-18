@@ -1,4 +1,4 @@
-/* Shared REST API helper for MFG-CP-06 Sprint 3 */
+/* Shared REST API helper and UI formatting utilities for MFG-CP-06 Sprint 3 */
 
 export function getApiBase() {
   if (window.location.protocol === "file:") {
@@ -46,4 +46,35 @@ export async function apiRequest(path, options = {}) {
   }
 
   return data;
+}
+
+export function shortUuid(value) {
+  if (!value || typeof value !== "string") return "-";
+  if (value.length <= 12) return value;
+  return `${value.slice(0, 4)}...${value.slice(-4)}`;
+}
+
+export function formatUtcTimestamp(isoValue) {
+  if (!isoValue) return "-";
+  const date = new Date(isoValue);
+  if (Number.isNaN(date.getTime())) return isoValue;
+  return date.toLocaleString([], {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function statusLabel(status) {
+  const labels = {
+    new: "New",
+    assigned: "Assigned",
+    in_progress: "In progress",
+    waiting_parts: "Waiting parts",
+    completed: "Completed",
+    closed: "Closed",
+  };
+  return labels[status] || status || "-";
 }

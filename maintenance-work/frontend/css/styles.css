@@ -1,23 +1,28 @@
-/* Base theme CSS variables and layout rules for MFG-CP-06 Sprint 3 */
+/* MFG-CP-06 Industrial High-Contrast Factory-Floor Design System (Option 1 + Lifecycle Stepper) */
 
 :root {
-  --brand-primary: #0b4a6f;
-  --brand-primary-hover: #083754;
-  --brand-accent: #0f766e;
-  --brand-bg: #f4f6f9;
+  --header-bg: #1c1917;
+  --header-surface: #292524;
+  --brand-action: #c2410c;
+  --brand-action-hover: #9a3412;
+  --brand-accent: #ea580c;
+  --brand-canvas: #f5f5f4;
   --brand-surface: #ffffff;
-  --brand-text: #111827;
-  --brand-muted: #4b5563;
-  --brand-border: #d1d5db;
-  --brand-danger: #b91c1c;
+  --brand-text: #1c1917;
+  --brand-muted: #57534e;
+  --brand-border: #d6d3d1;
+  --brand-danger: #dc2626;
   --brand-danger-bg: #fef2f2;
   --brand-success: #15803d;
   --brand-success-bg: #f0fdf4;
-  --focus-ring: #0b57d0;
-  --header-bg: #0f2942;
-  --header-text: #ffffff;
-  --radius-md: 0.5rem;
+  --brand-warning-bg: #fffbeb;
+  --brand-warning-text: #92400e;
+  --brand-info-bg: #fff7ed;
+  --focus-ring: #c2410c;
+  --radius-lg: 0.625rem;
+  --radius-md: 0.45rem;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 *,
@@ -31,7 +36,7 @@ body {
   min-block-size: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: var(--brand-bg);
+  background-color: var(--brand-canvas);
   color: var(--brand-text);
   font-family: var(--font-sans);
   line-height: 1.5;
@@ -39,11 +44,18 @@ body {
 
 h1,
 h2,
-h3 {
-  letter-spacing: -0.01em;
+h3,
+h4 {
+  color: var(--brand-text);
+  letter-spacing: -0.015em;
 }
 
-/* Visually hidden utility that appears when focused (used by skip links) */
+code,
+.mono-id {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;
@@ -62,124 +74,246 @@ h3 {
   inset-inline-start: 0.75rem;
   z-index: 2000;
   padding: 0.625rem 1rem;
-  background-color: var(--brand-primary);
+  background-color: var(--brand-action);
   color: #ffffff;
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: var(--radius-md);
   outline: 3px solid #facc15;
   outline-offset: 2px;
 }
 
-/* High-contrast visible focus rings for keyboard navigation */
 :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
-/* Header and navigation landmarks */
+/* Compact Top Command Bar + Sub-Tab Navigation */
 .site-header {
   position: sticky;
   inset-block-start: 0;
   z-index: 1030;
   background-color: var(--header-bg);
-  color: var(--header-text);
+  color: #fafaf9;
   border-block-end: 3px solid var(--brand-accent);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.18);
 }
 
-.site-header .navbar-brand {
-  color: var(--header-text);
+.header-title {
+  color: #ffffff;
+  font-size: 1.1rem;
   font-weight: 700;
-  font-size: 1.15rem;
+  margin: 0;
+  line-height: 1.25;
 }
 
-.site-header .nav-link {
-  color: #e2e8f0;
-  font-weight: 500;
-  padding: 0.5rem 0.85rem;
-  border-radius: 0.375rem;
+.header-sub {
+  color: #d6d3d1;
+  font-size: 0.78rem;
+  margin: 0;
 }
 
-.site-header .nav-link:hover {
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.12);
+.site-nav-strip {
+  background-color: var(--header-surface);
+  border-block-start: 1px solid #44403c;
 }
 
-.site-header .nav-link[aria-current="page"] {
-  color: #ffffff;
-  background-color: var(--brand-accent);
+.nav-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0.55rem 0;
+  margin: 0;
+}
+
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 0.45rem 0.95rem;
+  border-radius: var(--radius-md);
+  color: #e7e5e4;
+  text-decoration: none;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  font-size: 0.92rem;
 }
 
-/* Main content landmark */
+.site-nav-link:hover {
+  background-color: #44403c;
+  color: #ffffff;
+}
+
+.site-nav-link[aria-current="page"] {
+  background-color: var(--brand-action);
+  color: #ffffff;
+}
+
 .site-main {
   flex: 1 0 auto;
+  padding-block: 1.5rem;
 }
 
+/* Urgent P1 Safety Alert Strip (BRD Section 7) */
+.p1-alert-strip {
+  background-color: var(--brand-danger-bg);
+  border: 1px solid #fca5a5;
+  border-inline-start: 5px solid var(--brand-danger);
+  color: #991b1b;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+/* Cards & Metric Tiles */
 .surface-card {
   background-color: var(--brand-surface);
   border: 1px solid var(--brand-border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.06);
 }
 
-.btn-brand {
-  background-color: var(--brand-primary);
-  border-color: var(--brand-primary);
+.stat-card {
+  background-color: var(--brand-surface);
+  border: 1px solid var(--brand-border);
+  border-block-start: 4px solid var(--brand-accent);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.25rem;
+  height: 100%;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
+}
+
+.stat-card-dark {
+  border-block-start-color: var(--header-bg);
+}
+
+.stat-card-danger {
+  border-block-start-color: var(--brand-danger);
+}
+
+.stat-card-success {
+  border-block-start-color: var(--brand-success);
+}
+
+.stat-label {
+  color: var(--brand-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-block-end: 0.3rem;
+}
+
+.stat-value {
+  color: var(--brand-text);
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safety Orange Action Buttons (WCAG AA >= 4.5:1 with white text) */
+.btn-action {
+  background-color: var(--brand-action);
+  border-color: var(--brand-action);
   color: #ffffff;
   min-block-size: 44px;
+  font-weight: 600;
 }
 
-.btn-brand:hover,
-.btn-brand:focus-visible {
-  background-color: var(--brand-primary-hover);
-  border-color: var(--brand-primary-hover);
+.btn-action:hover,
+.btn-action:focus-visible {
+  background-color: var(--brand-action-hover);
+  border-color: var(--brand-action-hover);
   color: #ffffff;
 }
 
 .btn,
-.nav-link {
+.site-nav-link,
+.status-chip {
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
-  .nav-link {
+  .site-nav-link,
+  .status-chip {
     transition: none;
   }
 }
 
-/* Footer landmark */
-.site-footer {
-  background-color: var(--brand-surface);
-  border-block-start: 1px solid var(--brand-border);
-  color: var(--brand-muted);
-  font-size: 0.875rem;
+/* Dashboard Status Progress & Quick Access */
+.status-bar-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 2.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 0.75rem;
 }
 
-/* Form hints and post-interaction validation */
+.status-bar-track {
+  height: 0.7rem;
+  background-color: #e7e5e4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.status-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--header-bg), var(--brand-accent));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.quick-link-tile {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background-color: #fafaf9;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  color: var(--brand-text);
+  margin-block-end: 0.65rem;
+}
+
+.quick-link-tile:hover {
+  background-color: #fff7ed;
+  border-color: var(--brand-accent);
+}
+
+.quick-link-title {
+  color: var(--brand-text);
+  font-weight: 700;
+  display: block;
+}
+
+/* Forms & Validation */
 .hint {
   display: block;
   color: var(--brand-muted);
-  font-size: 0.875rem;
+  font-size: 0.84rem;
   margin-block-end: 0.25rem;
 }
 
 .error-msg {
   display: none;
   color: var(--brand-danger);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   margin-block-start: 0.25rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .form-control,
 .form-select {
   font-size: max(1rem, 1em);
   min-block-size: 44px;
-  border-color: #6b7280;
+  border-color: #a8a29e;
 }
 
 :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) {
@@ -196,33 +330,157 @@ h3 {
   border-color: var(--brand-success);
 }
 
-/* Native confirmation modal dialog (Box Model & top-layer containment) */
-dialog.action-dialog {
-  border: 1px solid var(--brand-border);
+/* Rule Callout Banners (R-01..R-06) */
+.rule-box {
   border-radius: var(--radius-md);
-  padding: 1.5rem;
-  margin: auto;
-  max-inline-size: min(32rem, 92dvw);
-  inline-size: 100%;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  border: 1px solid #fed7aa;
+  background-color: var(--brand-info-bg);
+  color: #9a3412;
+}
+
+.rule-box-success {
+  border-color: #bbf7d0;
+  background-color: var(--brand-success-bg);
+  color: #166534;
+}
+
+.rule-box-warning {
+  border-color: #fde68a;
+  background-color: var(--brand-warning-bg);
+  color: var(--brand-warning-text);
+}
+
+.rule-box-danger {
+  border-color: #fca5a5;
+  background-color: var(--brand-danger-bg);
+  color: #991b1b;
+}
+
+/* Work Orders Lifecycle Stepper (New -> Assigned -> In progress -> Completed -> Closed) */
+.lifecycle-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+  margin-block-end: 1rem;
+}
+
+.step-node {
+  text-align: center;
+  padding: 0.4rem 0.25rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--brand-border);
+  background-color: #fafaf9;
+  color: var(--brand-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.step-node.done {
+  border-color: #86efac;
+  background-color: var(--brand-success-bg);
+  color: var(--brand-success);
+}
+
+.step-node.active {
+  border-color: var(--brand-action);
+  background-color: var(--brand-action);
+  color: #ffffff;
+}
+
+/* Work Orders Split Workspace + Status Chips */
+.status-chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.status-chip {
+  border: 1px solid var(--brand-border);
   background-color: var(--brand-surface);
+  color: var(--brand-muted);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-chip:hover {
+  border-color: var(--brand-action);
   color: var(--brand-text);
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
 }
 
-dialog.action-dialog:modal {
-  overscroll-behavior: contain;
+.status-chip[aria-pressed="true"] {
+  background-color: var(--header-bg);
+  border-color: var(--header-bg);
+  color: #ffffff;
 }
 
-dialog.action-dialog::backdrop {
-  background-color: rgba(15, 23, 42, 0.55);
-  overflow: hidden;
-  overscroll-behavior: contain;
+.wo-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
 }
 
-/* Flexbox action button group inside work orders table rows */
+@media (min-width: 1100px) {
+  .wo-workspace {
+    grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr);
+  }
+
+  .wo-action-panel {
+    position: sticky;
+    inset-block-start: 8rem;
+  }
+}
+
+.wo-row-selected {
+  background-color: #fff7ed !important;
+}
+
 .wo-action-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.35rem;
+}
+
+.badge-status-new {
+  background-color: #ffedd5;
+  color: #9a3412;
+}
+
+.badge-status-assigned {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge-status-in_progress {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-status-waiting_parts {
+  background-color: #fde68a;
+  color: #78350f;
+}
+
+.badge-status-completed {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge-status-closed {
+  background-color: #e7e5e4;
+  color: #44403c;
+}
+
+/* Footer */
+.site-footer {
+  background-color: var(--header-bg);
+  color: #d6d3d1;
+  font-size: 0.85rem;
+  padding-block: 0.9rem;
 }

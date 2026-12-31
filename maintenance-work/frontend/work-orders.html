@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Work Orders | MFG-CP-06 Maintenance Portal</title>
+  <title>Work Orders | Breakdown &amp; Corrective Work Order Management</title>
   <link
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
     rel="stylesheet"
@@ -15,67 +15,82 @@
   <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
 
   <header class="site-header">
-    <nav class="navbar navbar-expand-lg container py-2" aria-label="Primary">
-      <a class="navbar-brand" href="index.html">MFG-CP-06 Maintenance</a>
-      <button
-        class="navbar-toggler border-light text-white"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#primaryNav"
-        aria-controls="primaryNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        Menu
-      </button>
-      <div class="collapse navbar-collapse" id="primaryNav">
-        <ul class="navbar-nav ms-auto gap-1">
-          <li class="nav-item">
-            <a class="nav-link" href="index.html">Dashboard</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="breakdowns.html">Report Breakdown</a>
-          </li>
-          <li class="nav-item">
-            <a class="nav-link" href="work-orders.html" aria-current="page">Work Orders</a>
-          </li>
+    <div class="container py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <div class="header-title">Breakdown &amp; Corrective Work Order Management</div>
+        <p class="header-sub">MFG-CP-06 &bull; Maintenance &amp; Asset Management</p>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" id="refresh-wo-btn" class="btn btn-outline-light btn-sm">Refresh</button>
+        <a href="breakdowns.html" class="btn btn-action btn-sm px-3">+ New Request</a>
+      </div>
+    </div>
+    <nav class="site-nav-strip" aria-label="Primary">
+      <div class="container">
+        <ul class="nav-pill-list">
+          <li><a class="site-nav-link" href="index.html">Home</a></li>
+          <li><a class="site-nav-link" href="breakdowns.html">Breakdowns</a></li>
+          <li><a class="site-nav-link" href="work-orders.html" aria-current="page">Work Orders</a></li>
+          <li><a class="site-nav-link" href="reports.html">Reports</a></li>
         </ul>
       </div>
     </nav>
   </header>
 
-  <main id="main-content" tabindex="-1" class="site-main container py-4">
-    <section class="surface-card p-4">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-          <h1 class="h2 mb-1">Corrective Work Orders</h1>
-          <p class="text-secondary mb-0">
-            Live corrective maintenance queue fetched from the REST API.
-          </p>
-        </div>
-        <div class="d-flex align-items-center gap-2">
-          <span id="wo-count" class="badge text-bg-dark fs-6">0 items</span>
-          <button type="button" id="refresh-wo-btn" class="btn btn-outline-dark">
-            Refresh List
-          </button>
-        </div>
+  <main id="main-content" tabindex="-1" class="site-main container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h1 class="h2 mb-1">Work Orders</h1>
+        <p class="text-secondary mb-0">
+          Dispatch technicians, verify LOTO isolation, issue spare parts, and close repair history.
+        </p>
+      </div>
+      <span id="wo-count" class="badge text-bg-dark fs-6">0 items</span>
+    </div>
+
+    <div id="p1-alert-strip" class="p1-alert-strip mb-3" role="alert" aria-live="polite" hidden>
+      <span id="p1-alert-text" class="fw-semibold"></span>
+      <button type="button" id="p1-filter-btn" class="btn btn-danger btn-sm fw-semibold">Filter P1 Orders</button>
+    </div>
+
+    <section class="surface-card p-3 mb-4">
+      <div class="status-chip-bar mb-3" role="group" aria-label="Quick status filter">
+        <button type="button" class="status-chip" data-status-chip="" aria-pressed="true">All</button>
+        <button type="button" class="status-chip" data-status-chip="new" aria-pressed="false">New</button>
+        <button type="button" class="status-chip" data-status-chip="assigned" aria-pressed="false">Assigned</button>
+        <button type="button" class="status-chip" data-status-chip="in_progress" aria-pressed="false">In progress</button>
+        <button type="button" class="status-chip" data-status-chip="completed" aria-pressed="false">Completed</button>
+        <button type="button" class="status-chip" data-status-chip="closed" aria-pressed="false">Closed</button>
       </div>
 
-      <search class="mb-3">
+      <search>
         <form id="wo-filter-form" method="GET" class="row g-2 align-items-end">
-          <div class="col-12 col-sm-4 col-md-3">
+          <div class="col-12 col-md-4">
+            <label for="wo-search-input" class="form-label fw-semibold small mb-1">Search work orders</label>
+            <input
+              type="search"
+              id="wo-search-input"
+              name="q"
+              class="form-control"
+              placeholder="WO ID, Asset (AST-001), or Tech..."
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+            >
+          </div>
+          <div class="col-6 col-md-2">
             <label for="filter-status" class="form-label fw-semibold small mb-1">Status</label>
             <select id="filter-status" name="status" class="form-select">
               <option value="">All Statuses</option>
               <option value="new">New</option>
               <option value="assigned">Assigned</option>
-              <option value="in_progress">In Progress</option>
-              <option value="waiting_parts">Waiting Parts</option>
+              <option value="in_progress">In progress</option>
+              <option value="waiting_parts">Waiting parts</option>
               <option value="completed">Completed</option>
               <option value="closed">Closed</option>
             </select>
           </div>
-          <div class="col-12 col-sm-4 col-md-3">
+          <div class="col-6 col-md-2">
             <label for="filter-priority" class="form-label fw-semibold small mb-1">Priority</label>
             <select id="filter-priority" name="priority" class="form-select">
               <option value="">All Priorities</option>
@@ -85,69 +100,105 @@
               <option value="P4">P4 (Low)</option>
             </select>
           </div>
-          <div class="col-12 col-sm-4 col-md-6 d-flex flex-wrap gap-2">
-            <button type="submit" class="btn btn-brand">Apply Filters</button>
+          <div class="col-12 col-md-4 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-action">Apply Filters</button>
             <button type="button" id="clear-filter-btn" class="btn btn-outline-secondary">Clear</button>
           </div>
         </form>
       </search>
-
-      <div id="wo-status" role="status" aria-live="polite" hidden></div>
-
-      <div
-        tabindex="0"
-        role="region"
-        aria-labelledby="wo-table-caption"
-        class="table-wrapper table-responsive mt-3"
-      >
-        <table class="table table-hover align-middle mb-0" id="work-orders-table">
-          <caption id="wo-table-caption" class="visually-hidden">
-            Corrective maintenance work orders
-          </caption>
-          <thead class="table-light">
-            <tr>
-              <th scope="col">WO ID</th>
-              <th scope="col">Asset</th>
-              <th scope="col">Priority</th>
-              <th scope="col">Status</th>
-              <th scope="col">Skill</th>
-              <th scope="col">Technician</th>
-              <th scope="col">LOTO Lock</th>
-              <th scope="col">Due By</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody id="work-orders-body">
-            <tr>
-              <td colspan="9" class="text-center text-secondary py-4">Loading work orders...</td>
-            </tr>
-          </tbody>
-        </table>
+      <div id="search-summary" class="small text-secondary mt-2" aria-live="polite">
+        Loading work orders...
       </div>
+      <div id="wo-status" role="status" aria-live="polite" hidden></div>
     </section>
 
-    <dialog id="wo-action-dialog" class="action-dialog" aria-labelledby="dialog-title">
-      <h1 id="dialog-title" class="h4 mb-2">Work Order Action</h1>
-      <p id="dialog-confirm-text" class="text-secondary small mb-3"></p>
-      <form id="dialog-form">
-        <div id="dialog-fields" class="mb-3"></div>
-        <div id="dialog-error" class="alert alert-danger py-2 small" role="alert" hidden></div>
-        <div class="d-flex justify-content-end gap-2">
-          <button type="button" id="dialog-cancel-btn" class="btn btn-outline-secondary">
-            Cancel
-          </button>
-          <button type="submit" id="dialog-confirm-btn" class="btn btn-brand">
-            Confirm
-          </button>
+    <div class="wo-workspace">
+      <section aria-labelledby="queue-heading" class="surface-card p-3">
+        <h2 id="queue-heading" class="h5 mb-3">Work order queue</h2>
+        <div
+          tabindex="0"
+          role="region"
+          aria-labelledby="wo-table-caption"
+          class="table-responsive"
+        >
+          <table class="table table-hover align-middle mb-0" id="work-orders-table">
+            <caption id="wo-table-caption" class="visually-hidden">
+              Corrective maintenance work orders queue
+            </caption>
+            <thead class="table-light">
+              <tr>
+                <th scope="col">WO ID</th>
+                <th scope="col">Asset</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Status</th>
+                <th scope="col">Skill</th>
+                <th scope="col">Technician</th>
+                <th scope="col">LOTO</th>
+                <th scope="col">Due by (UTC)</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="work-orders-body">
+              <tr>
+                <td colspan="9" class="text-center text-secondary py-4">Loading work orders...</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-      </form>
-    </dialog>
+      </section>
+
+      <aside aria-labelledby="action-panel-title" class="surface-card p-4 wo-action-panel">
+        <div class="lifecycle-stepper" id="wo-lifecycle-stepper" aria-label="Work order lifecycle steps"></div>
+        <h2 id="action-panel-title" class="h5 mb-1">Work Order Action</h2>
+        <p id="action-panel-subtitle" class="text-secondary small mb-3">
+          Select an action button in the queue to inspect lifecycle step &amp; safety rules.
+        </p>
+
+        <div id="action-panel-empty" class="rule-box mb-0">
+          Choose <strong>Assign</strong>, <strong>Start</strong>, <strong>Parts</strong>,
+          <strong>Complete</strong>, or <strong>Close</strong> on any work order row.
+        </div>
+
+        <form id="action-panel-form" hidden>
+          <div id="action-panel-fields"></div>
+          <div id="action-panel-error" class="alert alert-danger py-2 small" role="alert" hidden></div>
+          <div class="d-flex justify-content-end gap-2 mt-2">
+            <button type="button" id="action-panel-cancel-btn" class="btn btn-outline-secondary">
+              Cancel
+            </button>
+            <button type="submit" id="action-panel-confirm-btn" class="btn btn-action">
+              Confirm
+            </button>
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <datalist id="spare-parts-suggestions">
+      <option value="BRG-204">
+      <option value="BRG-6205">
+      <option value="SEAL-01">
+      <option value="BLT-1">
+      <option value="FUSE-10A">
+      <option value="PART-001">
+      <option value="PART-002">
+      <option value="PART-003">
+    </datalist>
+
+    <datalist id="cause-code-suggestions">
+      <option value="BEARING_WEAR">
+      <option value="OVERHEAT">
+      <option value="BELT_SLIP">
+      <option value="SENSOR_FAULT">
+      <option value="LEAK">
+      <option value="SHORT">
+    </datalist>
   </main>
 
-  <footer class="site-footer py-3 mt-auto">
+  <footer class="site-footer mt-auto">
     <div class="container d-flex flex-wrap justify-content-between gap-2">
-      <span>MFG-CP-06 Manufacturing Maintenance &amp; Asset Management</span>
-      <span>POD 18 &bull; Sprint 3 Web Portal</span>
+      <span>MFG-CP-06 &bull; Breakdown &amp; Corrective Work Order Management</span>
+      <span>POD 18 &bull; Sprint 3</span>
     </div>
   </footer>
 

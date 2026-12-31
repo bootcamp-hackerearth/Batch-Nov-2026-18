@@ -1,39 +1,84 @@
-/* Work orders table rendering, lifecycle action dialogs (assign/start/parts), and API fetch logic */
+/* Work orders queue, P1 urgent strip, 300 ms search, lifecycle stepper, and Assign/Start/Parts/Complete/Close */
 
-import { apiRequest } from "./api.js";
+import { apiRequest, formatUtcTimestamp, shortUuid, statusLabel } from "./api.js";
+import { validateDispatchInput, validateLotoInput } from "./validation.js";
 
 const tbody = document.getElementById("work-orders-body");
 const countBadge = document.getElementById("wo-count");
+const searchSummary = document.getElementById("search-summary");
 const statusBanner = document.getElementById("wo-status");
-const refreshBtn = document.getElementById("refresh-wo-btn");
+const p1Strip = document.getElementById("p1-alert-strip");
+const p1StripText = document.getElementById("p1-alert-text");
+const p1FilterBtn = document.getElementById("p1-filter-btn");
+const searchInput = document.getElementById("wo-search-input");
 const filterForm = document.getElementById("wo-filter-form");
 const filterStatus = document.getElementById("filter-status");
 const filterPriority = document.getElementById("filter-priority");
 const clearFilterBtn = document.getElementById("clear-filter-btn");
+const refreshBtn = document.getElementById("refresh-wo-btn");
 
-const actionDialog = document.getElementById("wo-action-dialog");
-const dialogTitle = document.getElementById("dialog-title");
-const dialogConfirmText = document.getElementById("dialog-confirm-text");
-const dialogFields = document.getElementById("dialog-fields");
-const dialogForm = document.getElementById("dialog-form");
-const dialogError = document.getElementById("dialog-error");
-const dialogCancelBtn = document.getElementById("dialog-cancel-btn");
-const dialogConfirmBtn = document.getElementById("dialog-confirm-btn");
+const stepperEl = document.getElementById("wo-lifecycle-stepper");
+const panelEmpty = document.getElementById("action-panel-empty");
+const panelForm = document.getElementById("action-panel-form");
+const panelTitle = document.getElementById("action-panel-title");
+const panelSubtitle = document.getElementById("action-panel-subtitle");
+const panelFields = document.getElementById("action-panel-fields");
+const panelError = document.getElementById("action-panel-error");
+const panelCancelBtn = document.getElementById("action-panel-cancel-btn");
+const panelConfirmBtn = document.getElementById("action-panel-confirm-btn");
 
-let currentOrders = [];
-let activeActionHandler = null;
+const STEP_ORDER = [
+  { key: "new", label: "New" },
+  { key: "assigned", label: "Assigned" },
+  { key: "in_progress", label: "In Progress" },
+  { key: "completed", label: "Completed" },
+  { key: "closed", label: "Closed" },
+];
 
-export function showWoStatus(type, message) {
+let allOrders = [];
+let selectedWoId = null;
+let activeHandler = null;
+let debounceTimer = null;
+
+function renderStepper(currentStatus) {
+  if (!stepperEl) return;
+  stepperEl.textContent = "";
+
+  const normalized = currentStatus === "waiting_parts" ? "in_progress" : currentStatus;
+  let activeIndex = -1;
+  for (let i = 0; i < STEP_ORDER.length; i += 1) {
+    if (STEP_ORDER[i].key === normalized) {
+      activeIndex = i;
+      break;
+    }
+  }
+
+  for (let i = 0; i < STEP_ORDER.length; i += 1) {
+    const step = STEP_ORDER[i];
+    const node = document.createElement("div");
+    let cls = "step-node";
+    if (activeIndex >= 0 && i < activeIndex) {
+      cls += " done";
+    } else if (i === activeIndex) {
+      cls += " active";
+    }
+    node.className = cls;
+    node.textContent = step.label;
+    stepperEl.appendChild(node);
+  }
+}
+
+function showBanner(type, message) {
   if (!statusBanner) return;
-  statusBanner.className = `alert alert-${type} mt-2 mb-0`;
+  statusBanner.className = `alert alert-${type} mt-3 mb-0`;
   statusBanner.setAttribute("role", type === "danger" ? "alert" : "status");
   statusBanner.textContent = message;
   statusBanner.hidden = false;
 }
 
-function makeBadge(text, colorClass) {
+function makeBadge(text, className) {
   const span = document.createElement("span");
-  span.className = `badge ${colorClass}`;
+  span.className = `badge rounded-pill ${className}`;
   span.textContent = text;
   return span;
 }
@@ -42,35 +87,14 @@ function priorityBadgeClass(priority) {
   const map = {
     P1: "text-bg-danger",
     P2: "text-bg-warning text-dark",
-    P3: "text-bg-primary",
+    P3: "text-bg-dark",
     P4: "text-bg-secondary",
   };
   return map[priority] || "text-bg-secondary";
 }
 
 function statusBadgeClass(status) {
-  const map = {
-    new: "text-bg-secondary",
-    assigned: "text-bg-info text-dark",
-    in_progress: "text-bg-primary",
-    waiting_parts: "text-bg-warning text-dark",
-    completed: "text-bg-success",
-    closed: "text-bg-dark",
-  };
-  return map[status] || "text-bg-secondary";
-}
-
-function formatDueDate(isoValue) {
-  if (!isoValue) return "-";
-  const date = new Date(isoValue);
-  if (Number.isNaN(date.getTime())) return isoValue;
-  return date.toLocaleString([], {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return `badge-status-${status || "new"}`;
 }
 
 function createActionButton(label, variantClass, ariaLabel, onClick) {
@@ -83,31 +107,11 @@ function createActionButton(label, variantClass, ariaLabel, onClick) {
   return btn;
 }
 
-export function openActionModal({ title, confirmText, confirmLabel, renderFields, onSubmit }) {
-  if (!actionDialog) return;
-  dialogTitle.textContent = title;
-  dialogConfirmText.textContent = confirmText;
-  dialogConfirmBtn.textContent = confirmLabel || "Confirm";
-  dialogFields.textContent = "";
-  dialogError.hidden = true;
-  dialogError.textContent = "";
-  renderFields(dialogFields);
-  activeActionHandler = onSubmit;
-  actionDialog.showModal();
-
-  const firstInput = dialogFields.querySelector("input, select, textarea");
-  if (firstInput) {
-    firstInput.focus();
-  } else {
-    dialogCancelBtn.focus();
-  }
-}
-
-function addTextField(container, { id, name, label, placeholder = "", required = false, value = "" }) {
+function addTextField(container, { id, name, label, placeholder = "", required = false, value = "", listId = "" }) {
   const group = document.createElement("div");
   group.className = "mb-3";
   const labelEl = document.createElement("label");
-  labelEl.className = "form-label fw-semibold";
+  labelEl.className = "form-label fw-semibold small mb-1";
   labelEl.setAttribute("for", id);
   labelEl.textContent = label;
 
@@ -119,17 +123,39 @@ function addTextField(container, { id, name, label, placeholder = "", required =
   input.value = value;
   if (placeholder) input.placeholder = placeholder;
   if (required) input.required = true;
+  if (listId) input.setAttribute("list", listId);
 
   group.append(labelEl, input);
   container.appendChild(group);
   return input;
 }
 
+function addTextareaField(container, { id, name, label, placeholder = "", required = false, rows = 3 }) {
+  const group = document.createElement("div");
+  group.className = "mb-3";
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-label fw-semibold small mb-1";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  const area = document.createElement("textarea");
+  area.className = "form-control";
+  area.id = id;
+  area.name = name;
+  area.rows = rows;
+  if (placeholder) area.placeholder = placeholder;
+  if (required) area.required = true;
+
+  group.append(labelEl, area);
+  container.appendChild(group);
+  return area;
+}
+
 function addSelectField(container, { id, name, label, options, value = "" }) {
   const group = document.createElement("div");
   group.className = "mb-3";
   const labelEl = document.createElement("label");
-  labelEl.className = "form-label fw-semibold";
+  labelEl.className = "form-label fw-semibold small mb-1";
   labelEl.setAttribute("for", id);
   labelEl.textContent = label;
 
@@ -150,31 +176,11 @@ function addSelectField(container, { id, name, label, options, value = "" }) {
   return select;
 }
 
-function addCheckboxField(container, { id, name, label, checked = false }) {
-  const group = document.createElement("div");
-  group.className = "form-check mb-3";
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.className = "form-check-input";
-  input.id = id;
-  input.name = name;
-  input.checked = checked;
-
-  const labelEl = document.createElement("label");
-  labelEl.className = "form-check-label fw-semibold";
-  labelEl.setAttribute("for", id);
-  labelEl.textContent = label;
-
-  group.append(input, labelEl);
-  container.appendChild(group);
-  return input;
-}
-
 function addNumberField(container, { id, name, label, min = "0", step = "1", placeholder = "", required = false, value = "" }) {
   const group = document.createElement("div");
   group.className = "mb-3";
   const labelEl = document.createElement("label");
-  labelEl.className = "form-label fw-semibold";
+  labelEl.className = "form-label fw-semibold small mb-1";
   labelEl.setAttribute("for", id);
   labelEl.textContent = label;
 
@@ -194,22 +200,81 @@ function addNumberField(container, { id, name, label, min = "0", step = "1", pla
   return input;
 }
 
-function openAssignModal(wo) {
-  openActionModal({
-    title: `Assign Technician — ${wo.wo_id}`,
-    confirmText: `Confirm assigning a technician to ${wo.wo_id} (${wo.asset_id}, skill: ${wo.skill_required}).`,
+function addCheckboxField(container, { id, name, label, checked = false }) {
+  const group = document.createElement("div");
+  group.className = "form-check mb-3";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.className = "form-check-input";
+  input.id = id;
+  input.name = name;
+  input.checked = checked;
+
+  const labelEl = document.createElement("label");
+  labelEl.className = "form-check-label fw-semibold small";
+  labelEl.setAttribute("for", id);
+  labelEl.textContent = label;
+
+  group.append(input, labelEl);
+  container.appendChild(group);
+  return input;
+}
+
+function addRuleNote(container, text, boxClass = "rule-box") {
+  const div = document.createElement("div");
+  div.className = `${boxClass} mb-3`;
+  div.textContent = text;
+  container.appendChild(div);
+  return div;
+}
+
+function closeActionPanel() {
+  selectedWoId = null;
+  activeHandler = null;
+  renderStepper("");
+  if (panelForm) panelForm.hidden = true;
+  if (panelEmpty) panelEmpty.hidden = false;
+  if (panelError) {
+    panelError.hidden = true;
+    panelError.textContent = "";
+  }
+  applySearchAndRender();
+}
+
+function openSideAction(wo, { title, subtitle, confirmLabel, renderFields, onSubmit }) {
+  selectedWoId = wo.wo_id;
+  activeHandler = onSubmit;
+  renderStepper(wo.status);
+  panelTitle.textContent = title;
+  panelSubtitle.textContent = subtitle;
+  panelConfirmBtn.textContent = confirmLabel || "Confirm";
+  panelFields.textContent = "";
+  panelError.hidden = true;
+  panelError.textContent = "";
+  renderFields(panelFields);
+
+  panelEmpty.hidden = true;
+  panelForm.hidden = false;
+  applySearchAndRender();
+
+  const firstInput = panelFields.querySelector("input, select, textarea");
+  if (firstInput) {
+    firstInput.focus();
+  } else {
+    panelConfirmBtn.focus();
+  }
+}
+
+function openAssignPanel(wo) {
+  openSideAction(wo, {
+    title: "Assign Technician",
+    subtitle: `${shortUuid(wo.wo_id)} | ${wo.asset_id} | Skill: ${wo.skill_required}`,
     confirmLabel: "Confirm Assign",
     renderFields: (container) => {
-      addTextField(container, {
-        id: "assign-tech-id",
-        name: "tech_id",
-        label: "Technician ID (leave blank for auto-dispatch)",
-        placeholder: "e.g. TECH-001",
-      });
-      addSelectField(container, {
+      const shiftSelect = addSelectField(container, {
         id: "assign-shift",
         name: "current_shift",
-        label: "Shift",
+        label: "Current shift *",
         value: "A",
         options: [
           { value: "A", label: "Shift A (Morning)" },
@@ -217,44 +282,89 @@ function openAssignModal(wo) {
           { value: "C", label: "Shift C (Night)" },
         ],
       });
+      const techInput = addTextField(container, {
+        id: "assign-tech-id",
+        name: "tech_id",
+        label: "Technician ID (leave blank for auto-dispatch)",
+        placeholder: "e.g. TECH-01",
+      });
+      const ruleNote = addRuleNote(
+        container,
+        "R-03: Dispatch selects qualified skill and on-shift technician, same zone first, then fewest open work orders."
+      );
+
+      const syncDispatchHint = () => {
+        const msg = validateDispatchInput(shiftSelect.value, techInput.value.trim());
+        if (msg) {
+          ruleNote.className = "rule-box rule-box-danger mb-3";
+          ruleNote.textContent = msg;
+        } else {
+          ruleNote.className = "rule-box mb-3";
+          ruleNote.textContent =
+            "R-03: Dispatch selects qualified skill and on-shift technician, same zone first, then fewest open work orders.";
+        }
+      };
+      shiftSelect.addEventListener("change", syncDispatchHint);
+      techInput.addEventListener("input", syncDispatchHint);
     },
     onSubmit: async (formData) => {
-      const payload = {
-        current_shift: String(formData.get("current_shift") || "A"),
-      };
+      const shift = String(formData.get("current_shift") || "A");
       const techId = String(formData.get("tech_id") || "").trim();
-      if (techId) {
-        payload.tech_id = techId;
+      const validationMsg = validateDispatchInput(shift, techId);
+      if (validationMsg) {
+        throw new Error(validationMsg);
       }
+
+      const payload = { current_shift: shift };
+      if (techId) payload.tech_id = techId;
 
       const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/assign`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      showWoStatus("success", `Work order ${wo.wo_id} assigned to technician ${result.technician_id}.`);
+      showBanner("success", `Work order ${shortUuid(wo.wo_id)} assigned to ${result.technician_id}.`);
+      closeActionPanel();
       await loadWorkOrders();
     },
   });
 }
 
-function openStartModal(wo) {
-  openActionModal({
-    title: `Start Repair (LOTO) — ${wo.wo_id}`,
-    confirmText: `Confirm Lock-Out / Tag-Out (LOTO) isolation before starting work on ${wo.asset_id}.`,
+function openStartPanel(wo) {
+  openSideAction(wo, {
+    title: "Start Work (LOTO)",
+    subtitle: `${shortUuid(wo.wo_id)} | ${wo.asset_id} | Assigned: ${wo.technician_id || "-"}`,
     confirmLabel: "Confirm Start",
     renderFields: (container) => {
-      addCheckboxField(container, {
+      const lotoCheck = addCheckboxField(container, {
         id: "start-loto-confirmed",
         name: "lock_out_confirmed",
-        label: "Lock-Out / Tag-Out (LOTO) physically applied and verified",
+        label: "Lock-Out / Tag-Out (LOTO) physically confirmed *",
         checked: false,
       });
-      addTextField(container, {
+      const lockInput = addTextField(container, {
         id: "start-lock-number",
         name: "lock_number",
-        label: "LOTO Lock Number (required for energized assets)",
-        placeholder: "e.g. LOTO-104",
+        label: "Lock number (required for energized assets)",
+        placeholder: "e.g. LOTO-101",
       });
+      const ruleNote = addRuleNote(
+        container,
+        "R-04 / TDD §8: Electrical, mechanical, and hydraulic assets require LOTO confirmation + lock number before start.",
+        "rule-box rule-box-warning"
+      );
+
+      const syncLotoHint = () => {
+        const msg = validateLotoInput(lotoCheck.checked, lockInput.value);
+        if (msg) {
+          ruleNote.className = "rule-box rule-box-warning mb-3";
+          ruleNote.textContent = msg;
+        } else {
+          ruleNote.className = "rule-box rule-box-success mb-3";
+          ruleNote.textContent = `R-04 ready: LOTO verified with lock ${lockInput.value.trim()}.`;
+        }
+      };
+      lotoCheck.addEventListener("change", syncLotoHint);
+      lockInput.addEventListener("input", syncLotoHint);
     },
     onSubmit: async (formData) => {
       const payload = {
@@ -265,26 +375,28 @@ function openStartModal(wo) {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      showWoStatus("success", `Work order ${wo.wo_id} started (status: ${result.status}).`);
+      showBanner("success", `Work order ${shortUuid(wo.wo_id)} started (status: ${statusLabel(result.status)}).`);
+      closeActionPanel();
       await loadWorkOrders();
     },
   });
 }
 
-function openPartsModal(wo) {
-  openActionModal({
-    title: `Issue Spare Part — ${wo.wo_id}`,
-    confirmText: `Confirm issuing spare parts to active work order ${wo.wo_id} (${wo.asset_id}).`,
-    confirmLabel: "Confirm Issue Part",
+function openPartsPanel(wo) {
+  openSideAction(wo, {
+    title: "Record Parts",
+    subtitle: `${shortUuid(wo.wo_id)} | ${wo.asset_id} | Deducts from spare_stock`,
+    confirmLabel: "Confirm Parts",
     renderFields: (container) => {
       addTextField(container, {
         id: "parts-part-no",
         name: "part_no",
-        label: "Part Number *",
-        placeholder: "e.g. BRG-204",
+        label: "Part number *",
+        placeholder: "e.g. BRG-204 or FUSE-10A",
         required: true,
+        listId: "spare-parts-suggestions",
       });
-      addNumberField(container, {
+      const qtyInput = addNumberField(container, {
         id: "parts-qty",
         name: "qty",
         label: "Quantity *",
@@ -293,94 +405,142 @@ function openPartsModal(wo) {
         value: "1",
         required: true,
       });
-      addNumberField(container, {
+      const costInput = addNumberField(container, {
         id: "parts-unit-cost",
         name: "unit_cost",
-        label: "Unit Cost (optional - defaults to spare stock price)",
+        label: "Unit cost (optional - defaults to spare_stock price)",
         min: "0",
         step: "0.01",
-        placeholder: "Leave blank to use stock unit cost",
+        placeholder: "Leave blank to auto-fill from spare_stock",
         required: false,
       });
+      const preview = addRuleNote(container, "Confirm spare_stock availability before issuing.");
+
+      const syncCostPreview = () => {
+        const qty = Number.parseInt(qtyInput.value || "0", 10);
+        const rawCost = costInput.value.trim();
+        if (rawCost && qty >= 1) {
+          const total = (qty * Number.parseFloat(rawCost)).toFixed(2);
+          preview.textContent = `Entered total cost preview: ${total} (verified against spare_stock).`;
+        } else {
+          preview.textContent = "Stock count & default unit cost are verified automatically by Flask.";
+        }
+      };
+      qtyInput.addEventListener("input", syncCostPreview);
+      costInput.addEventListener("input", syncCostPreview);
     },
     onSubmit: async (formData) => {
       const partNo = String(formData.get("part_no") || "").trim();
       const qty = Number.parseInt(String(formData.get("qty") || ""), 10);
-      const rawUnitCost = String(formData.get("unit_cost") || "").trim();
+      const rawCost = String(formData.get("unit_cost") || "").trim();
 
-      const payload = {
-        part_no: partNo,
-        qty: qty,
-      };
-      if (rawUnitCost !== "") {
-        payload.unit_cost = Number.parseFloat(rawUnitCost);
+      const payload = { part_no: partNo, qty: qty };
+      if (rawCost !== "") {
+        payload.unit_cost = Number.parseFloat(rawCost);
       }
+
       const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/parts`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      showWoStatus(
-        "success",
-        `Issued ${qty} x ${partNo} for ${wo.wo_id} (part issue ID: ${result.part_issue_id}).`
-      );
+      showBanner("success", `Issued ${qty} x ${partNo} on ${shortUuid(wo.wo_id)} (issue ID: ${result.part_issue_id}).`);
+      closeActionPanel();
       await loadWorkOrders();
     },
   });
 }
 
-export function buildActionButtons(wo) {
+function openCompletePanel(wo) {
+  openSideAction(wo, {
+    title: "Complete Work",
+    subtitle: `${shortUuid(wo.wo_id)} | ${wo.asset_id} | Record repair action taken`,
+    confirmLabel: "Confirm Complete",
+    renderFields: (container) => {
+      addTextareaField(container, {
+        id: "complete-action-taken",
+        name: "action_taken",
+        label: "Action taken *",
+        placeholder: "e.g. Replaced damaged motor bearing and tested equipment under load.",
+        required: true,
+        rows: 3,
+      });
+      addRuleNote(container, "Completion records repair work done; closing the order happens next with downtime & cause code.");
+    },
+    onSubmit: async (formData) => {
+      const actionTaken = String(formData.get("action_taken") || "").trim();
+      if (!actionTaken) {
+        throw new Error("Action taken cannot be empty.");
+      }
+
+      const result = await apiRequest(`/api/v1/work-orders/${encodeURIComponent(wo.wo_id)}/complete`, {
+        method: "POST",
+        body: JSON.stringify({ action_taken: actionTaken }),
+      });
+      showBanner("success", `Work order ${shortUuid(wo.wo_id)} marked ${statusLabel(result.status)}.`);
+      closeActionPanel();
+      await loadWorkOrders();
+    },
+  });
+}
+
+function buildActionButtons(wo) {
   const wrapper = document.createElement("div");
   wrapper.className = "wo-action-group";
 
   if (wo.status === "new" || wo.status === "assigned") {
     wrapper.appendChild(
-      createActionButton("Assign", "btn-outline-primary", `Assign technician for ${wo.wo_id}`, () =>
-        openAssignModal(wo)
-      )
+      createActionButton("Assign", "btn-outline-dark", `Assign technician for ${wo.wo_id}`, () => openAssignPanel(wo))
     );
   }
   if (wo.status === "assigned") {
     wrapper.appendChild(
-      createActionButton("Start", "btn-outline-success", `Start repair with LOTO for ${wo.wo_id}`, () =>
-        openStartModal(wo)
-      )
+      createActionButton("Start", "btn-outline-success", `Start repair with LOTO for ${wo.wo_id}`, () => openStartPanel(wo))
     );
   }
   if (wo.status === "in_progress" || wo.status === "waiting_parts") {
     wrapper.appendChild(
-      createActionButton("Issue Part", "btn-outline-dark", `Issue spare parts for ${wo.wo_id}`, () =>
-        openPartsModal(wo)
-      )
+      createActionButton("Parts", "btn-outline-dark", `Issue spare parts for ${wo.wo_id}`, () => openPartsPanel(wo))
+    );
+    wrapper.appendChild(
+      createActionButton("Complete", "btn-outline-primary", `Complete work order ${wo.wo_id}`, () => openCompletePanel(wo))
     );
   }
 
   if (wrapper.children.length === 0) {
-    const info = document.createElement("span");
-    info.className = "text-secondary small";
-    info.textContent = wo.status === "closed" ? "Closed" : "Pending next step";
-    wrapper.appendChild(info);
+    const done = document.createElement("span");
+    done.className = "text-secondary small";
+    done.textContent = "Closed";
+    wrapper.appendChild(done);
   }
   return wrapper;
 }
 
-function currentFilters() {
-  const params = {};
-  if (filterStatus && filterStatus.value) {
-    params.status = filterStatus.value;
+function filterOrdersLocally(orders, term) {
+  const clean = term.trim().toLowerCase();
+  if (!clean) return orders;
+
+  const matched = [];
+  for (const wo of orders) {
+    const hay = `${wo.wo_id} ${wo.asset_id} ${wo.technician_id || ""}`.toLowerCase();
+    if (hay.includes(clean)) {
+      matched.push(wo);
+    }
   }
-  if (filterPriority && filterPriority.value) {
-    params.priority = filterPriority.value;
-  }
-  return params;
+  return matched;
 }
 
-export function renderWorkOrders(orders) {
+function renderTable(orders) {
   if (!tbody) return;
   tbody.textContent = "";
 
   if (countBadge) {
-    const unit = orders.length === 1 ? "item" : "items";
-    countBadge.textContent = `${orders.length} ${unit}`;
+    countBadge.textContent = `${orders.length} ${orders.length === 1 ? "item" : "items"}`;
+  }
+  if (searchSummary) {
+    const q = searchInput ? searchInput.value.trim() : "";
+    searchSummary.textContent = q
+      ? `${orders.length} matching work orders • Search settles after 300 ms`
+      : `Showing ${orders.length} work orders`;
   }
 
   if (orders.length === 0) {
@@ -388,7 +548,7 @@ export function renderWorkOrders(orders) {
     const emptyCell = document.createElement("td");
     emptyCell.colSpan = 9;
     emptyCell.className = "text-center text-secondary py-4";
-    emptyCell.textContent = "No work orders found.";
+    emptyCell.textContent = "No matching work orders.";
     emptyRow.appendChild(emptyCell);
     tbody.appendChild(emptyRow);
     return;
@@ -396,11 +556,15 @@ export function renderWorkOrders(orders) {
 
   for (const wo of orders) {
     const row = document.createElement("tr");
+    if (selectedWoId === wo.wo_id) {
+      row.className = "wo-row-selected";
+    }
 
     const idCell = document.createElement("th");
     idCell.scope = "row";
     idCell.className = "fw-semibold text-nowrap";
-    idCell.textContent = wo.wo_id;
+    idCell.title = wo.wo_id;
+    idCell.textContent = shortUuid(wo.wo_id);
 
     const assetCell = document.createElement("td");
     assetCell.textContent = wo.asset_id;
@@ -409,55 +573,68 @@ export function renderWorkOrders(orders) {
     priorityCell.appendChild(makeBadge(wo.priority, priorityBadgeClass(wo.priority)));
 
     const statusCell = document.createElement("td");
-    statusCell.appendChild(makeBadge(wo.status, statusBadgeClass(wo.status)));
+    statusCell.appendChild(makeBadge(statusLabel(wo.status), statusBadgeClass(wo.status)));
 
     const skillCell = document.createElement("td");
     skillCell.textContent = wo.skill_required || "-";
 
     const techCell = document.createElement("td");
-    techCell.textContent = wo.technician_id || "Unassigned";
+    techCell.textContent = wo.technician_id || "-";
 
     const lotoCell = document.createElement("td");
-    if (wo.lock_out_confirmed) {
-      lotoCell.textContent = `Yes (${wo.lock_number || "verified"})`;
-    } else {
-      lotoCell.textContent = "No";
-    }
+    lotoCell.textContent = wo.lock_out_confirmed ? `Yes (${wo.lock_number || "verified"})` : "No";
 
     const dueCell = document.createElement("td");
-    dueCell.className = "text-nowrap";
-    dueCell.textContent = formatDueDate(wo.due_by);
+    dueCell.className = "text-nowrap small";
+    dueCell.textContent = formatUtcTimestamp(wo.due_by);
 
     const actionsCell = document.createElement("td");
     actionsCell.appendChild(buildActionButtons(wo));
 
-    row.append(
-      idCell,
-      assetCell,
-      priorityCell,
-      statusCell,
-      skillCell,
-      techCell,
-      lotoCell,
-      dueCell,
-      actionsCell
-    );
+    row.append(idCell, assetCell, priorityCell, statusCell, skillCell, techCell, lotoCell, dueCell, actionsCell);
     tbody.appendChild(row);
   }
 }
 
-export async function loadWorkOrders(queryParams = currentFilters()) {
-  if (!tbody) return;
+function applySearchAndRender() {
+  const term = searchInput ? searchInput.value : "";
+  renderTable(filterOrdersLocally(allOrders, term));
+}
+
+function updateP1AlertStrip(orders) {
+  if (!p1Strip || !p1StripText) return;
+  let openP1 = 0;
+  for (const wo of orders) {
+    if (wo.priority === "P1" && wo.status !== "closed") {
+      openP1 += 1;
+    }
+  }
+  if (openP1 > 0) {
+    p1StripText.textContent = `Safety Alert (BRD §7): ${openP1} open P1 emergency order(s) active (30-min SLA target).`;
+    p1Strip.hidden = false;
+  } else {
+    p1Strip.hidden = true;
+  }
+}
+
+function currentQueryParams() {
   const params = new URLSearchParams();
-  if (queryParams.status) params.set("status", queryParams.status);
-  if (queryParams.priority) params.set("priority", queryParams.priority);
-  const queryString = params.toString();
-  const path = queryString ? `/api/v1/work-orders?${queryString}` : "/api/v1/work-orders";
+  if (filterStatus && filterStatus.value) params.set("status", filterStatus.value);
+  if (filterPriority && filterPriority.value) params.set("priority", filterPriority.value);
+  return params.toString();
+}
+
+export async function loadWorkOrders() {
+  if (!tbody) return;
+  const query = currentQueryParams();
+  const path = query ? `/api/v1/work-orders?${query}` : "/api/v1/work-orders";
 
   try {
-    currentOrders = await apiRequest(path);
-    renderWorkOrders(currentOrders);
+    allOrders = await apiRequest(path);
+    updateP1AlertStrip(allOrders);
+    applySearchAndRender();
   } catch (error) {
+    if (p1Strip) p1Strip.hidden = true;
     tbody.textContent = "";
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -466,56 +643,97 @@ export async function loadWorkOrders(queryParams = currentFilters()) {
     cell.textContent = `Could not load work orders: ${error.message}`;
     row.appendChild(cell);
     tbody.appendChild(row);
-    showWoStatus("danger", `Failed to fetch work orders: ${error.message}`);
+    showBanner("danger", `Failed to load work orders: ${error.message}`);
   }
 }
 
-if (dialogCancelBtn && actionDialog) {
-  dialogCancelBtn.addEventListener("click", () => {
-    actionDialog.close("cancel");
-  });
-  actionDialog.addEventListener("close", () => {
-    actionDialog.returnValue = "";
+const statusChips = Array.from(document.querySelectorAll("[data-status-chip]"));
+
+function syncStatusChips(selectedStatus) {
+  for (const chip of statusChips) {
+    const val = chip.getAttribute("data-status-chip") || "";
+    chip.setAttribute("aria-pressed", val === selectedStatus ? "true" : "false");
+  }
+}
+
+for (const chip of statusChips) {
+  chip.addEventListener("click", () => {
+    const chosen = chip.getAttribute("data-status-chip") || "";
+    if (filterStatus) {
+      filterStatus.value = chosen;
+    }
+    syncStatusChips(chosen);
+    loadWorkOrders();
   });
 }
 
-if (dialogForm && actionDialog) {
-  dialogForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!activeActionHandler) return;
-    dialogError.hidden = true;
-    dialogConfirmBtn.disabled = true;
+if (filterStatus) {
+  filterStatus.addEventListener("change", () => {
+    syncStatusChips(filterStatus.value);
+  });
+}
 
-    try {
-      await activeActionHandler(new FormData(dialogForm));
-      actionDialog.close("confirm");
-    } catch (error) {
-      dialogError.textContent = error.message;
-      dialogError.hidden = false;
-    } finally {
-      dialogConfirmBtn.disabled = false;
-    }
+if (p1FilterBtn) {
+  p1FilterBtn.addEventListener("click", () => {
+    if (filterPriority) filterPriority.value = "P1";
+    if (filterStatus) filterStatus.value = "";
+    syncStatusChips("");
+    loadWorkOrders();
+  });
+}
+
+if (searchInput) {
+  searchInput.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      applySearchAndRender();
+    }, 300);
   });
 }
 
 if (filterForm) {
   filterForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    loadWorkOrders(currentFilters());
+    loadWorkOrders();
   });
 }
 
-if (clearFilterBtn && filterForm) {
+if (clearFilterBtn) {
   clearFilterBtn.addEventListener("click", () => {
-    filterForm.reset();
-    loadWorkOrders({});
+    if (filterForm) filterForm.reset();
+    if (searchInput) searchInput.value = "";
+    syncStatusChips("");
+    loadWorkOrders();
   });
 }
 
 if (refreshBtn) {
   refreshBtn.addEventListener("click", () => {
-    loadWorkOrders(currentFilters());
+    loadWorkOrders();
   });
 }
 
+if (panelCancelBtn) {
+  panelCancelBtn.addEventListener("click", closeActionPanel);
+}
+
+if (panelForm) {
+  panelForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!activeHandler) return;
+    panelError.hidden = true;
+    panelConfirmBtn.disabled = true;
+
+    try {
+      await activeHandler(new FormData(panelForm));
+    } catch (error) {
+      panelError.textContent = error.message;
+      panelError.hidden = false;
+    } finally {
+      panelConfirmBtn.disabled = false;
+    }
+  });
+}
+
+renderStepper("");
 loadWorkOrders();

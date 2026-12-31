@@ -1,44 +1,39 @@
-/* Form validation and fetch submission for POST /api/v1/breakdowns */
+/* Breakdown form validation, R-01/R-02 live preview, and POST /api/v1/breakdowns submission */
 
 import { apiRequest } from "./api.js";
+import { describePriorityRule, describeResponseTarget, linkFieldError, syncFieldState } from "./validation.js";
 
 const form = document.getElementById("breakdown-form");
 const submitBtn = document.getElementById("submit-breakdown-btn");
 const statusBox = document.getElementById("breakdown-status");
 const symptomInput = document.getElementById("symptom");
 const symptomCount = document.getElementById("symptom-count");
+const safetySelect = document.getElementById("safety_impact");
+const productionSelect = document.getElementById("production_impact");
+const r01Preview = document.getElementById("r01-preview");
+const r02Preview = document.getElementById("r02-preview");
 
-function linkError(control, showError) {
-  const errorId = control.dataset.error;
-  if (!errorId) return;
+function updateRulePreview() {
+  if (!safetySelect || !productionSelect) return;
+  const safety = safetySelect.value || "none";
+  const prod = productionSelect.value || "none";
 
-  const raw = control.getAttribute("aria-describedby") || "";
-  const ids = [];
-  for (const item of raw.split(/\s+/)) {
-    if (item && item !== errorId) {
-      ids.push(item);
-    }
+  if (r01Preview) {
+    r01Preview.textContent = describePriorityRule(safety, prod);
   }
-  if (showError) {
-    ids.push(errorId);
+  if (r02Preview) {
+    r02Preview.textContent = describeResponseTarget(
+      safety === "major" || prod === "line_down"
+        ? "P1"
+        : safety === "minor" || prod === "partial"
+          ? "P2"
+          : "P3"
+    );
   }
-  if (ids.length > 0) {
-    control.setAttribute("aria-describedby", ids.join(" "));
-  } else {
-    control.removeAttribute("aria-describedby");
-  }
-}
-
-function syncFieldState(control, showInvalid) {
-  if (!control.matches("input, select, textarea")) return;
-  const invalid = showInvalid ? !control.validity.valid : control.matches(":user-invalid");
-  control.setAttribute("aria-invalid", invalid ? "true" : "false");
-  control.classList.toggle("user-invalid-fallback", invalid);
-  linkError(control, invalid);
 }
 
 function showStatusMessage(type, nodes) {
-  statusBox.className = `alert alert-${type} mt-3`;
+  statusBox.className = `alert alert-${type} mt-3 mb-0`;
   statusBox.setAttribute("role", type === "danger" ? "alert" : "status");
   statusBox.textContent = "";
   for (const node of nodes) {
@@ -63,6 +58,14 @@ if (symptomInput && symptomCount) {
     symptomCount.textContent = `${symptomInput.value.length} / 500 characters`;
   });
 }
+
+if (safetySelect) {
+  safetySelect.addEventListener("change", updateRulePreview);
+}
+if (productionSelect) {
+  productionSelect.addEventListener("change", updateRulePreview);
+}
+updateRulePreview();
 
 if (form) {
   const allControls = Array.from(form.querySelectorAll("input, select, textarea"));
@@ -94,8 +97,9 @@ if (form) {
     for (const control of allControls) {
       control.setAttribute("aria-invalid", "false");
       control.classList.remove("user-invalid-fallback");
-      linkError(control, false);
+      linkFieldError(control, false);
     }
+    setTimeout(updateRulePreview, 0);
   });
 
   form.addEventListener("submit", async (event) => {
@@ -141,21 +145,20 @@ if (form) {
         body: JSON.stringify(payload),
       });
 
-      const workOrdersLink = makeElement("a", "Go to Work Orders", "alert-link ms-1");
+      const workOrdersLink = makeElement("a", "Open Work Orders", "alert-link ms-2");
       workOrdersLink.href = "work-orders.html";
 
       form.reset();
       showStatusMessage("success", [
-        makeElement("strong", "Breakdown Logged! "),
+        makeElement("strong", "Breakdown Request Logged: "),
         makeText("Request "),
         makeElement("code", result.request_id),
-        makeText(" created work order "),
-        makeElement("strong", result.wo_id),
-        makeText(" with priority "),
+        makeText(" | Work Order "),
+        makeElement("code", result.wo_id),
+        makeText(" | "),
         makeElement("strong", result.priority),
-        makeText(" (SLA due: "),
+        makeText(" | Due: "),
         makeElement("code", result.due_by),
-        makeText(")."),
         workOrdersLink,
       ]);
     } catch (error) {
@@ -165,7 +168,7 @@ if (form) {
       ]);
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = "Submit Breakdown Request";
+      submitBtn.textContent = "Submit Request";
     }
   });
 }
