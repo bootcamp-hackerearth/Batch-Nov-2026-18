@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 33 - Register Form with Popover &amp; Spinner | POD 18</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  >
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden-focusable">Skip to main content</a>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="index.html">Trainee Portal</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navMenu"
+        aria-controls="navMenu"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="trainees.html">Trainees</a></li>
+          <li class="nav-item"><a class="nav-link" href="trainee-detail.html">Trainee Detail</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="trainee-create.html">Add Trainee</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1" class="container py-4">
+    <section class="bg-white border rounded p-4">
+      <h1 class="h2 mb-3">Register Trainee</h1>
+
+      <div class="alert alert-success alert-dismissible fade show" role="alert">
+        Ready to validate inputs and submit to Flask API.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+
+      <form action="/api/v1/trainees" method="POST">
+        <div class="mb-3">
+          <label for="name" class="form-label">Full Name *</label>
+          <input type="text" class="form-control is-valid" id="name" name="name" value="Alice Johnson" required>
+          <div class="valid-feedback">Looks good!</div>
+        </div>
+
+        <div class="mb-3">
+          <label for="score" class="form-label">
+            Assessment Score (0&ndash;100) *
+            <!-- Assignment 2 Tooltip + Stretch Popover -->
+            <button
+              type="button"
+              class="btn btn-sm btn-link p-0 ms-1"
+              data-bs-toggle="tooltip"
+              data-bs-title="Enter whole number 0-100"
+              aria-label="Score hint"
+            >
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
+            </button>
+          </label>
+          <input type="number" class="form-control" id="score" name="score" min="0" max="100" value="92" required>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i> Create Trainee
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            data-bs-toggle="popover"
+            data-bs-title="API Submission Note"
+            data-bs-content="Week 8 JS will wire this form directly to POST /api/v1/trainees via fetch()."
+          >
+            API Help Popover
+          </button>
+          <button type="button" class="btn btn-primary" disabled>
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            Syncing...
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script src="app.js"></script>
+</body>
+</html>

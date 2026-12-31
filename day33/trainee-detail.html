@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 33 - Trainee Detail Tabs &amp; Accordion | POD 18</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  >
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="visually-hidden-focusable">Skip to main content</a>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="index.html">Trainee Portal</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navMenu"
+        aria-controls="navMenu"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navMenu">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="trainees.html">Trainees</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="trainee-detail.html">Trainee Detail</a></li>
+          <li class="nav-item"><a class="nav-link" href="trainee-create.html">Add Trainee</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content" tabindex="-1" class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+        <li class="breadcrumb-item"><a href="trainees.html">Trainees</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Alice</li>
+      </ol>
+    </nav>
+
+    <!-- Assignment 1.1: Nav tabs + tab-content -->
+    <!-- Reflection: Bootstrap JS queries [data-bs-toggle="tab"], attaches click listeners, and toggles .active/.show classes between tab panes. -->
+    <section class="bg-white border rounded p-4 mb-4">
+      <h1 class="h3 mb-3">Alice Johnson</h1>
+
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link active"
+            id="profile-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#profile"
+            type="button"
+            role="tab"
+            aria-controls="profile"
+            aria-selected="true"
+          >
+            Profile
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button
+            class="nav-link"
+            id="submissions-tab"
+            data-bs-toggle="tab"
+            data-bs-target="#submissions"
+            type="button"
+            role="tab"
+            aria-controls="submissions"
+            aria-selected="false"
+          >
+            Submissions
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+          <dl class="row mb-0">
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">alice@example.com</dd>
+            <dt class="col-sm-3">Batch</dt>
+            <dd class="col-sm-9">Sprint 2 Batch</dd>
+            <dt class="col-sm-3">Score</dt>
+            <dd class="col-sm-9">92%</dd>
+          </dl>
+        </div>
+        <div class="tab-pane fade" id="submissions" role="tabpanel" aria-labelledby="submissions-tab">
+          <ul class="list-group">
+            <li class="list-group-item">Day 24 Flask ORM API &mdash; Passed (100%)</li>
+            <li class="list-group-item">Day 30 Responsive Grid Lab &mdash; Passed (96%)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Assignment 1.2: Accordion with data-bs-parent (single panel open at once) -->
+    <section class="bg-white border rounded p-4 mb-4">
+      <h2 class="h5 mb-3">Portal FAQ (Single-Open Accordion)</h2>
+      <div class="accordion" id="faqAccordion">
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">
+              What is a POD batch?
+            </button>
+          </h3>
+          <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">A small cohort of trainees collaborating on shared capstone sprints.</div>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">
+              How are External Reviews graded?
+            </button>
+          </h3>
+          <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">Through live feature demos, automated tests, and viva walkthroughs.</div>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">
+              Where are API endpoints documented?
+            </button>
+          </h3>
+          <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
+            <div class="accordion-body">In the Sprint 2 Postman collection and TDD Section 14 spec.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Assignment 1 Stretch: Multi-open accordion (removed data-bs-parent) -->
+    <!-- Scenario: Comparing two prerequisite checklists side-by-side is easier when multiple panels stay open together. -->
+    <section class="bg-white border rounded p-4">
+      <h2 class="h5 mb-3">Lab Checklist (Multi-Open Accordion Stretch)</h2>
+      <div class="accordion" id="multiAccordion">
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#m1">
+              HTML &amp; Accessibility Checks
+            </button>
+          </h3>
+          <div id="m1" class="accordion-collapse collapse show">
+            <div class="accordion-body">Verified landmarks, skip links, labels, and contrast.</div>
+          </div>
+        </div>
+        <div class="accordion-item">
+          <h3 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#m2">
+              Bootstrap Custom Palette Checks
+            </button>
+          </h3>
+          <div id="m2" class="accordion-collapse collapse show">
+            <div class="accordion-body">Verified <code>--bs-primary</code> teal override across all controls.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    crossorigin="anonymous"
+  ></script>
+  <script src="app.js"></script>
+</body>
+</html>

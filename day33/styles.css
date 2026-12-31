@@ -1,0 +1,43 @@
+/* Day 33 Assignment 4: Load AFTER bootstrap.min.css and override Bootstrap CSS variables on :root */
+:root {
+  --bs-primary: #0f6e56;
+  --bs-primary-rgb: 15, 110, 86;
+  --bs-font-sans-serif: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  /* Stretch overrides beyond --bs-primary */
+  --bs-border-radius: 0.65rem;
+  --bs-danger: #b91c1c;
+  --bs-danger-rgb: 185, 28, 28;
+}
+
+body {
+  font-family: var(--bs-font-sans-serif);
+  background-color: #f8fafc;
+}
+
+/* Sync .btn-primary with --bs-primary CSS variable override across every page */
+.btn-primary {
+  --bs-btn-bg: #0f6e56;
+  --bs-btn-border-color: #0f6e56;
+  --bs-btn-hover-bg: #0b5341;
+  --bs-btn-hover-border-color: #0b5341;
+  --bs-btn-active-bg: #094536;
+  --bs-btn-active-border-color: #094536;
+  --bs-btn-disabled-bg: #0f6e56;
+  --bs-btn-disabled-border-color: #0f6e56;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #0f6e56;
+  --bs-btn-border-color: #0f6e56;
+  --bs-btn-hover-bg: #0f6e56;
+  --bs-btn-hover-border-color: #0f6e56;
+}
+
+:where(a, button, input, select):focus-visible {
+  outline: 3px solid #0f6e56;
+  outline-offset: 2px;
+}
+
+/* Reflection (Days 8-10 Lab): Overriding --bs-primary on :root after Bootstrap CSS turned every
+   navbar, button, badge, and link into the project's teal palette in one edit — making the
+   whole three-week progression from bare HTML to branded component UI click together. */
