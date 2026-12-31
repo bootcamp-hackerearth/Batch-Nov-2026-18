@@ -1,0 +1,16 @@
+/* Day 32: Base custom tokens loaded alongside Bootstrap 5 Component Library */
+:root {
+  --color-navy: #1b3a6b;
+  --color-teal: #0f6e56;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+}
+
+:where(a, button, input, select):focus-visible {
+  outline: 3px solid var(--color-teal);
+  outline-offset: 2px;
+}
