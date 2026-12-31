@@ -1,0 +1,241 @@
+/* S3-T23: Mobile-First Responsive Dashboard (Base 375px -> 768px Sidebar -> 1280px Desktop) */
+
+:root {
+  --bg: #f5f5f4;
+  --surface: #ffffff;
+  --charcoal: #1c1917;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --accent: #c2410c;
+  --danger: #dc2626;
+  --border: #d6d3d1;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 100;
+  background: var(--charcoal);
+  color: #ffffff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+}
+
+:where(a, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Base Mobile Layout (375px): Single-column vertical stack */
+.app-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "topbar"
+    "content"
+    "sidebar"
+    "footer";
+  gap: 1rem;
+  padding: 0.75rem;
+  min-height: 100vh;
+}
+
+.topbar {
+  grid-area: topbar;
+  background-color: var(--charcoal);
+  color: #ffffff;
+  border-bottom: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.topbar h1 {
+  font-size: 1.25rem;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.nav-links a {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  background-color: #292524;
+  color: #f5f5f4;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.nav-links a:hover {
+  background-color: var(--accent);
+}
+
+.sidebar {
+  grid-area: sidebar;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.sidebar h2 {
+  font-size: 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.sidebar-list {
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+.content-area {
+  grid-area: content;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.card-block {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.card-block h2 {
+  font-size: 1.08rem;
+  margin-bottom: 0.75rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.kpi-card {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.85rem;
+  background-color: #fafaf9;
+}
+
+.kpi-urgent {
+  border-left-color: var(--danger);
+}
+
+.kpi-card h3 {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.kpi-num {
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 0.45rem;
+}
+
+th,
+td {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead th {
+  background-color: var(--charcoal);
+  color: #ffffff;
+}
+
+.bottom-bar {
+  grid-area: footer;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+/* Tablet Breakpoint (768px+): Promote layout to persistent sidebar + 3-card KPI row */
+@media (min-width: 768px) {
+  .app-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "topbar  topbar"
+      "sidebar content"
+      "footer  footer";
+    padding: 1rem;
+  }
+
+  .topbar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Desktop Breakpoint (1280px+): Wider sidebar and centered max container */
+@media (min-width: 1280px) {
+  .app-shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}

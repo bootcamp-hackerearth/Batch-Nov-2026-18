@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S3-T23 — Mobile-First Responsive Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <h1>Responsive Plant Dashboard</h1>
+      <nav aria-label="Dashboard navigation">
+        <ul class="nav-links">
+          <li><a href="#kpi-overview">Metrics</a></li>
+          <li><a href="#queue-section">Queue</a></li>
+          <li><a href="#notes-section">Notes</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <aside class="sidebar" aria-label="Zone status panel">
+      <h2>Shift &amp; Zone Status</h2>
+      <ul class="sidebar-list">
+        <li>Zone-A: Operational</li>
+        <li>Zone-B: 1 P1 Active</li>
+        <li>Zone-C: Operational</li>
+        <li>Shift Lead: TECH-01</li>
+      </ul>
+    </aside>
+
+    <main id="main-content" tabindex="-1" class="content-area">
+      <section id="kpi-overview" aria-labelledby="kpi-title" class="card-block">
+        <h2 id="kpi-title">Live Summary Cards</h2>
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <h3>Assets</h3>
+            <p class="kpi-num">40</p>
+          </article>
+          <article class="kpi-card">
+            <h3>Open Orders</h3>
+            <p class="kpi-num">6</p>
+          </article>
+          <article class="kpi-card kpi-urgent">
+            <h3>P1 Critical</h3>
+            <p class="kpi-num">1</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="queue-section" aria-labelledby="queue-title" class="card-block">
+        <h2 id="queue-title">Responsive Queue Table</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="queue-caption">
+          <table>
+            <caption id="queue-caption">Corrective Orders Snapshot</caption>
+            <thead>
+              <tr>
+                <th scope="col">WO ID</th>
+                <th scope="col">Asset</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Status</th>
+                <th scope="col">Technician</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">WO-101</th>
+                <td>AST-001</td>
+                <td>P1</td>
+                <td>in_progress</td>
+                <td>TECH-01</td>
+              </tr>
+              <tr>
+                <th scope="row">WO-102</th>
+                <td>AST-004</td>
+                <td>P2</td>
+                <td>assigned</td>
+                <td>TECH-03</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="notes-section" aria-labelledby="notes-title" class="card-block">
+        <h2 id="notes-title">Viewport Verification (375px / 768px / 1280px)</h2>
+        <p>
+          Base styles stack single-column on 375px mobile, expand to a 2-column sidebar layout at
+          768px tablet, and widen comfortably to a 1280px desktop frame with zero horizontal overflow.
+        </p>
+      </section>
+    </main>
+
+    <footer class="bottom-bar">
+      <p>S3-T23 Responsive Design &amp; Media Queries &bull; Tested at 375px, 768px, 1280px</p>
+    </footer>
+  </div>
+</body>
+</html>
