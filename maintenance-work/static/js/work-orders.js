@@ -14,7 +14,7 @@ const startMessage = document.getElementById("startMessage");
 let selectedWoId = "";
 let startWoId = "";
 
-// User Story 3 - Load Work Orders
+
 
 async function loadWorkOrders() {
 
@@ -85,6 +85,14 @@ async function loadWorkOrders() {
                     selectStartOrder(order);
                 };
 
+            } else if (order.status === "in_progress") {
+
+                button.textContent = "Parts";
+
+                button.onclick = function () {
+                    selectPartsOrder(order);
+                };
+
             } else if (order.status === "closed") {
 
                 button.textContent = "Closed";
@@ -121,7 +129,6 @@ async function loadWorkOrders() {
     }
 }
 
-// Display selected work order
 
 function showSelectedOrder(order) {
 
@@ -139,11 +146,12 @@ function showSelectedOrder(order) {
         "Due By (UTC): " + (order.due_by || "-");
 }
 
-// User Story 4 - Assign Technician
+
 
 function selectOrder(order) {
 
     cancelStart();
+    cancelParts();
 
     selectedWoId = order.wo_id;
 
@@ -231,11 +239,10 @@ assignForm.addEventListener("submit", async function (event) {
     }
 });
 
-// User Story 5 - Start Work
-
 function selectStartOrder(order) {
 
     cancelAssign();
+    cancelParts();
 
     startWoId = order.wo_id;
 
@@ -259,6 +266,11 @@ function cancelStart() {
 
     startForm.reset();
     startWoId = "";
+    const partsSection = document.getElementById("partsSection");
+    const partsForm = document.getElementById("partsForm");
+    const partsMessage = document.getElementById("partsMessage");
+
+    let partsWoId = "";
 }
 
 startForm.addEventListener("submit", async function (event) {
@@ -335,4 +347,125 @@ function clearSelectedOrder() {
     document.getElementById("selectedDue").textContent = "";
 }
 
+function selectPartsOrder(order) {
+
+    cancelAssign();
+    cancelStart();
+
+    partsWoId = order.wo_id;
+
+    showSelectedOrder(order);
+
+    document.getElementById("partsOrder").textContent =
+        "Work order: " + order.wo_id;
+
+    emptySection.classList.add("d-none");
+    partsSection.classList.remove("d-none");
+
+    partsForm.reset();
+
+    document.getElementById("totalCost").textContent =
+        "Total cost: 0.00";
+
+    partsMessage.textContent = "";
+    assignMessage.textContent = "";
+    startMessage.textContent = "";
+}
+
+function cancelParts() {
+
+    partsSection.classList.add("d-none");
+    emptySection.classList.remove("d-none");
+
+    partsForm.reset();
+    partsWoId = "";
+    partsMessage.textContent = "";
+}
+
+function calculateTotal() {
+
+    const qty = Number(document.getElementById("qty").value);
+
+    const cost = Number(document.getElementById("unitCost").value);
+
+    const total = qty * cost;
+
+    document.getElementById("totalCost").textContent =
+        "Total cost: " + total.toFixed(2);
+}
+
+document.getElementById("qty").addEventListener(
+    "input", calculateTotal
+);
+
+document.getElementById("unitCost").addEventListener(
+    "input", calculateTotal
+);
+
+partsForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const data = {
+        part_no: document.getElementById("partNo").value.trim(),
+        qty: Number(document.getElementById("qty").value),
+        unit_cost: Number(document.getElementById("unitCost").value)
+    };
+
+    const button = partsForm.querySelector("button[type='submit']");
+
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/v1/work-orders/" +
+            partsWoId + "/parts",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.status === 201) {
+
+            cancelParts();
+            clearSelectedOrder();
+
+            partsMessage.className = "alert alert-success mt-3";
+
+            partsMessage.textContent =
+                "Part recorded successfully. Part Issue ID: " +
+                result.part_issue_id;
+
+            loadWorkOrders();
+
+        } else {
+
+            partsMessage.className = "alert alert-danger mt-3";
+
+            partsMessage.textContent =
+                result.error || "Unable to record parts.";
+
+        }
+
+    } catch (error) {
+
+        partsMessage.className = "alert alert-danger mt-3";
+
+        partsMessage.textContent = "Unable to connect to server.";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+});
 loadWorkOrders();
