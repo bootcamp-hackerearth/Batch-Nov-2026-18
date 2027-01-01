@@ -287,6 +287,45 @@
 
                 <div id="partsMessage" class="mt-3" role="status"></div>
 
+                <!-- User Story 7 - Complete Work -->
+
+                <section id="completeSection" class="card p-3 d-none">
+
+                    <h4>Complete Work</h4>
+
+                    <p id="completeOrder" class="small text-muted"></p>
+
+                    <form id="completeForm">
+
+                        <div class="mb-3">
+
+                            <label for="actionTaken" class="form-label">
+                                Action taken *
+                            </label>
+
+                            <textarea id="actionTaken" class="form-control" rows="4" required></textarea>
+
+                        </div>
+
+                        <div class="alert alert-primary">
+                            Confirm that repair work has finished.
+                            Closing the order is a separate step.
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            Confirm Complete
+                        </button>
+
+                        <button type="button" class="btn btn-outline-secondary" onclick="cancelComplete()">
+                            Cancel
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <div id="completeMessage" class="mt-3" role="status"></div>
+
             </div>
 
         </div>

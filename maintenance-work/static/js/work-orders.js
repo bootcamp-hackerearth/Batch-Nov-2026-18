@@ -13,6 +13,17 @@ const startMessage = document.getElementById("startMessage");
 
 let selectedWoId = "";
 let startWoId = "";
+const partsSection = document.getElementById("partsSection");
+const partsForm = document.getElementById("partsForm");
+const partsMessage = document.getElementById("partsMessage");
+
+let partsWoId = "";
+
+const completeSection = document.getElementById("completeSection");
+const completeForm = document.getElementById("completeForm");
+const completeMessage = document.getElementById("completeMessage");
+
+let completeWoId = "";
 
 
 
@@ -106,6 +117,21 @@ async function loadWorkOrders() {
             }
 
             actionCell.appendChild(button);
+            if (order.status === "in_progress") {
+
+                const completeButton = document.createElement("button");
+
+                completeButton.textContent = "Complete";
+
+                completeButton.className =
+                    "btn btn-outline-secondary btn-sm ms-1";
+
+                completeButton.onclick = function () {
+                    selectCompleteOrder(order);
+                };
+
+                actionCell.appendChild(completeButton);
+            }
 
             row.onclick = function () {
                 showSelectedOrder(order);
@@ -152,7 +178,7 @@ function selectOrder(order) {
 
     cancelStart();
     cancelParts();
-
+    cancelComplete();
     selectedWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -243,7 +269,7 @@ function selectStartOrder(order) {
 
     cancelAssign();
     cancelParts();
-
+    cancelComplete();
     startWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -266,11 +292,6 @@ function cancelStart() {
 
     startForm.reset();
     startWoId = "";
-    const partsSection = document.getElementById("partsSection");
-    const partsForm = document.getElementById("partsForm");
-    const partsMessage = document.getElementById("partsMessage");
-
-    let partsWoId = "";
 }
 
 startForm.addEventListener("submit", async function (event) {
@@ -351,7 +372,7 @@ function selectPartsOrder(order) {
 
     cancelAssign();
     cancelStart();
-
+    cancelComplete();
     partsWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -468,4 +489,118 @@ partsForm.addEventListener("submit", async function (event) {
 
     }
 });
+
+function selectCompleteOrder(order) {
+
+        cancelAssign();
+        cancelStart();
+        cancelParts();
+
+        completeWoId = order.wo_id;
+
+        showSelectedOrder(order);
+
+        document.getElementById("completeOrder").textContent =
+            "Work order: " + order.wo_id;
+
+        emptySection.classList.add("d-none");
+        completeSection.classList.remove("d-none");
+
+        completeForm.reset();
+
+        completeMessage.textContent = "";
+        assignMessage.textContent = "";
+        startMessage.textContent = "";
+        partsMessage.textContent = "";
+    }
+
+    function cancelComplete() {
+
+        completeSection.classList.add("d-none");
+        emptySection.classList.remove("d-none");
+
+        completeForm.reset();
+        completeWoId = "";
+        completeMessage.textContent = "";
+    }
+
+    completeForm.addEventListener("submit", async function (event) {
+
+        event.preventDefault();
+
+        const actionTaken =
+            document.getElementById("actionTaken").value.trim();
+
+        if (actionTaken === "") {
+
+            completeMessage.className = "alert alert-danger mt-3";
+
+            completeMessage.textContent =
+                "Action taken is required.";
+
+            return;
+        }
+
+        const button =
+            completeForm.querySelector("button[type='submit']");
+
+        button.disabled = true;
+
+        try {
+
+            const response = await fetch(
+                "http://127.0.0.1:5000/api/v1/work-orders/" +
+                completeWoId + "/complete",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        action_taken: actionTaken
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (response.ok && result.status === "completed") {
+
+                cancelComplete();
+                clearSelectedOrder();
+
+                completeMessage.className = "alert alert-success mt-3";
+
+                completeMessage.textContent =
+                    "Work order completed successfully.";
+
+                loadWorkOrders();
+
+            } else {
+
+                completeMessage.className = "alert alert-danger mt-3";
+
+                completeMessage.textContent =
+                    result.error || "Unable to complete work order.";
+
+            }
+
+        } catch (error) {
+
+            completeMessage.className = "alert alert-danger mt-3";
+
+            completeMessage.textContent =
+                "Unable to connect to server.";
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+    });
+
+
+
 loadWorkOrders();
