@@ -69,3 +69,8 @@ footer {
 footer p {
     margin: 0;
 }
+
+#message {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}

@@ -54,7 +54,9 @@
             <h2>Breakdown Request</h2>
             <p>Enter the equipment breakdown details.</p>
 
-            <form onsubmit="event.preventDefault(); alert('Demo only. Request not saved.');">
+            <form id="breakdownForm">
+                
+        
 
                 <div class="row">
 
@@ -137,6 +139,7 @@
                 </button>
 
             </form>
+            <div id="message" class="mt-3" role="status"></div>
 
         </section>
 
@@ -145,7 +148,7 @@
     <footer>
         <p>&copy; 2026 Maintenance Management System</p>
     </footer>
-
+<script src="../js/breakdowns.js"></script>
 </body>
 
 </html>
