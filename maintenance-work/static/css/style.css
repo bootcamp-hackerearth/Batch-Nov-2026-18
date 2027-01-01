@@ -78,3 +78,24 @@ footer p {
 .badge {
     text-transform: capitalize;
 }
+
+
+.queue-table {
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.queue-table th {
+    background-color: #eaf0f8;
+}
+
+.queue-table td {
+    vertical-align: middle;
+}
+
+#selectedDetails,
+#selectedOrder,
+#selectedRequest,
+#startOrder {
+    overflow-wrap: anywhere;
+}
