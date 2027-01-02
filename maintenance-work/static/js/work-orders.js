@@ -25,6 +25,13 @@ const completeMessage = document.getElementById("completeMessage");
 
 let completeWoId = "";
 
+const closeSection = document.getElementById("closeSection");
+const closeForm = document.getElementById("closeForm");
+const closeMessage = document.getElementById("closeMessage");
+
+let closeWoId = "";
+let closePriority = "";
+
 
 
 async function loadWorkOrders() {
@@ -104,6 +111,14 @@ async function loadWorkOrders() {
                     selectPartsOrder(order);
                 };
 
+            } else if (order.status === "completed") {
+
+                button.textContent = "Close";
+
+                button.onclick = function () {
+                    selectCloseOrder(order);
+                };
+
             } else if (order.status === "closed") {
 
                 button.textContent = "Closed";
@@ -117,6 +132,7 @@ async function loadWorkOrders() {
             }
 
             actionCell.appendChild(button);
+
             if (order.status === "in_progress") {
 
                 const completeButton = document.createElement("button");
@@ -155,7 +171,6 @@ async function loadWorkOrders() {
     }
 }
 
-
 function showSelectedOrder(order) {
 
     document.getElementById("selectedDetails").textContent =
@@ -179,6 +194,7 @@ function selectOrder(order) {
     cancelStart();
     cancelParts();
     cancelComplete();
+    cancelClose();
     selectedWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -270,6 +286,7 @@ function selectStartOrder(order) {
     cancelAssign();
     cancelParts();
     cancelComplete();
+    cancelClose();
     startWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -373,6 +390,7 @@ function selectPartsOrder(order) {
     cancelAssign();
     cancelStart();
     cancelComplete();
+    cancelClose();
     partsWoId = order.wo_id;
 
     showSelectedOrder(order);
@@ -492,115 +510,265 @@ partsForm.addEventListener("submit", async function (event) {
 
 function selectCompleteOrder(order) {
 
-        cancelAssign();
-        cancelStart();
-        cancelParts();
+    cancelAssign();
+    cancelStart();
+    cancelParts();
+    cancelClose();
 
-        completeWoId = order.wo_id;
+    completeWoId = order.wo_id;
 
-        showSelectedOrder(order);
+    showSelectedOrder(order);
 
-        document.getElementById("completeOrder").textContent =
-            "Work order: " + order.wo_id;
+    document.getElementById("completeOrder").textContent =
+        "Work order: " + order.wo_id;
 
-        emptySection.classList.add("d-none");
-        completeSection.classList.remove("d-none");
+    emptySection.classList.add("d-none");
+    completeSection.classList.remove("d-none");
 
-        completeForm.reset();
+    completeForm.reset();
 
-        completeMessage.textContent = "";
-        assignMessage.textContent = "";
-        startMessage.textContent = "";
-        partsMessage.textContent = "";
+    completeMessage.textContent = "";
+    assignMessage.textContent = "";
+    startMessage.textContent = "";
+    partsMessage.textContent = "";
+}
+
+function cancelComplete() {
+
+    completeSection.classList.add("d-none");
+    emptySection.classList.remove("d-none");
+
+    completeForm.reset();
+    completeWoId = "";
+    completeMessage.textContent = "";
+}
+
+completeForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const actionTaken =
+        document.getElementById("actionTaken").value.trim();
+
+    if (actionTaken === "") {
+
+        completeMessage.className = "alert alert-danger mt-3";
+
+        completeMessage.textContent =
+            "Action taken is required.";
+
+        return;
     }
 
-    function cancelComplete() {
+    const button =
+        completeForm.querySelector("button[type='submit']");
 
-        completeSection.classList.add("d-none");
-        emptySection.classList.remove("d-none");
+    button.disabled = true;
 
-        completeForm.reset();
-        completeWoId = "";
-        completeMessage.textContent = "";
-    }
+    try {
 
-    completeForm.addEventListener("submit", async function (event) {
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/v1/work-orders/" +
+            completeWoId + "/complete",
+            {
+                method: "POST",
 
-        event.preventDefault();
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-        const actionTaken =
-            document.getElementById("actionTaken").value.trim();
-
-        if (actionTaken === "") {
-
-            completeMessage.className = "alert alert-danger mt-3";
-
-            completeMessage.textContent =
-                "Action taken is required.";
-
-            return;
-        }
-
-        const button =
-            completeForm.querySelector("button[type='submit']");
-
-        button.disabled = true;
-
-        try {
-
-            const response = await fetch(
-                "http://127.0.0.1:5000/api/v1/work-orders/" +
-                completeWoId + "/complete",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify({
-                        action_taken: actionTaken
-                    })
-                }
-            );
-
-            const result = await response.json();
-
-            if (response.ok && result.status === "completed") {
-
-                cancelComplete();
-                clearSelectedOrder();
-
-                completeMessage.className = "alert alert-success mt-3";
-
-                completeMessage.textContent =
-                    "Work order completed successfully.";
-
-                loadWorkOrders();
-
-            } else {
-
-                completeMessage.className = "alert alert-danger mt-3";
-
-                completeMessage.textContent =
-                    result.error || "Unable to complete work order.";
-
+                body: JSON.stringify({
+                    action_taken: actionTaken
+                })
             }
+        );
 
-        } catch (error) {
+        const result = await response.json();
+
+        if (response.ok && result.status === "completed") {
+
+            cancelComplete();
+            clearSelectedOrder();
+
+            completeMessage.className = "alert alert-success mt-3";
+
+            completeMessage.textContent =
+                "Work order completed successfully.";
+
+            loadWorkOrders();
+
+        } else {
 
             completeMessage.className = "alert alert-danger mt-3";
 
             completeMessage.textContent =
-                "Unable to connect to server.";
-
-        } finally {
-
-            button.disabled = false;
+                result.error || "Unable to complete work order.";
 
         }
-    });
 
+    } catch (error) {
+
+        completeMessage.className = "alert alert-danger mt-3";
+
+        completeMessage.textContent =
+            "Unable to connect to server.";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+});
+// User Story 8 - Close Work Order
+
+function selectCloseOrder(order) {
+
+    cancelAssign();
+    cancelStart();
+    cancelParts();
+    cancelComplete();
+
+    closeWoId = order.wo_id;
+    closePriority = order.priority;
+
+    showSelectedOrder(order);
+
+    document.getElementById("closeOrder").textContent =
+        "Work order: " + order.wo_id;
+
+    document.getElementById("closePriority").textContent =
+        "Priority: " + order.priority;
+
+    closeForm.reset();
+
+    const causeCode = document.getElementById("causeCode");
+
+    causeCode.innerHTML =
+        '<option value="">Select cause code</option>';
+
+    for (const code of order.cause_codes) {
+
+        const option = document.createElement("option");
+
+        option.value = code;
+        option.textContent = code;
+
+        causeCode.appendChild(option);
+    }
+
+    document.getElementById("rootCause").required =
+        closePriority === "P1" || closePriority === "P2";
+
+    emptySection.classList.add("d-none");
+    closeSection.classList.remove("d-none");
+
+    closeMessage.textContent = "";
+    assignMessage.textContent = "";
+    startMessage.textContent = "";
+    partsMessage.textContent = "";
+    completeMessage.textContent = "";
+}
+
+function cancelClose() {
+
+    closeSection.classList.add("d-none");
+    emptySection.classList.remove("d-none");
+
+    closeForm.reset();
+
+    closeWoId = "";
+    closePriority = "";
+
+    document.getElementById("rootCause").required = false;
+
+    closeMessage.textContent = "";
+}
+
+closeForm.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const data = {
+        cause_code:
+            document.getElementById("causeCode").value,
+
+        downtime_min:
+            Number(document.getElementById("downtimeMin").value),
+
+        root_cause_text:
+            document.getElementById("rootCause").value.trim()
+    };
+
+    if (
+        (closePriority === "P1" || closePriority === "P2") &&
+        data.root_cause_text === ""
+    ) {
+
+        closeMessage.className = "alert alert-danger mt-3";
+
+        closeMessage.textContent =
+            "Root cause is required for P1 and P2.";
+
+        return;
+    }
+
+    const button =
+        closeForm.querySelector("button[type='submit']");
+
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:5000/api/v1/work-orders/" +
+            closeWoId + "/close",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(data)
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.ok && result.status === "closed") {
+
+            cancelClose();
+            clearSelectedOrder();
+
+            closeMessage.className = "alert alert-success mt-3";
+
+            closeMessage.textContent =
+                "Work order closed successfully.";
+
+            loadWorkOrders();
+
+        } else {
+
+            closeMessage.className = "alert alert-danger mt-3";
+
+            closeMessage.textContent =
+                result.error || "Unable to close work order.";
+
+        }
+
+    } catch (error) {
+
+        closeMessage.className = "alert alert-danger mt-3";
+
+        closeMessage.textContent =
+            "Unable to connect to server.";
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+});
 
 
 loadWorkOrders();

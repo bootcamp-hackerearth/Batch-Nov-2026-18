@@ -1,9 +1,8 @@
-
 from flask import Blueprint, request, jsonify
 from sqlalchemy import select
 
 from database import SessionLocal
-from models import BreakdownRequest, WorkOrder
+from models import BreakdownRequest, WorkOrder, Asset
 from intake.request import create_breakdown_request
 from workorders.dispatch import assign_technician
 from workorders.lifecycle import start_work
@@ -23,8 +22,11 @@ def raise_breakdown():
         return jsonify({"error": "Invalid JSON request"}), 400
 
     required_fields = [
-        "asset_id", "reported_by", "symptom",
-        "safety_impact", "production_impact"
+        "asset_id",
+        "reported_by",
+        "symptom",
+        "safety_impact",
+        "production_impact",
     ]
 
     if any(field not in data for field in required_fields):
@@ -58,7 +60,7 @@ def raise_breakdown():
             reported_by=data["reported_by"],
             symptom=data["symptom"],
             safety_impact=data["safety_impact"],
-            production_impact=data["production_impact"]
+            production_impact=data["production_impact"],
         )
 
         result["due_by"] = result["due_by"].isoformat()
@@ -74,8 +76,8 @@ def raise_breakdown():
 
     finally:
         db.close()
-        
-        
+
+
 @api.route("/work-orders", methods=["GET"])
 def get_work_orders():
     status = request.args.get("status")
@@ -87,7 +89,7 @@ def get_work_orders():
         "in_progress",
         "waiting_parts",
         "completed",
-        "closed"
+        "closed",
     ]
 
     valid_priorities = ["P1", "P2", "P3", "P4"]
@@ -101,37 +103,36 @@ def get_work_orders():
     db = SessionLocal()
 
     try:
-        query = select(
-            WorkOrder,
-            BreakdownRequest.priority
-        ).join(
-            BreakdownRequest,
-            WorkOrder.request_id == BreakdownRequest.request_id
+        query = (
+            select(WorkOrder, BreakdownRequest.priority, Asset.cause_codes)
+            .join(BreakdownRequest, WorkOrder.request_id == BreakdownRequest.request_id)
+            .join(Asset, WorkOrder.asset_id == Asset.asset_id)
         )
 
         if status:
             query = query.where(WorkOrder.status == status)
 
         if priority:
-            query = query.where(
-                BreakdownRequest.priority == priority
-            )
+            query = query.where(BreakdownRequest.priority == priority)
 
         work_orders = db.execute(query).all()
 
         result = []
 
-        for order, order_priority in work_orders:
-            result.append({
-                "wo_id": order.wo_id,
-                "request_id": order.request_id,
-                "asset_id": order.asset_id,
-                "status": order.status,
-                "priority": order_priority,
-                "skill_required": order.skill_required,
-                "technician_id": order.technician_id,
-                "due_by": order.due_by.isoformat()
-            })
+        for order, order_priority, cause_codes in work_orders:
+            result.append(
+                {
+                    "wo_id": order.wo_id,
+                    "request_id": order.request_id,
+                    "asset_id": order.asset_id,
+                    "status": order.status,
+                    "priority": order_priority,
+                    "cause_codes": cause_codes,
+                    "skill_required": order.skill_required,
+                    "technician_id": order.technician_id,
+                    "due_by": order.due_by.isoformat(),
+                }
+            )
 
         return jsonify(result), 200
 
@@ -149,37 +150,26 @@ def assign_work_order(wo_id):
     current_shift = data.get("current_shift")
 
     if current_shift not in ["A", "B", "C"]:
-        return jsonify({
-            "error": "A valid current_shift is required"
-        }), 400
+        return jsonify({"error": "A valid current_shift is required"}), 400
 
     db = SessionLocal()
 
     try:
-        technician_id = assign_technician(
-            db,
-            wo_id,
-            current_shift
-        )
+        technician_id = assign_technician(db, wo_id, current_shift)
 
         if technician_id is None:
-            return jsonify({
-                "error": "No qualified technician available"
-            }), 409
+            return jsonify({"error": "No qualified technician available"}), 409
 
-        return jsonify({
-            "technician_id": technician_id
-        }), 200
+        return jsonify({"technician_id": technician_id}), 200
 
     except ValueError as error:
         if str(error) == "Work order not found":
-           return jsonify({"error": str(error)}), 404
+            return jsonify({"error": str(error)}), 404
 
         return jsonify({"error": str(error)}), 409
 
     finally:
         db.close()
-
 
 
 @api.route("/work-orders/<wo_id>/start", methods=["POST"])
@@ -193,10 +183,8 @@ def start_work_order(wo_id):
         return jsonify({"error": "Missing lock-out details"}), 400
 
     if not isinstance(data["lock_out_confirmed"], bool):
-        return jsonify({
-            "error": "lock_out_confirmed must be a Boolean"
-        }), 422
-        
+        return jsonify({"error": "lock_out_confirmed must be a Boolean"}), 422
+
     if not isinstance(data["lock_number"], str):
         return jsonify({"error": "Invalid lock_number"}), 422
 
@@ -204,10 +192,7 @@ def start_work_order(wo_id):
 
     try:
         result = start_work(
-            db,
-            wo_id,
-            data["lock_out_confirmed"],
-            data["lock_number"].strip()
+            db, wo_id, data["lock_out_confirmed"], data["lock_number"].strip()
         )
 
         return jsonify(result), 200
@@ -248,13 +233,7 @@ def record_part_issue(wo_id):
     db = SessionLocal()
 
     try:
-        result = issue_part(
-            db,
-            wo_id,
-            data["part_no"].strip(),
-            data["qty"],
-            0
-        )
+        result = issue_part(db, wo_id, data["part_no"].strip(), data["qty"], 0)
 
         return jsonify(result), 201
 
@@ -266,8 +245,8 @@ def record_part_issue(wo_id):
 
     finally:
         db.close()
-        
-        
+
+
 @api.route("/work-orders/<wo_id>/complete", methods=["POST"])
 def complete_work_order(wo_id):
     data = request.get_json(silent=True)
@@ -284,11 +263,7 @@ def complete_work_order(wo_id):
     db = SessionLocal()
 
     try:
-        result = complete_work(
-            db,
-            wo_id,
-            data["action_taken"].strip()
-        )
+        result = complete_work(db, wo_id, data["action_taken"].strip())
         return jsonify(result), 200
 
     except LookupError as error:
@@ -337,7 +312,7 @@ def close_work_order(wo_id):
             wo_id,
             data["cause_code"].strip(),
             downtime_min,
-            root_cause_text.strip() if root_cause_text else None
+            root_cause_text.strip() if root_cause_text else None,
         )
         return jsonify(result), 200
 
@@ -347,10 +322,7 @@ def close_work_order(wo_id):
     except ValueError as error:
         message = str(error)
 
-        if message in [
-            "Invalid cause code",
-            "Root cause is required for P1 and P2"
-        ]:
+        if message in ["Invalid cause code", "Root cause is required for P1 and P2"]:
             return jsonify({"error": message}), 422
 
         return jsonify({"error": message}), 409
@@ -365,16 +337,11 @@ def mttr_report():
     from_date = request.args.get("from")
     to_date = request.args.get("to")
 
-
-
     db = SessionLocal()
 
     try:
         result = get_mttr(
-            db,
-            asset_class=asset_class,
-            from_date=from_date,
-            to_date=to_date
+            db, asset_class=asset_class, from_date=from_date, to_date=to_date
         )
         return jsonify(result), 200
 
